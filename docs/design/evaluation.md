@@ -8,7 +8,7 @@ Each case names the question and the expected kind of result: a cited answer, or
 
 The guest articles kb-008 and kb-009 disagree. That case expects the answer to cite the articles it used and not to invent a single permission the text does not state. The case that must fail closed is a quote planted outside the retrieved section. The before-and-after case runs once against the starting knowledge base and once after the matching proposal is accepted.
 
-The script prints one line per case and a count. It does not call a judge model. There is no satisfaction table.
+The script prints one line per case and a count. A failed case also writes a log line with the articles it expected, the articles that were cited, and, when a quote fails, whether that quote would still match after markdown and spacing are ignored. The ask path logs the retrieved articles, the citations it kept, the citations it dropped, and a model failure with the question and model id. The script does not call a judge model. There is no satisfaction table.
 
 ## Bonus
 

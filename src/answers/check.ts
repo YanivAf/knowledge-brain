@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { log } from "../log";
 import { parseModelJson } from "../model/language-model";
 import type { RetrievedSection } from "../store/article-store";
 
@@ -39,21 +40,34 @@ export function acceptDraft(modelText: string, sections: RetrievedSection[]): As
     byArticle.set(section.articleId, { title: section.title, url: section.url, text });
   }
   const citations: Citation[] = [];
+  const dropped: Array<{ articleId: string; reason: string; quote: string }> = [];
   for (const citation of parsed.citations) {
     const article = byArticle.get(citation.articleId);
     const quote = citation.quote.trim();
-    if (!article || quote.length < 8 || !quoteIsIn(quote, article.text)) {
+    const reason = !article
+      ? "article was not retrieved"
+      : quote.length < 8
+        ? "quote is shorter than 8 characters"
+        : !quoteIsIn(quote, article.text)
+          ? "quote is not in the retrieved section"
+          : null;
+    if (reason || !article) {
+      dropped.push({ articleId: citation.articleId, reason: reason ?? "article was not retrieved", quote: quote.slice(0, 160) });
       continue;
     }
     citations.push({ articleId: citation.articleId, title: article.title, url: article.url, quote });
   }
+  log.info({
+    kept: citations.map((citation) => citation.articleId),
+    dropped,
+  }, "citations checked");
   if (citations.length === 0) {
     return { outcome: "gap" };
   }
   return { outcome: "answer", answer: parsed.answer.trim(), citations };
 }
 
-function quoteIsIn(quote: string, text: string): boolean {
+export function quoteIsIn(quote: string, text: string): boolean {
   return comparable(text).includes(comparable(quote));
 }
 

@@ -35,7 +35,11 @@ export async function POST(request: Request) {
     const result = await graph.invoke({ question: question.trim(), sections: [], result: null });
     return NextResponse.json(result.result ?? { outcome: "gap" });
   } catch (error) {
-    log.error({ message: error instanceof Error ? error.message : "failed" }, "answer failed");
+    log.error({
+      question: question.trim(),
+      model: config.answerDraftModel,
+      message: error instanceof Error ? error.message : "failed",
+    }, "answer failed");
     return NextResponse.json(
       { outcome: "error", error: "model", message: "The model call failed. Please try again." },
       { status: 502 },

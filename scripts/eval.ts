@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { quoteIsIn } from "../src/answers/check.ts";
+import { log } from "../src/log.ts";
 
 type Citation = { articleId: string; quote: string };
 type AskResult =
@@ -161,17 +163,30 @@ function judge(question: Question, result: AskResult, store: { getArticle(id: st
   }
   if (result.outcome !== "answer") {
     const detail = result.outcome === "error" ? result.message ?? result.error : result.outcome;
+    log.warn({ name: question.name, outcome: result.outcome, detail }, "eval expected an answer");
     return `expected an answer, got ${detail}`;
   }
   const cited = new Set(result.citations.map((citation) => citation.articleId));
   for (const id of question.articleIds ?? []) {
     if (!cited.has(id)) {
+      log.warn({
+        name: question.name,
+        missing: id,
+        expected: question.articleIds ?? [],
+        cited: [...cited],
+      }, "eval missed an article");
       return `did not cite ${id}`;
     }
   }
   for (const citation of result.citations) {
     const body = articleBody(store, provided, citation.articleId);
     if (!body.includes(citation.quote)) {
+      log.warn({
+        name: question.name,
+        articleId: citation.articleId,
+        quote: citation.quote.slice(0, 160),
+        normalizedMatch: quoteIsIn(citation.quote, body),
+      }, "eval quote is not an exact substring");
       return `quote is not in ${citation.articleId}`;
     }
   }

@@ -2,7 +2,7 @@
 
 This is the stack a build would add. It follows [the system design](knowledge-brain.md) and does not replace it. The choice is [ADR 0002](../decisions/0002-local-typescript-process-sqlite-and-langgraph.md), and that record is Accepted. Words stay in [the glossary](../glossary.md).
 
-The repository already fixes the behavior and the shape: two processes of one local application, one shared SQLite file, and two graphs. A route does not import Drizzle or a provider SDK. A node does not import LangGraph. There is no application code, so none of these libraries are in the tree yet. This page is the container and component view of adding them, and how that addition is undone.
+The repository already fixes the behavior and the shape: two processes of one local application, one shared SQLite file, and two graphs. A route does not import Drizzle or a provider SDK. A node does not import LangGraph. This page is the container and component view of that stack, and how an addition is undone.
 
 ## Context
 

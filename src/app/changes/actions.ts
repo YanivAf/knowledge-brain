@@ -5,7 +5,16 @@ import { redirect } from "next/navigation";
 import { readConfig } from "../../config";
 import { proposeStoredChange } from "../../runtime/changes";
 import { getArticleStore } from "../../store/runtime";
-import { ChangeSource } from "../../terms";
+import { ChangeSource, DraftStatus } from "../../terms";
+import { planOptions } from "./plans";
+
+function publishedDate(value: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return null;
+  }
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value ? null : value;
+}
 
 export async function saveChange(formData: FormData) {
   const config = readConfig();
@@ -14,7 +23,10 @@ export async function saveChange(formData: FormData) {
   }
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
-  if (title.length === 0 || description.length === 0 || description.length > config.maxInputChars) {
+  const publishedAt = publishedDate(String(formData.get("publishedAt") ?? "").trim());
+  const selected = new Set(formData.getAll("plans").map((plan) => String(plan)));
+  const plansAffected = planOptions.filter((plan) => selected.has(plan)).join(";");
+  if (title.length === 0 || description.length === 0 || description.length > config.maxInputChars || !publishedAt || plansAffected.length === 0) {
     redirect("/changes?error=invalid");
   }
   const store = getArticleStore();
@@ -24,9 +36,9 @@ export async function saveChange(formData: FormData) {
     source: ChangeSource.Manual,
     title,
     changeType: "update",
-    plansAffected: "",
+    plansAffected,
     description,
-    publishedAt: null,
+    publishedAt,
   });
   const change = store.listProductChanges().find((item) => item.id === id);
   if (change) {
@@ -43,7 +55,7 @@ export async function retryChange(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const store = getArticleStore();
   const change = store.listProductChanges().find((item) => item.id === id);
-  if (change?.status === "failed") {
+  if (change?.status === DraftStatus.Failed) {
     await proposeStoredChange(store, change);
   }
   redirect("/changes");

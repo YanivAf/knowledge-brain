@@ -9,19 +9,18 @@ import { PageTitle } from "../../site-frame";
 import { readConfig } from "../../../config";
 import { getArticleStore } from "../../../store/runtime";
 import { retryChange } from "../actions";
+import { plansText } from "../plans";
 
 export const dynamic = "force-dynamic";
-
-function plansText(plans: string): string {
-  return plans.split(";").map((plan) => plan.trim()).filter((plan) => plan.length > 0).join(", ");
-}
 
 export default async function ChangePage({ params }: { params: Promise<{ id: string }> }) {
   if (readConfig().mode !== "admin") {
     notFound();
   }
   const { id } = await params;
-  const change = getArticleStore().getProductChange(id);
+  const store = getArticleStore();
+  const change = store.getProductChange(id);
+  const proposals = store.proposalCount(id);
   if (!change) {
     notFound();
   }
@@ -71,7 +70,9 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
           <TableRow>
             <TableHeader>Proposals</TableHeader>
             <TableCell>
-              <Anchor component={Link} href={`/proposals?changeId=${encodeURIComponent(change.id)}`}>Review proposals</Anchor>
+              {proposals > 0 ? (
+                <Anchor component={Link} href={`/proposals?changeId=${encodeURIComponent(change.id)}`}>Review proposals</Anchor>
+              ) : null}
             </TableCell>
           </TableRow>
         </TableBody>

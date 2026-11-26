@@ -78,4 +78,22 @@ Do not call it a ticket or a chat. It is not stored as an account.
 
 The people who write and maintain the articles, and who review proposals.
 
-Do not call them admin users. This record has no accounts.
+In the interface they are Admin. That name is the mode, not an account.
+
+## Customer
+
+The interface name for support, the person who asks a support question.
+
+Do not use Customer to mean a paid TaskFlow seat, and do not store it as an account.
+
+## Admin
+
+The interface name for enablement.
+
+Do not use Admin to mean a permission, a role check, or an account. This record has no accounts.
+
+## Mode
+
+Which process is running. Customer mode is a process that only answers support questions. Admin mode is a process for the library, the editor, the review queue, free-text product changes, and the changelog poll.
+
+Both processes can run at the same time. They share one article store. There is no account, and there is no switch inside the page.

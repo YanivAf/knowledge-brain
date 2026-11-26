@@ -10,6 +10,7 @@ The provided starting point is 30 articles (`data/taskflow-kb-articles.json`) an
 
 ## Functional requirements
 
+- Customer mode and Admin mode are two processes of the same application, started together, sharing one store. Customer mode is support: ask a question and see a cited answer or a knowledge gap. That process does not publish, edit, or poll. Admin mode is enablement: browse, search, read, and edit articles, submit a free-text product change, review proposals, and poll the changelog. There is no account. Opening the admin process is what reaches those features.
 - Answer a support question only from the knowledge base, cite the articles used, and use the latest approved version only.
 - When the knowledge base lacks the information needed, decline and flag the knowledge gap.
 - Load the provided articles into this system’s store.
@@ -24,7 +25,7 @@ Rollback of an article version is not required for this behavior. It is named in
 
 ## Non-functional requirements
 
-- A reviewer starts the system locally with `npm run dev` or `npm run dev:dockerized`. The provided data is loaded automatically. The reviewer supplies their own model key.
+- A reviewer starts both processes locally with `npm run dev` or `npm run dev:dockerized`. The provided data is loaded automatically into the shared store. The reviewer supplies their own model key.
 - The latest approved version stays consistent. Draft proposals are invisible to answers. A product change is stored once. Publish fails when the proposal’s base version is no longer current.
 - Library search and opening an article: p95 under 300ms. Retrieval for an answer: p95 under 200ms, and the screen shows that status immediately. A cited answer or a knowledge gap: p95 under 8 seconds, and the answer text appears only after the check has accepted it. Saving a product change: p95 under 300ms. The proposal for a change on this corpus finishes within about a minute after that save. Opening a review diff: p95 under 500ms.
 - The behavior is built for 30 articles. The same shape must still work for 1,000 articles and 50 product changes a week.

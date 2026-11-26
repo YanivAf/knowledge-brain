@@ -4,7 +4,7 @@ The system behavior is in [the system spec](knowledge-brain.md). This page is on
 
 ## Behavior
 
-- The provided changelog is exposed as a mock feed. A scheduled poll reads it. Enablement does not press a button to run the poll.
+- The provided changelog is exposed as a mock feed. The admin process polls it. The customer process does not. Enablement does not press a button to run the poll.
 - Each product change from that file is stored once, using its change id.
 - Enablement can submit a free-text product change. That change is stored once, with its own id, and follows the same proposal path.
 - A product change moves from received, to proposing, to proposed. A failed proposal run stays failed and can be retried. It is not proposed twice.

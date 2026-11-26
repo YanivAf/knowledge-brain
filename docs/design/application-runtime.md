@@ -1,8 +1,8 @@
 # Application runtime
 
-This is the stack a build would add. It follows [the system design](knowledge-brain.md) and does not replace it. The binding statement is [the proposed decision](../decisions/0002-local-typescript-process-sqlite-and-langgraph.md). Words stay in [the glossary](../glossary.md).
+This is the stack a build would add. It follows [the system design](knowledge-brain.md) and does not replace it. The choice is [ADR 0002](../decisions/0002-local-typescript-process-sqlite-and-langgraph.md), and that record is Accepted. Words stay in [the glossary](../glossary.md).
 
-The repository already fixes the behavior and the shape: one local process, SQLite as the article store, two graphs, and three ports. There is no application code, so none of these libraries are in the tree yet. This page is the container and component view of adding them, and how that addition is undone.
+The repository already fixes the behavior and the shape: two processes of one local application, one shared SQLite file, and two graphs. A route does not import Drizzle or a provider SDK. A node does not import LangGraph. There is no application code, so none of these libraries are in the tree yet. This page is the container and component view of adding them, and how that addition is undone.
 
 ## Context
 
@@ -22,25 +22,30 @@ Rel(app, model, "Sends sections and drafts, receives schema-checked JSON")
 
 ## Containers
 
-The process and the file are the whole deployment. Docker Compose runs that same process with the source mounted. It is not a second system.
+Two processes and one file are the whole local deployment. `npm run dev` starts both on the host, where the file lives on the host filesystem. `npm run dev:dockerized` starts both inside one container and publishes both ports. The source is mounted. The database file is that container’s `data/`. Two containers bind-mounting the file from macOS do not lock it reliably. One container keeps both processes on one filesystem. A different framework beside Next.js would be a second runtime, which this decision refuses.
 
 ```mermaid
 C4Container
 title Containers on the reviewer laptop
-Person(reviewer, "Reviewer", "Runs the app locally")
-Container(web, "Next.js process", "TypeScript, App Router", "Interface, routes, graphs, and the model call")
-ContainerDb(sqlite, "SQLite file", "data/*.db, gitignored", "Articles, versions, sections, product changes, proposals, review decisions, gaps")
+Person(support, "Support", "Asks on the customer port")
+Person(enablement, "Enablement", "Reviews on the admin port")
+Container(customer, "Customer process", "Next.js, customer mode", "Ask route only")
+Container(admin, "Admin process", "Next.js, admin mode", "Library, editor, review, and the only poller")
+ContainerDb(sqlite, "SQLite file", "data/*.db, gitignored, WAL", "Articles, versions, sections, product changes, proposals, review decisions, gaps")
 System_Ext(model, "Model API", "HTTPS", "Selected by base URL, key, and model id")
-Rel(reviewer, web, "Browser, localhost")
-Rel(web, sqlite, "Reads and writes through Drizzle, in transactions")
-Rel(web, model, "Server-side only")
+Rel(support, customer, "Browser, localhost")
+Rel(enablement, admin, "Browser, localhost")
+Rel(customer, sqlite, "Reads approved sections, writes gaps")
+Rel(admin, sqlite, "Publishes in transactions")
+Rel(customer, model, "Server-side only")
+Rel(admin, model, "Server-side only")
 ```
 
-Next.js is the runtime because the system design is one process for the interface and the API. The App Router keeps a route next to the page that calls it. A separate backend would be a second runtime, which this decision refuses.
+Next.js is the runtime because each process serves its own interface and its own routes. The App Router keeps a route next to the page that calls it. The customer process does not mount publish routes. The admin process is the only poller.
 
-SQLite is the datastore because publish must insert an article version and replace that article’s sections together, and the bodies are small. Drizzle is the typed SQL in front of that file. The file stays under `data/` and is not committed. Full-text search is FTS5 in the same file. A vector index, if it comes later, stays behind `SectionRetriever` and does not become a second database.
+SQLite is the datastore because an acceptance must insert an article version, replace that article’s sections, and write the review decision together, and the bodies are small. Both processes open that one file in WAL mode and wait when the other holds the write lock. The claim, the model call, and the save are separate writes, so a proposal that takes about a minute does not block an answer. Drizzle is the typed SQL inside the store and retriever adapter. The file stays under `data/` and is not committed. Full-text search is FTS5 in the same file. A vector index, if it comes later, stays behind `SectionRetriever` and does not become a second database. A crashed proposal is claimed and retried by the admin process. There is no checkpoint file.
 
-The model API stays outside the process. The key is read from the environment on the server. The browser never sees it.
+The model API stays outside both processes. The key is read from the environment on the server. The browser never sees it.
 
 ## Components
 
@@ -48,7 +53,7 @@ Only the boundary this stack adds. The answer check, the proposal order, and the
 
 ```mermaid
 C4Component
-title Inside the Next.js process
+title Inside each Next.js process
 Container_Boundary(web, "Next.js process") {
   Component(routes, "Routes", "Next.js", "Parse input, call a use case, stream or return")
   Component(usecases, "Use cases", "TypeScript", "Question, publish, intake")

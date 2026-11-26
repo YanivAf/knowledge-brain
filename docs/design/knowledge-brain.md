@@ -24,11 +24,11 @@ flowchart TD
   answer --> result[CitedAnswer_or_Gap]
 ```
 
-One Next.js process serves the interface and the API. SQLite is the store. The model is an HTTP API selected in configuration. Two graphs do the model work, in a fixed order. Review is a write in the store, not a step the model resumes.
+The same Next.js application runs as two processes. Customer mode only answers questions. Admin mode manages the knowledge base and is the only process that polls. Both open the same SQLite file. The model is an HTTP API selected in configuration. Two graphs do the model work, in a fixed order. Review is a write in the store, not a step the model resumes.
 
 The answer graph reads approved sections, drafts from those sections, and code accepts or discards the draft. The proposal graph reads one product change, chooses a new article, an update, or a delete or archive, and saves proposals. Accept, edit and accept, and reject are rows. A resumed model call could apply a change twice or overwrite a newer article version.
 
-Publish writes the new article version and replaces that article’s sections in one transaction. Answers and proposals call three ports: `ArticleStore`, `SectionRetriever`, and `LanguageModel`. Only the graph file imports LangGraph. The nodes are ordinary functions.
+Accepting a proposal writes the new article version, that article’s sections, and the review decision in one transaction. The SQLite adapter owns that write. A route does not import Drizzle or a provider SDK. A node does not import LangGraph. The nodes are ordinary functions.
 
 Further complexity is named under trade-offs and is not designed on this page: hybrid search, company sign-in, Postgres, a production image, a trace collector.
 
@@ -51,11 +51,15 @@ Proposing and reviewing:
 3. Sections find the affected articles. An update is then drafted from the full current article, plus past review decisions.
 4. Proposals are saved against the article version they were based on, and the graph stops.
 5. Enablement accepts, edits and accepts, or rejects.
-6. Accept publishes a new article version only when that base version is still current. The new version is the one later answers use.
+6. Accept publishes a new article version, and the review decision, only when that base version is still current. Otherwise nothing is written. The new version is the one later answers use.
+
+## Modes
+
+Customer mode and Admin mode are two processes started by one command, on two ports. Customer is support. Admin is enablement. The customer process mounts the ask route only. The admin process mounts the article, proposal, and manual-change routes, and it runs the poller. Neither process has a mode switch. A request to publish does not exist on the customer port. There is still no account: anyone who can open the admin port can review. A later sign-in, on an internal address, would be what limits who can publish.
 
 ## API
 
-REST. Writes do not take a user id. There is no account.
+REST. Writes do not take a user id. There is no account. The mode is which process is listening, not a field in the request.
 
 - `POST /questions` streams status, then a cited answer or a knowledge gap.
 - `GET /articles`, `GET /articles/:id`, `PUT /articles/:id` with the article version the editor had open.
@@ -82,7 +86,7 @@ The component designs say how each route behaves. They do not list this contract
 
 Configuration, security, and traces cut across the pieces. Configuration is read at startup and checked with Zod: model id for answer draft, answer verify, proposal plan, and proposal draft; base URL; key; retrieval limit; poll interval; maximum input size. Changing a model is a configuration change. The answer check has no off switch.
 
-`npm run dev` runs on the host. `npm run dev:dockerized` runs Compose on the same machine. The source is mounted, dependencies stay inside the container, the port is published, and the key comes from an env file. Both use the SQLite file under `data/`. A save reloads. The container is a dev server.
+`npm run dev` starts both processes on the host. They share `data/` on the host filesystem, open it in WAL mode, and wait when the other holds the write lock. `npm run dev:dockerized` runs both processes in one container, publishes both ports, and keeps that lock on the container filesystem. The source is mounted, dependencies stay inside the image, and the key comes from an env file. A save reloads. The container is a dev server.
 
 Spans and structured logs record the flow, model id, latency, token counts, outcome, and article ids. They go to the terminal. Full prompts are debug only and off by default. The key is not logged.
 
@@ -96,19 +100,19 @@ Left unresolved, on purpose, until the loop exists: rollback in the interface, h
 
 Each item is the choice, what it gives up, why this task is built that way, and the improvement if that limit is gone.
 
-- **Local Next.js process.** Gives up a managed agent runtime. A runtime such as Bedrock AgentCore would bill per session, add an AWS account, and still not store article versions or a review queue. Improvement: run this same process in a normal container. A Bedrock model would be another adapter in configuration. Articles would still live in the database.
+- **Two processes of one Next.js application.** Gives up a managed agent runtime, and gives up a second framework beside Next.js. Customer and admin are two instances on two ports, not two codebases. A runtime such as Bedrock AgentCore would bill per session, add an AWS account, and still not store article versions or a review queue. Improvement: the admin instance listens on an internal address. A Bedrock model would be another adapter in configuration. Articles would still live in the shared database.
 - **LangGraph for the two graphs only.** Gives up an open tool-calling agent. The steps have a required order, and a free agent can skip the check or the person. The graph file is the only LangGraph import, because those packages move faster than the rest of the stack. Improvement, if the library gets in the way: keep the node functions and delete the graph. The store and the API stay.
-- **Review lives in the database.** Gives up pausing the graph until a person clicks. A resumed generation can apply a change twice or overwrite a newer version. Improvement: none for the review action. The checkpointer is only so a crashed draft can resume.
-- **SQLite text, not a file bucket.** Gives up object storage. A bucket cannot, in one transaction, move the current article version and reject an outdated proposal. The bodies are small Markdown. Improvement: Postgres if several people edit at once. A bucket only if a body becomes a large file, with the article version still in the database.
+- **Review lives in the database.** Gives up pausing the graph until a person clicks, including a LangGraph interrupt. A resumed generation can apply a change twice or overwrite a newer version. A crashed proposal stays failed, a retry claims that product change, and the save is unique. There is no checkpoint file. Improvement: none for the review action.
+- **SQLite text, not a file bucket.** Gives up object storage. A bucket cannot, in one transaction, move the current article version and reject an outdated proposal. The bodies are small Markdown. Both processes use WAL and wait on the write lock. The claim, the model call, and the save are separate writes, so a long proposal does not hold that lock. Improvement: Postgres if several people edit at once. A bucket only if a body becomes a large file, with the article version still in the database.
 - **Sections for an answer, the full article for an edit.** Gives up putting every article in the prompt, and gives up drafting an edit from one paragraph. Answers must not wander. An edit must not leave the rest of the article false. Improvement: hybrid keyword and vector search behind `SectionRetriever`, in this same file, once questions are paraphrased across a thousand articles.
 - **Code accepts the answer.** Gives up showing tokens as they are generated, and gives up a confidence number as the gate. Models sound sure when they are wrong. A search-only tool still lets the model add a sentence the article never said. Status can stream immediately. The answer waits for the quote check. Improvement: a stronger verify model through configuration if the free model misses supported questions or lets a weak quote through. The check stays in code.
 - **A key the reviewer supplies.** Gives up calling a model that exists only inside one person’s editor subscription. Those models are not an endpoint for someone who clones the repository. Default is a Gemini Flash model on the free tier. Groq’s free tier is the failover. Improvement: any stronger model on the same base URL and key.
-- **No login.** Gives up knowing who accepted an article. One reviewer runs one laptop. A Google sign-in would add an OAuth project and break the local start. Improvement: the company identity provider, support allowed to ask, enablement allowed to publish, the person taken from the session.
+- **No login.** Gives up knowing who accepted an article. One reviewer runs one laptop, with both ports open. The customer process cannot publish because those routes are not mounted. Anyone who can open the admin port still can. A Google sign-in would add an OAuth project and break the local start. Improvement: the company identity provider on the admin process, support allowed to ask, enablement allowed to publish, the person taken from the session.
 - **Repository security, not a compliance program.** Gives up a control program, residency rules, and retention paperwork. The articles are fictional, and that program would not make an answer more true. Improvement: an audit of who approved which article version, next to sign-in, if the text were real customer content.
 - **Keyword search first.** Gives up embeddings on the first build. For these short articles, title, category, tags, and full text are the right index. Improvement: the hybrid index above. The store stays.
 - **Logs to the terminal.** Gives up a metrics product. A collector would be a second process and an account. The spans are already the shape those tools take. Improvement: export the same spans.
 - **A reseedable schema.** Gives up migrations. Boot loads the provided files, and there is no production data to keep. Improvement: migrations when old rows must survive a schema change.
-- **Two local run commands.** Gives up a single path. Compose is how a person can run the dev server in Docker Desktop and still reload on save. The native SQLite module is built inside the image, so the host’s `node_modules` are not mounted. Improvement: a real deploy would use a production image of this process and Postgres. The host command stays the easier one for a live code change.
+- **Two local run commands.** Gives up a single path. Compose runs both processes in one container so the SQLite lock stays on one filesystem. Two containers bind-mounting `data/` from a Mac do not lock that file reliably. The native SQLite module is built inside the image, so the host’s `node_modules` are not mounted. Improvement: a real deploy would use a production image of this application and Postgres. The host command stays two processes, and the easier one for a live code change.
 - **Fifteen labeled questions.** Gives up an eval product, a judge model, and a satisfaction score. The assignment asks for expected outcomes and a script. The learning signal it asks to show is the review decision, not a rating on an answer. Improvement: a judge for proposal prose, and a thumbs-down that only opens a knowledge gap. That control must not publish or retrain.
 
 Left for a later pass, after the loop works: rollback in the interface, labeled checks on proposal actions, a demo video, and fine-tuning.

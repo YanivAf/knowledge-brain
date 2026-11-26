@@ -16,7 +16,9 @@ A section is one Markdown heading of the current article version: article id, ve
 
 ## Publish
 
-Publish is one transaction. It inserts the article version, points the article at it, deletes that article’s previous sections, and inserts the sections of the new body. If any step fails, none of it is kept.
+Both processes open this file in WAL mode and wait when the other holds the write lock. Publish is one transaction, owned by the SQLite adapter. Routes do not import Drizzle. The transaction inserts the article version, points the article at it, and replaces that article’s sections. When the publish accepts a proposal, it also writes the review decision. If the version check fails, or any step fails, nothing is written. A second accept finds the proposal already decided. A manual edit uses the same transaction with no review decision.
+
+The claim that starts a proposal, and the save that finishes it, are their own writes. The model call sits between them and holds no lock.
 
 The fields that matter for the rest of the system are the current version id, the body, and the sections. Display fields such as title are stored with the article and are not redesigned here.
 

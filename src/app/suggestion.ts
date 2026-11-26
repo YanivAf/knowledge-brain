@@ -113,6 +113,102 @@ export function publishedAgainstProposal(proposal: string, published: string): A
   return lines;
 }
 
+function blockAt(lines: string[], block: string[]): number {
+  if (block.length === 0) {
+    return -1;
+  }
+  for (let start = 0; start <= lines.length - block.length; start += 1) {
+    const matches = block.every((line, offset) => lines[start + offset] === line);
+    if (matches) {
+      return start;
+    }
+  }
+  return -1;
+}
+
+const alreadyAdopted = "This suggestion was already adopted.";
+const noLongerApplies = "This suggestion no longer applies because the article text changed.";
+
+function placeOf(before: string, hunk: Hunk): { lead: string | null; follow: string | null } {
+  const lines = linesOf(before);
+  const followIndex = hunk.start + hunk.deleted.length;
+  return {
+    lead: hunk.start > 0 ? lines[hunk.start - 1] : null,
+    follow: followIndex < lines.length ? lines[followIndex] : null,
+  };
+}
+
+function occurrences(lines: string[], needle: string[]): number[] {
+  if (needle.length === 0) {
+    return [];
+  }
+  const found: number[] = [];
+  for (let start = 0; start <= lines.length - needle.length; start += 1) {
+    if (needle.every((line, offset) => lines[start + offset] === line)) {
+      found.push(start);
+    }
+  }
+  return found;
+}
+
+function replacementAt(body: string, before: string, hunk: Hunk): number | null {
+  const current = linesOf(body);
+  const { lead, follow } = placeOf(before, hunk);
+  const needle = [
+    ...(lead === null ? [] : [lead]),
+    ...hunk.deleted,
+    ...(follow === null ? [] : [follow]),
+  ];
+  if (needle.length === 0) {
+    return current.length === 0 ? 0 : null;
+  }
+  const found = occurrences(current, needle);
+  if (found.length !== 1) {
+    return null;
+  }
+  return found[0] + (lead === null ? 0 : 1);
+}
+
+export function adoptDisabledReason(body: string, before: string, after: string, index: number, adopted = false): string | null {
+  if (adopted) {
+    return alreadyAdopted;
+  }
+  if (canAdopt(body, before, after, index)) {
+    return null;
+  }
+  const hunk = hunksBetween(before, after)[index];
+  if (!hunk) {
+    return noLongerApplies;
+  }
+  const current = linesOf(body);
+  const added = hunk.added.length > 0 && blockAt(current, hunk.added) >= 0;
+  const removed = hunk.added.length === 0 && hunk.deleted.length > 0 && blockAt(current, hunk.deleted) < 0;
+  return added || removed ? alreadyAdopted : noLongerApplies;
+}
+
+export function canAdopt(body: string, before: string, after: string, index: number): boolean {
+  const hunk = hunksBetween(before, after)[index];
+  if (!hunk) {
+    return false;
+  }
+  const current = linesOf(body);
+  if (hunk.added.length > 0 && blockAt(current, hunk.added) >= 0) {
+    return false;
+  }
+  return replacementAt(body, before, hunk) !== null;
+}
+
+export function adoptSuggestion(body: string, before: string, after: string, index: number): string {
+  const hunk = hunksBetween(before, after)[index];
+  const start = hunk ? replacementAt(body, before, hunk) : null;
+  if (!hunk || start === null || !canAdopt(body, before, after, index)) {
+    return body;
+  }
+  const current = linesOf(body);
+  current.splice(start, hunk.deleted.length, ...hunk.added);
+  return current.join("\n");
+}
+
 export function suggestionHunks(before: string, after: string): SuggestionLine[][] {
   return hunksBetween(before, after).map((hunk) => [
     ...hunk.deleted.map((text) => ({ kind: "delete" as const, text })),
@@ -142,11 +238,3 @@ export function documentFromChoices(before: string, after: string, adopted: numb
   return applyHunks(before, selected);
 }
 
-export function articleAfterApproval(before: string, after: string, index: number): string {
-  return documentFromChoices(before, after, [index]);
-}
-
-export function proposalAfterRejection(before: string, after: string, index: number): string {
-  const hunks = hunksBetween(before, after);
-  return applyHunks(before, hunks.filter((_, hunkIndex) => hunkIndex !== index));
-}

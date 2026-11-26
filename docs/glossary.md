@@ -40,9 +40,15 @@ Do not call it a release, a ticket, or an event.
 
 ## Proposal
 
-A suggested knowledge-base change for one product change: a new article, an update that shows the exact change, or a delete or archive. It records why, and which product change triggered it.
+A full article change for one product change, including every suggestion for that article. It is a new article, an update, or a delete or archive. It records why, and which product change triggered it. One product change can have several proposals.
 
-While it is waiting, the review queue shows it as a draft. Do not use draft to mean an article version. Do not call a proposal a suggestion, a patch, or a diff. The diff is how an update is shown.
+While it is waiting, the review queue shows it as open. Do not use draft to mean an article version. Do not call a proposal a suggestion, a patch, or a diff.
+
+## Suggestion
+
+One of several article changes scoped under the same proposal. The diff on that proposal shows each suggestion.
+
+Do not call a product change a suggestion, and do not call a proposal a suggestion.
 
 ## Outdated
 

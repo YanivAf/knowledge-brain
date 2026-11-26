@@ -1,16 +1,15 @@
 "use client";
 
-import Link from "next/link";
+import { Button, Stack, Text, Title } from "@mantine/core";
+import { PageTitle } from "./site-frame";
 
 export default function AppError({ reset }: { error: Error; reset: () => void }) {
   return (
-    <>
-      <h1>Something went wrong</h1>
-      <p>This page could not be shown.</p>
-      <p>
-        <Link href="/">Back home</Link>
-      </p>
-      <button type="button" onClick={() => reset()}>Try again</button>
-    </>
+    <Stack gap="sm">
+      <PageTitle title="Something went wrong" />
+      <Title order={2}>Something went wrong</Title>
+      <Text>This page could not be shown.</Text>
+      <Button w="fit-content" onClick={() => reset()}>Try again</Button>
+    </Stack>
   );
 }

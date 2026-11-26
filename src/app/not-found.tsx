@@ -1,11 +1,12 @@
-import Link from "next/link";
+import { Stack, Text, Title } from "@mantine/core";
+import { PageTitle } from "./site-frame";
 
 export default function NotFound() {
   return (
-    <>
-      <h1>That page is not available</h1>
-      <p>The link does not match an article or a screen in this mode.</p>
-      <p><Link href="/">Back home</Link></p>
-    </>
+    <Stack gap="sm">
+      <PageTitle title="That page is not available" />
+      <Title order={2}>That page is not available</Title>
+      <Text>The link does not match an article or a screen in this mode.</Text>
+    </Stack>
   );
 }

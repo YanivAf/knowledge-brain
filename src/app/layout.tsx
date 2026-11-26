@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import "@mantine/core/styles.css";
 import { startChangelogPoller } from "../poller";
+import { AppMantineProvider } from "./mantine-provider";
+import { SiteFrame } from "./site-frame";
 import "./globals.css";
 
 export const metadata = {
@@ -8,26 +10,16 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  const mode = process.env.KNOWLEDGE_BRAIN_MODE === "admin" ? "Admin" : "Customer";
-  if (mode === "Admin") {
+  const admin = process.env.KNOWLEDGE_BRAIN_MODE === "admin";
+  if (admin) {
     startChangelogPoller();
   }
   return (
     <html lang="en">
       <body>
-        <header>
-          <Link href="/"><strong>Knowledge Brain</strong></Link>
-          <nav>
-            {mode === "Admin" ? (
-              <>
-                <Link href="/changes">Product change</Link>
-                <Link href="/proposals">Review</Link>
-              </>
-            ) : null}
-            <span>{mode}</span>
-          </nav>
-        </header>
-        <main>{children}</main>
+        <AppMantineProvider>
+          <SiteFrame admin={admin}>{children}</SiteFrame>
+        </AppMantineProvider>
       </body>
     </html>
   );

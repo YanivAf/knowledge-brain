@@ -1,10 +1,28 @@
+import { Alert, Anchor, Button, Stack, Text, Title } from "@mantine/core";
 import Link from "next/link";
+import { Table, TableBody, TableCell, TableHeader, TableRow } from "../../table";
 import { notFound } from "next/navigation";
+import { actionLabel, actionTone, proposalStateLabel, proposalTone } from "../../change-status";
+import { StatusPill } from "../../status-pill";
 import { readConfig } from "../../../config";
+import { archivedArticleBody } from "../../../proposals/archive";
+import { PageTitle } from "../../site-frame";
 import { getArticleStore } from "../../../store/runtime";
+import type { StoredVersion } from "../../../store/article-store";
+import { publishedAgainstProposal, suggestionHunks } from "../../suggestion";
+import { ReviewOutcome } from "../../../terms";
 import { decideProposal } from "./actions";
+import { ProposalReview } from "./proposal-review";
 
 export const dynamic = "force-dynamic";
+
+function versionNumber(versions: StoredVersion[], versionId: string | null): number | null {
+  if (!versionId) {
+    return null;
+  }
+  const index = versions.findIndex((version) => version.id === versionId);
+  return index < 0 ? null : index + 1;
+}
 
 export default async function ProposalPage({
   params,
@@ -23,48 +41,112 @@ export default async function ProposalPage({
     notFound();
   }
   const { error } = await searchParams;
-  const outdated = proposal.articleId !== null && proposal.baseVersionId !== proposal.currentVersionId;
-  const before = proposal.action === "new" ? null : proposal.currentBody;
-  const after = proposal.action === "archive" ? null : proposal.proposedBody;
+  const decision = proposal.decision;
+  const outdated = decision === null && proposal.articleId !== null && proposal.baseVersionId !== proposal.currentVersionId;
+  const before = proposal.action === "new" ? "" : proposal.currentBody ?? "";
+  const after = proposal.action === "archive" ? archivedArticleBody : proposal.proposedBody;
+  const hunks = decision ? [] : suggestionHunks(before, after);
+  const store = getArticleStore();
+  const proposalText = decision?.proposedBody ?? proposal.proposedBody;
+  const rejected = decision?.outcome === ReviewOutcome.Reject;
+  const publishedText = rejected
+    ? (proposal.baseVersionId ? store.versionBody(proposal.baseVersionId) ?? "" : "")
+    : decision?.keptBody ?? proposalText;
+  const articleLines = decision ? publishedAgainstProposal(proposalText, publishedText) : [];
+  const versionBefore = proposal.baseVersionId;
+  const versionAfter = !decision
+    ? null
+    : rejected
+      ? versionBefore
+      : store.publishedVersionId(versionBefore, decision.keptBody ?? "");
+  const articleId = proposal.articleId ?? (versionAfter ? store.articleIdForVersion(versionAfter) : null);
+  const versions = articleId ? store.listVersions(articleId) : [];
+  const liveVersionId = articleId ? store.getArticle(articleId)?.versionId ?? null : null;
+  const liveNumber = versionNumber(versions, liveVersionId);
+  const marked = articleLines.some((line) => line.kind !== "same");
   return (
-    <>
-      <p><Link href="/proposals">Review queue</Link></p>
-      <h1>{proposal.action}: {proposal.title || proposal.articleId}</h1>
-      <p>Triggered by {proposal.productChangeId}. {proposal.why}</p>
-      {outdated ? <p className="notice">This proposal is outdated. The article changed after it was drafted. Accepting it will not overwrite the newer version.</p> : null}
-      {error === "conflict" ? <p className="notice">Nothing was written. The article is no longer the version this proposal used.</p> : null}
-      {error === "already_decided" ? <p className="notice">This proposal was already decided.</p> : null}
-      <h2>Before</h2>
-      {before ? <pre>{before}</pre> : <p>No earlier article.</p>}
-      <h2>After</h2>
-      {after ? <pre>{after}</pre> : <p>No replacement text.</p>}
-      {outdated ? null : (
+    <Stack gap="md">
+      <PageTitle title={proposal.title || proposal.articleId || "Review proposals"} />
+      <Table withTableBorder>
+        <TableBody>
+          <TableRow>
+            <TableHeader>Kind</TableHeader>
+            <TableCell>
+              <StatusPill tone={actionTone(proposal.action)}>{actionLabel(proposal.action)}</StatusPill>
+            </TableCell>
+          </TableRow>
+          <TableRow>
+            <TableHeader>Change id</TableHeader>
+            <TableCell>{proposal.productChangeId}</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableHeader>State</TableHeader>
+            <TableCell>
+              <StatusPill tone={proposalTone(decision?.outcome ?? null, outdated)}>{proposalStateLabel(decision?.outcome ?? null, outdated)}</StatusPill>
+            </TableCell>
+          </TableRow>
+          <TableRow>
+            <TableHeader>Why</TableHeader>
+            <TableCell>{proposal.why}</TableCell>
+          </TableRow>
+          {decision ? (
+            <>
+              <TableRow>
+                <TableHeader>Version before</TableHeader>
+                <TableCell>{versionNumber(versions, versionBefore) ?? "No article"}</TableCell>
+              </TableRow>
+              <TableRow>
+                <TableHeader>Version after</TableHeader>
+                <TableCell>{versionNumber(versions, versionAfter) ?? "No article"}</TableCell>
+              </TableRow>
+            </>
+          ) : null}
+          {articleId && liveNumber !== null ? (
+            <TableRow>
+              <TableHeader>Live version</TableHeader>
+              <TableCell>
+                <Anchor component={Link} href={`/articles/${articleId}`}>Version {liveNumber}</Anchor>
+              </TableCell>
+            </TableRow>
+          ) : null}
+          {decision?.reason ? (
+            <TableRow>
+              <TableHeader>Reviewer notes</TableHeader>
+              <TableCell>{decision.reason}</TableCell>
+            </TableRow>
+          ) : null}
+        </TableBody>
+      </Table>
+      {decision ? (
+        <Stack gap="xs">
+          <Title order={3}>Article after review</Title>
+          {marked ? <Text size="sm">Red is proposal text that was not kept. Green is text the article has after review.</Text> : null}
+          <div className="diff">
+            {articleLines.map((line, index) => (
+              <div key={index} className={line.kind === "same" ? undefined : line.kind}>
+                <span>{line.kind === "add" ? "+" : line.kind === "delete" ? "−" : " "}</span>
+                {line.text.length > 0 ? line.text : " "}
+              </div>
+            ))}
+          </div>
+        </Stack>
+      ) : (
         <>
-          <form action={decideProposal}>
-            <input type="hidden" name="proposalId" value={proposal.id} />
-            <input type="hidden" name="decision" value="accept" />
-            <label htmlFor="accept-reason">Reason, optional</label>
-            <input id="accept-reason" name="reason" />
-            <button type="submit">Accept</button>
-          </form>
-          <form action={decideProposal}>
-            <input type="hidden" name="proposalId" value={proposal.id} />
-            <input type="hidden" name="decision" value="edit_and_accept" />
-            <label htmlFor="body">Edit, then accept</label>
-            <textarea id="body" name="body" rows={12} defaultValue={proposal.proposedBody} maxLength={config.maxInputChars} />
-            <label htmlFor="edit-reason">Reason, optional</label>
-            <input id="edit-reason" name="reason" />
-            <button type="submit">Edit and accept</button>
-          </form>
+          {outdated ? <Alert>This suggestion is outdated. The article changed after it was drafted, so it cannot be approved.</Alert> : null}
+          {error === "conflict" ? <Alert>Nothing was written. The article is no longer the version this suggestion used.</Alert> : null}
+          {error === "already_decided" ? <Alert>This suggestion was already decided.</Alert> : null}
+          {error === "invalid" ? <Alert>The suggested article text is empty.</Alert> : null}
+          {hunks.length === 0 ? <Alert>No rows differ from the current article.</Alert> : null}
+          {outdated ? null : <ProposalReview proposalId={proposal.id} before={before} after={after} hunks={hunks} />}
+          {outdated || hunks.length === 0 ? (
+            <form action={decideProposal}>
+              <input type="hidden" name="proposalId" value={proposal.id} />
+              <input type="hidden" name="decision" value="reject" />
+              <Button type="submit" variant="default">Reject suggestion</Button>
+            </form>
+          ) : null}
         </>
       )}
-      <form action={decideProposal}>
-        <input type="hidden" name="proposalId" value={proposal.id} />
-        <input type="hidden" name="decision" value="reject" />
-        <label htmlFor="reject-reason">Reason for rejecting, optional</label>
-        <input id="reject-reason" name="reason" />
-        <button type="submit">Reject</button>
-      </form>
-    </>
+    </Stack>
   );
 }

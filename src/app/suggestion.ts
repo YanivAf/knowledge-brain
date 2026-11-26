@@ -19,9 +19,7 @@ function linesOf(text: string): string[] {
   return normalized.split("\n");
 }
 
-function hunksBetween(before: string, after: string): Hunk[] {
-  const previous = linesOf(before);
-  const next = linesOf(after);
+function diffSteps(previous: string[], next: string[]): Array<{ kind: "same" | "delete" | "add"; text: string; beforeIndex: number }> {
   const scores = Array.from({ length: previous.length + 1 }, () => Array<number>(next.length + 1).fill(0));
   for (let i = previous.length - 1; i >= 0; i -= 1) {
     for (let j = next.length - 1; j >= 0; j -= 1) {
@@ -30,39 +28,52 @@ function hunksBetween(before: string, after: string): Hunk[] {
         : Math.max(scores[i + 1][j], scores[i][j + 1]);
     }
   }
-  const hunks: Hunk[] = [];
-  let current: Hunk | null = null;
+  const steps: Array<{ kind: "same" | "delete" | "add"; text: string; beforeIndex: number }> = [];
   let i = 0;
   let j = 0;
-  const ensure = (): Hunk => {
-    if (!current) {
-      current = { start: i, deleted: [], added: [] };
-    }
-    return current;
-  };
   while (i < previous.length && j < next.length) {
     if (previous[i] === next[j]) {
-      if (current) {
-        hunks.push(current);
-        current = null;
-      }
+      steps.push({ kind: "same", text: previous[i], beforeIndex: i });
       i += 1;
       j += 1;
     } else if (scores[i + 1][j] >= scores[i][j + 1]) {
-      ensure().deleted.push(previous[i]);
+      steps.push({ kind: "delete", text: previous[i], beforeIndex: i });
       i += 1;
     } else {
-      ensure().added.push(next[j]);
+      steps.push({ kind: "add", text: next[j], beforeIndex: i });
       j += 1;
     }
   }
   while (i < previous.length) {
-    ensure().deleted.push(previous[i]);
+    steps.push({ kind: "delete", text: previous[i], beforeIndex: i });
     i += 1;
   }
   while (j < next.length) {
-    ensure().added.push(next[j]);
+    steps.push({ kind: "add", text: next[j], beforeIndex: i });
     j += 1;
+  }
+  return steps;
+}
+
+function hunksBetween(before: string, after: string): Hunk[] {
+  const hunks: Hunk[] = [];
+  let current: Hunk | null = null;
+  for (const step of diffSteps(linesOf(before), linesOf(after))) {
+    if (step.kind === "same") {
+      if (current) {
+        hunks.push(current);
+        current = null;
+      }
+      continue;
+    }
+    if (!current) {
+      current = { start: step.beforeIndex, deleted: [], added: [] };
+    }
+    if (step.kind === "delete") {
+      current.deleted.push(step.text);
+    } else {
+      current.added.push(step.text);
+    }
   }
   if (current) {
     hunks.push(current);
@@ -76,41 +87,7 @@ export type AnnotatedLine = {
 };
 
 export function publishedAgainstProposal(proposal: string, published: string): AnnotatedLine[] {
-  const previous = linesOf(proposal);
-  const next = linesOf(published);
-  const scores = Array.from({ length: previous.length + 1 }, () => Array<number>(next.length + 1).fill(0));
-  for (let i = previous.length - 1; i >= 0; i -= 1) {
-    for (let j = next.length - 1; j >= 0; j -= 1) {
-      scores[i][j] = previous[i] === next[j]
-        ? scores[i + 1][j + 1] + 1
-        : Math.max(scores[i + 1][j], scores[i][j + 1]);
-    }
-  }
-  const lines: AnnotatedLine[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < previous.length && j < next.length) {
-    if (previous[i] === next[j]) {
-      lines.push({ kind: "same", text: previous[i] });
-      i += 1;
-      j += 1;
-    } else if (scores[i + 1][j] >= scores[i][j + 1]) {
-      lines.push({ kind: "delete", text: previous[i] });
-      i += 1;
-    } else {
-      lines.push({ kind: "add", text: next[j] });
-      j += 1;
-    }
-  }
-  while (i < previous.length) {
-    lines.push({ kind: "delete", text: previous[i] });
-    i += 1;
-  }
-  while (j < next.length) {
-    lines.push({ kind: "add", text: next[j] });
-    j += 1;
-  }
-  return lines;
+  return diffSteps(linesOf(proposal), linesOf(published)).map((step) => ({ kind: step.kind, text: step.text }));
 }
 
 function blockAt(lines: string[], block: string[]): number {

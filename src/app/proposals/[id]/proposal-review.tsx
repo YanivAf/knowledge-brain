@@ -41,26 +41,26 @@ export function ProposalReview({
                   {hunks.map((lines, index) => {
                     const reason = adoptDisabledReason(body, before, after, index, adopted[index]);
                     return (
-                    <Stack key={index} gap="xs">
-                      <Group justify="space-between" align="center" wrap="nowrap">
-                        <Text fw={600}>Suggestion {index + 1}</Text>
-                        <Tooltip label={reason ?? ""} disabled={reason === null}>
-                          <span>
-                            <Button type="button" disabled={reason !== null} onClick={() => adopt(index)}>
-                              Adopt
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      </Group>
-                      <div className="diff">
-                        {lines.map((line, lineIndex) => (
-                          <div key={lineIndex} className={line.kind}>
-                            <span>{line.kind === "add" ? "+" : "−"}</span>
-                            {line.text.length > 0 ? line.text : " "}
-                          </div>
-                        ))}
-                      </div>
-                    </Stack>
+                      <Stack key={index} gap="xs">
+                        <Group justify="space-between" align="center" wrap="nowrap">
+                          <Text fw={600}>Suggestion {index + 1}</Text>
+                          <Tooltip label={reason ?? ""} disabled={reason === null}>
+                            <span>
+                              <Button type="button" disabled={reason !== null} onClick={() => adopt(index)}>
+                                Adopt
+                              </Button>
+                            </span>
+                          </Tooltip>
+                        </Group>
+                        <div className="diff">
+                          {lines.map((line, lineIndex) => (
+                            <div key={lineIndex} className={line.kind}>
+                              <span>{line.kind === "add" ? "+" : "−"}</span>
+                              {line.text.length > 0 ? line.text : " "}
+                            </div>
+                          ))}
+                        </div>
+                      </Stack>
                     );
                   })}
                 </Stack>

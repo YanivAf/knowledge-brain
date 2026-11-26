@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     question = String(form.get("question") ?? "");
   }
 
-  const failure = questionFailure(question, config.maxInputChars);
+  const failure = questionFailure(question, config.questionMaxChars);
   if (failure) {
     return NextResponse.json({ outcome: "error", error: failure }, { status: 400 });
   }
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   } catch (error) {
     log.error({ message: error instanceof Error ? error.message : "failed" }, "answer failed");
     return NextResponse.json(
-      { outcome: "error", error: "model", message: "The model call failed. Nothing was published." },
+      { outcome: "error", error: "model", message: "The model call failed. Please try again." },
       { status: 502 },
     );
   }

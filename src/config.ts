@@ -12,6 +12,7 @@ const schema = z.object({
   retrievalLimit: z.coerce.number().int().positive(),
   pollIntervalMs: z.coerce.number().int().positive(),
   maxInputChars: z.coerce.number().int().positive(),
+  questionMaxChars: z.coerce.number().int().positive(),
 });
 
 export type AppConfig = z.infer<typeof schema>;
@@ -29,6 +30,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     retrievalLimit: env.RETRIEVAL_LIMIT,
     pollIntervalMs: env.POLL_INTERVAL_MS,
     maxInputChars: env.MAX_INPUT_CHARS,
+    questionMaxChars: env.QUESTION_MAX_CHARS?.trim() || "140",
   });
   if (!parsed.success) {
     throw new Error(`Configuration is invalid. ${parsed.error.message}`);

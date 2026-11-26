@@ -14,7 +14,7 @@ export function customerAlert(code: string | undefined): string | null {
     case "empty":
       return "Enter a support question.";
     case "too_long":
-      return "That support question is too long.";
+      return "Ask one question, in fewer characters.";
     case "not_ready":
       return "An answer could not be given yet. Ask again from this page.";
     case "unavailable":
@@ -31,7 +31,7 @@ export function adminAlert(code: string | undefined): string | null {
     case "conflict":
       return "This article changed. Edit the latest approved version.";
     case "invalid":
-      return "That edit is empty or longer than the allowed input.";
+      return "Enter a title, a category, and the article text.";
     default:
       return null;
   }

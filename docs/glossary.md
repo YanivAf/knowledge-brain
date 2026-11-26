@@ -1,0 +1,81 @@
+# Glossary
+
+Use these words in the specs, the designs, and later in the code and the interface. The meaning is the assignment’s, or the meaning recorded in [the system spec](specs/knowledge-brain.md).
+
+## Knowledge base
+
+The set of help-center articles about TaskFlow. The provided file is the starting state.
+
+Do not call it a corpus, a wiki, or a vector store.
+
+## Article
+
+One help-center article: an id, title, category, tags, url, and body in Markdown.
+
+Do not call it a document, a page, or a file.
+
+## Article version
+
+One stored body of an article after a change. Every edit creates a new article version. Older versions stay.
+
+Do not call it a revision, a snapshot, or a draft.
+
+## Latest approved version
+
+The article version answers and new proposals are allowed to use. Accepting a proposal or saving a manual edit makes that text the latest approved version immediately.
+
+“Live” means this version. Do not keep a second copy called the published article.
+
+## Section
+
+One heading-bounded part of an approved article version. An answer may use only sections of the latest approved version.
+
+Do not call it a chunk, a passage, or a snippet.
+
+## Product change
+
+A change to TaskFlow that should be reflected in the knowledge base. It arrives from the changelog file or as free text. The file’s change types are update, new feature, and deprecation.
+
+Do not call it a release, a ticket, or an event.
+
+## Proposal
+
+A suggested knowledge-base change for one product change: a new article, an update that shows the exact change, or a delete or archive. It records why, and which product change triggered it.
+
+While it is waiting, the review queue shows it as a draft. Do not use draft to mean an article version. Do not call a proposal a suggestion, a patch, or a diff. The diff is how an update is shown.
+
+## Outdated
+
+A proposal whose article changed after the proposal was drafted. It must be shown as outdated. Accepting it must not overwrite the newer version.
+
+Do not call it stale as a second status, or silently merge it.
+
+## Review decision
+
+An accept, an edit and accept, or a reject of a proposal, with the optional reason, and the text the reviewer kept when they edited.
+
+Do not call it a rating, a satisfaction score, or CSAT.
+
+## Learning
+
+Using past review decisions so a later, similar product change produces a better proposal.
+
+Do not use learning to mean a fine-tune, a satisfaction score, or an automatic edit to an article.
+
+## Knowledge gap
+
+The record written when a support question cannot be answered from the latest approved version. The asker is declined.
+
+Do not call it a hallucination, a refusal code, or an error.
+
+## Support question
+
+A question answered from the knowledge base, or declined with a knowledge gap.
+
+Do not call it a ticket or a chat. It is not stored as an account.
+
+## Enablement
+
+The people who write and maintain the articles, and who review proposals.
+
+Do not call them admin users. This record has no accounts.

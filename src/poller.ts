@@ -1,0 +1,28 @@
+import { readConfig } from "./config";
+import { log } from "./log";
+import { pollChangelog } from "./runtime/changes";
+import { getArticleStore } from "./store/runtime";
+
+let started = false;
+
+export function startChangelogPoller(): void {
+  if (started || process.env.KNOWLEDGE_BRAIN_MODE !== "admin") {
+    return;
+  }
+  started = true;
+  const config = readConfig();
+  let running = false;
+  const tick = () => {
+    if (running) {
+      return;
+    }
+    running = true;
+    pollChangelog(getArticleStore()).catch((error: unknown) => {
+      log.error({ message: error instanceof Error ? error.message : "poll failed" }, "changelog poll failed");
+    }).finally(() => {
+      running = false;
+    });
+  };
+  tick();
+  setInterval(tick, config.pollIntervalMs).unref?.();
+}

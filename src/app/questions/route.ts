@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { readConfig } from "../../config";
+import { compileAnswerGraph } from "../../graphs/answer-graph";
+import { log } from "../../log";
 import { questionFailure } from "../../notices";
+import { getLanguageModel } from "../../runtime/model";
+import { getArticleStore } from "../../store/runtime";
 
-const statusFor = {
-  empty: 400,
-  too_long: 400,
-  not_ready: 501,
-} as const;
+export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const config = readConfig();
@@ -21,9 +21,24 @@ export async function POST(request: Request) {
   }
 
   const failure = questionFailure(question, config.maxInputChars);
-  const accept = request.headers.get("accept") ?? "";
-  if (accept.includes("text/html")) {
-    return NextResponse.redirect(new URL(`/?error=${failure}`, request.url), 303);
+  if (failure) {
+    return NextResponse.json({ outcome: "error", error: failure }, { status: 400 });
   }
-  return NextResponse.json({ error: failure }, { status: statusFor[failure] });
+
+  try {
+    const graph = compileAnswerGraph({
+      store: getArticleStore(),
+      model: getLanguageModel(),
+      modelId: config.answerDraftModel,
+      retrievalLimit: config.retrievalLimit,
+    });
+    const result = await graph.invoke({ question: question.trim(), sections: [], result: null });
+    return NextResponse.json(result.result ?? { outcome: "gap" });
+  } catch (error) {
+    log.error({ message: error instanceof Error ? error.message : "failed" }, "answer failed");
+    return NextResponse.json(
+      { outcome: "error", error: "model", message: "The model call failed. Nothing was published." },
+      { status: 502 },
+    );
+  }
 }

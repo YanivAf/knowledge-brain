@@ -5,7 +5,7 @@ const nextBin = "node_modules/.bin/next";
 function start(mode, port) {
   return spawn(nextBin, ["dev", "-H", "0.0.0.0", "-p", String(port)], {
     stdio: "inherit",
-    env: { ...process.env, KNOWLEDGE_BRAIN_MODE: mode },
+    env: { ...process.env, KNOWLEDGE_BRAIN_MODE: mode, PORT: String(port) },
   });
 }
 

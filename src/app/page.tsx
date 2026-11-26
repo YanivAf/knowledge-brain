@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AskForm } from "./ask-form";
 import { readConfig } from "../config";
 import { adminAlert, customerAlert } from "../notices";
 import { getArticleStore } from "../store/runtime";
@@ -17,12 +18,7 @@ export default async function Home({
     return (
       <>
         {alert ? <p className="notice">{alert}</p> : null}
-        <form action="/questions" method="post">
-          <h1>Ask about TaskFlow</h1>
-          <label htmlFor="question">Support question</label>
-          <textarea id="question" name="question" rows={5} maxLength={config.maxInputChars} required />
-          <button type="submit">Ask</button>
-        </form>
+        <AskForm maxLength={config.maxInputChars} />
       </>
     );
   }
@@ -32,6 +28,7 @@ export default async function Home({
   return (
     <>
       <h1>Library</h1>
+      <p><Link href="/changes">Describe a product change</Link> · <Link href="/proposals">Review proposals</Link></p>
       {alert ? <p className="notice">{alert}</p> : null}
       <form action="/" method="get">
         <label htmlFor="q">Search articles</label>

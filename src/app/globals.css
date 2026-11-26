@@ -16,8 +16,15 @@ header, main {
 header {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
   padding: 1.25rem 0;
   border-bottom: 1px solid #e7e5e4;
+}
+
+nav {
+  display: flex;
+  gap: 0.8rem;
 }
 
 main {

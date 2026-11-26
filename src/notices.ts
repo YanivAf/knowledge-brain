@@ -1,4 +1,4 @@
-export function questionFailure(question: string, maxInputChars: number): "empty" | "too_long" | "not_ready" {
+export function questionFailure(question: string, maxInputChars: number): "empty" | "too_long" | null {
   const trimmed = question.trim();
   if (trimmed.length === 0) {
     return "empty";
@@ -6,7 +6,7 @@ export function questionFailure(question: string, maxInputChars: number): "empty
   if (trimmed.length > maxInputChars) {
     return "too_long";
   }
-  return "not_ready";
+  return null;
 }
 
 export function customerAlert(code: string | undefined): string | null {

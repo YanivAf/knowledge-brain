@@ -2,16 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { proposalPrompt, readPlan } from "./plan";
 import type { ProductChange, RetrievedSection } from "../store/article-store";
+import { ChangeSource, DraftStatus } from "../terms";
 
 const change: ProductChange = {
   id: "CHG-9",
-  source: "manual",
+  source: ChangeSource.Manual,
   title: "Guests can comment",
   changeType: "update",
   plansAffected: "Pro",
   description: "Guests can now comment on boards on the Pro plan.",
   publishedAt: null,
-  status: "proposing",
+  status: DraftStatus.Proposing,
 };
 
 test("past review decisions are visible to the next proposal", () => {

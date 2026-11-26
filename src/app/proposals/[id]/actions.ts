@@ -2,11 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { readConfig } from "../../../config";
+import { archivedArticleBody } from "../../../proposals/archive";
 import { getArticleStore } from "../../../store/runtime";
+import { savedReviewOutcome } from "../../suggestion";
 
-const archiveBody = "Archived. This article is no longer true.";
-
-export async function decideProposal(formData: FormData) {
+export async function saveReviewedArticle(formData: FormData) {
   const config = readConfig();
   const proposalId = String(formData.get("proposalId") ?? "");
   if (config.mode !== "admin") {
@@ -14,30 +14,22 @@ export async function decideProposal(formData: FormData) {
   }
   const store = getArticleStore();
   const proposal = store.getProposal(proposalId);
-  if (!proposal) {
+  if (!proposal || proposal.decision) {
     redirect("/proposals");
   }
-  const decision = String(formData.get("decision") ?? "");
-  const reason = String(formData.get("reason") ?? "").trim() || null;
   const outdated = proposal.articleId !== null && proposal.baseVersionId !== proposal.currentVersionId;
-
-  if (decision === "reject") {
-    const result = store.rejectProposal(proposal.id, reason, proposal.proposedBody);
-    redirect(result.ok ? "/proposals" : `/proposals/${proposal.id}?error=${result.reason}`);
+  if (outdated || !proposal.articleId || !proposal.baseVersionId) {
+    if (proposal.action !== "new" && proposal.articleId) {
+      redirect(`/proposals/${proposal.id}?error=conflict`);
+    }
   }
-
-  if (outdated || (decision !== "accept" && decision !== "edit_and_accept")) {
-    redirect(`/proposals/${proposal.id}?error=conflict`);
-  }
-
-  const body = decision === "edit_and_accept"
-    ? String(formData.get("body") ?? "").trim()
-    : proposal.action === "archive" ? archiveBody : proposal.proposedBody;
-  if (body.length === 0 || body.length > config.maxInputChars) {
+  const body = String(formData.get("body") ?? "");
+  if (body.trim().length === 0) {
     redirect(`/proposals/${proposal.id}?error=invalid`);
   }
-
-  const outcome = decision === "edit_and_accept" ? "edit_and_accept" : "accept";
+  const reason = String(formData.get("reason") ?? "").trim() || null;
+  const suggested = proposal.action === "archive" ? archivedArticleBody : proposal.proposedBody;
+  const outcome = savedReviewOutcome(suggested, body);
   const result = proposal.action === "new" || !proposal.articleId || !proposal.baseVersionId
     ? store.publishNewArticle({
       proposalId: proposal.id,
@@ -56,5 +48,25 @@ export async function decideProposal(formData: FormData) {
       reason,
       proposedBody: proposal.proposedBody,
     });
+  redirect(result.ok ? "/proposals" : `/proposals/${proposal.id}?error=${result.reason}`);
+}
+
+export async function decideProposal(formData: FormData) {
+  const config = readConfig();
+  const proposalId = String(formData.get("proposalId") ?? "");
+  if (config.mode !== "admin") {
+    redirect("/");
+  }
+  const store = getArticleStore();
+  const proposal = store.getProposal(proposalId);
+  if (!proposal || proposal.decision) {
+    redirect("/proposals");
+  }
+  const decision = String(formData.get("decision") ?? "");
+  const reason = String(formData.get("reason") ?? "").trim() || null;
+  if (decision !== "reject") {
+    redirect(`/proposals/${proposal.id}`);
+  }
+  const result = store.rejectProposal(proposal.id, reason, proposal.proposedBody);
   redirect(result.ok ? "/proposals" : `/proposals/${proposal.id}?error=${result.reason}`);
 }

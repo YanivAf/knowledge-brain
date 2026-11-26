@@ -5,22 +5,31 @@ import { log } from "../log";
 import { sectionsFromBody } from "../sections";
 import { articleVersions, articles, reviewDecisions, sections } from "../db/schema";
 import { openDatabase, type OpenedDatabase } from "../db/open";
+import { ChangeSource, DraftStatus, ProposalAction, ProposalListState, ReviewOutcome } from "../terms";
 import type {
   AcceptedProposal,
   ArticleDetail,
+  ArticleList,
+  ArticleListFilter,
   ArticleStore,
   ArticleSummary,
   ManualEdit,
   ProductChange,
+  ProductChangeList,
+  ProductChangeListFilter,
+  ProposalList,
+  ProposalListFilter,
   ProposalRecord,
+  ProposalSummary,
   ProvidedArticle,
   RetrievedSection,
   ReviewMemory,
+  ReviewedProposal,
   SaveResult,
   StoredVersion,
 } from "./article-store";
 
-const listLimit = 50;
+const libraryLimit = 1000;
 
 export type AppStore = ArticleStore & {
   seedIfEmpty(provided: ProvidedArticle[]): number;
@@ -74,34 +83,37 @@ class SqliteArticleStore implements ArticleStore {
     return row.count;
   }
 
-  listArticles(query?: string): ArticleSummary[] {
-    const trimmed = query?.trim();
-    if (!trimmed) {
-      return this.opened.db
-        .select({ id: articles.id, title: articles.title, category: articles.category })
-        .from(articles)
-        .orderBy(asc(articles.id))
-        .limit(listLimit)
-        .all();
-    }
-    const match = ftsQuery(trimmed);
+  listCategories(): string[] {
     const rows = this.opened.sqlite
-      .prepare(
-        `SELECT article_id AS id, title, category
-         FROM sections_fts
-         WHERE sections_fts MATCH ?
-         ORDER BY rank
-         LIMIT ?`,
-      )
-      .all(match, listLimit) as ArticleSummary[];
-    const seen = new Set<string>();
-    return rows.filter((row) => {
-      if (seen.has(row.id)) {
-        return false;
+      .prepare("SELECT DISTINCT category FROM articles ORDER BY category COLLATE NOCASE")
+      .all() as Array<{ category: string }>;
+    return rows.map((row) => row.category);
+  }
+
+  listArticles(filter: ArticleListFilter = {}): ArticleList {
+    const clauses: string[] = [];
+    const values: string[] = [];
+    for (const column of ["id", "title"] as const) {
+      const term = filter[column]?.trim();
+      if (!term) {
+        continue;
       }
-      seen.add(row.id);
-      return true;
-    });
+      clauses.push(`${column} LIKE ? ESCAPE '\\'`);
+      values.push(`%${term.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`);
+    }
+    const category = filter.category?.trim();
+    if (category) {
+      clauses.push("category = ? COLLATE NOCASE");
+      values.push(category);
+    }
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
+    const total = this.opened.sqlite
+      .prepare(`SELECT count(*) AS count FROM articles ${where}`)
+      .get(...values) as { count: number };
+    const articles = this.opened.sqlite
+      .prepare(`SELECT id, title, category FROM articles ${where} ORDER BY id LIMIT ?`)
+      .all(...values, libraryLimit) as ArticleSummary[];
+    return { articles, total: total.count };
   }
 
   getArticle(id: string): ArticleDetail | null {
@@ -125,6 +137,31 @@ class SqliteArticleStore implements ArticleStore {
     return { ...row, tags: JSON.parse(row.tags) as string[] };
   }
 
+  versionBody(versionId: string): string | null {
+    const row = this.opened.sqlite
+      .prepare("SELECT body FROM article_versions WHERE id = ?")
+      .get(versionId) as { body: string } | undefined;
+    return row?.body ?? null;
+  }
+
+  articleIdForVersion(versionId: string): string | null {
+    const row = this.opened.sqlite
+      .prepare("SELECT article_id AS articleId FROM article_versions WHERE id = ?")
+      .get(versionId) as { articleId: string } | undefined;
+    return row?.articleId ?? null;
+  }
+
+  publishedVersionId(baseVersionId: string | null, body: string): string | null {
+    const row = baseVersionId === null
+      ? this.opened.sqlite
+        .prepare("SELECT id FROM article_versions WHERE previous_version_id IS NULL AND body = ?")
+        .get(body) as { id: string } | undefined
+      : this.opened.sqlite
+        .prepare("SELECT id FROM article_versions WHERE previous_version_id = ? AND body = ?")
+        .get(baseVersionId, body) as { id: string } | undefined;
+    return row?.id ?? null;
+  }
+
   listVersions(articleId: string): StoredVersion[] {
     return this.opened.db
       .select({
@@ -143,6 +180,9 @@ class SqliteArticleStore implements ArticleStore {
       articleId: edit.articleId,
       baseVersionId: edit.baseVersionId,
       body: edit.body,
+      title: edit.title,
+      category: edit.category,
+      tags: JSON.stringify(edit.tags),
       decision: null,
     });
   }
@@ -160,6 +200,9 @@ class SqliteArticleStore implements ArticleStore {
     articleId: string;
     baseVersionId: string;
     body: string;
+    title?: string;
+    category?: string;
+    tags?: string;
     decision: AcceptedProposal | null;
   }): SaveResult {
     const run = this.opened.sqlite.transaction((): SaveResult => {
@@ -192,15 +235,18 @@ class SqliteArticleStore implements ArticleStore {
         createdAt: new Date().toISOString(),
         previousVersionId: current.currentVersionId,
       }).run();
+      const title = input.title ?? current.title;
+      const category = input.category ?? current.category;
+      const tags = input.tags ?? current.tags;
       const updated = this.opened.db
         .update(articles)
-        .set({ currentVersionId: versionId })
+        .set({ currentVersionId: versionId, title, category, tags })
         .where(and(eq(articles.id, input.articleId), eq(articles.currentVersionId, input.baseVersionId)))
         .run();
       if (updated.changes !== 1) {
         throw new VersionConflict();
       }
-      this.replaceSections(input.articleId, versionId, current.title, current.category, current.tags, input.body);
+      this.replaceSections(input.articleId, versionId, title, category, tags, input.body);
       if (input.decision) {
         this.opened.db.insert(reviewDecisions).values({
           id: randomUUID(),
@@ -305,7 +351,7 @@ class SqliteArticleStore implements ArticleStore {
       .prepare(
         `INSERT OR IGNORE INTO product_changes
          (id, source, title, change_type, plans_affected, description, published_at, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'received')`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         change.id,
@@ -315,32 +361,89 @@ class SqliteArticleStore implements ArticleStore {
         change.plansAffected,
         change.description,
         change.publishedAt,
+        DraftStatus.Received,
       );
     return result.changes === 1;
   }
 
   listProductChanges(): ProductChange[] {
-    const rows = this.opened.sqlite
+    return this.opened.sqlite
       .prepare(
         `SELECT id, source, title, change_type AS changeType, plans_affected AS plansAffected,
                 description, published_at AS publishedAt, status
          FROM product_changes ORDER BY id`,
       )
       .all() as ProductChange[];
-    return rows;
+  }
+
+  getProductChange(id: string): ProductChange | null {
+    const row = this.opened.sqlite
+      .prepare(
+        `SELECT id, source, title, change_type AS changeType, plans_affected AS plansAffected,
+                description, published_at AS publishedAt, status
+         FROM product_changes WHERE id = ?`,
+      )
+      .get(id) as ProductChange | undefined;
+    return row ?? null;
+  }
+
+  listProductChangePage(filter: ProductChangeListFilter = {}): ProductChangeList {
+    const clauses: string[] = [];
+    const values: string[] = [];
+    const id = filter.id?.trim();
+    if (id) {
+      clauses.push("id LIKE ? ESCAPE '\\'");
+      values.push(likeTerm(id));
+    }
+    const title = filter.title?.trim();
+    if (title) {
+      clauses.push("title LIKE ? ESCAPE '\\'");
+      values.push(likeTerm(title));
+    }
+    const publishedAt = filter.publishedAt?.trim();
+    if (publishedAt) {
+      clauses.push("coalesce(published_at, '') LIKE ? ESCAPE '\\'");
+      values.push(likeTerm(publishedAt));
+    }
+    const plans = filter.plans?.trim();
+    if (plans) {
+      clauses.push("plans_affected LIKE ? ESCAPE '\\'");
+      values.push(likeTerm(plans));
+    }
+    const source = filter.source?.trim();
+    if (source === ChangeSource.Feed || source === ChangeSource.Manual) {
+      clauses.push("source = ?");
+      values.push(source);
+    } else if (source) {
+      clauses.push("1 = 0");
+    }
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
+    const total = this.opened.sqlite
+      .prepare(`SELECT count(*) AS count FROM product_changes ${where}`)
+      .get(...values) as { count: number };
+    const changes = this.opened.sqlite
+      .prepare(
+        `SELECT id, source, title, change_type AS changeType, plans_affected AS plansAffected,
+                description, published_at AS publishedAt, status
+         FROM product_changes ${where}
+         ORDER BY published_at DESC, id DESC
+         LIMIT ?`,
+      )
+      .all(...values, libraryLimit) as ProductChange[];
+    return { changes, total: total.count };
   }
 
   claimProductChange(id: string): boolean {
     const result = this.opened.sqlite
       .prepare(
-        `UPDATE product_changes SET status = 'proposing'
-         WHERE id = ? AND status IN ('received', 'failed')`,
+        `UPDATE product_changes SET status = ?
+         WHERE id = ? AND status IN (?, ?)`,
       )
-      .run(id);
+      .run(DraftStatus.Proposing, id, DraftStatus.Received, DraftStatus.Failed);
     return result.changes === 1;
   }
 
-  markProductChange(id: string, status: "proposed" | "failed"): void {
+  markProductChange(id: string, status: DraftStatus.Proposed | DraftStatus.Failed): void {
     this.opened.sqlite.prepare("UPDATE product_changes SET status = ? WHERE id = ?").run(status, id);
   }
 
@@ -388,23 +491,107 @@ class SqliteArticleStore implements ArticleStore {
       .all() as Array<ProposalRecord & { currentVersionId: string | null; currentBody: string | null }>;
   }
 
-  getProposal(id: string): (ProposalRecord & { currentVersionId: string | null; currentBody: string | null }) | null {
-    return (
-      this.opened.sqlite
-        .prepare(
-          `SELECT proposals.id AS id, proposals.product_change_id AS productChangeId,
-                  proposals.article_id AS articleId, proposals.title AS title, proposals.action AS action,
-                  proposals.why AS why, proposals.proposed_body AS proposedBody,
-                  proposals.base_version_id AS baseVersionId,
-                  articles.current_version_id AS currentVersionId, article_versions.body AS currentBody
-           FROM proposals
-           LEFT JOIN review_decisions ON review_decisions.proposal_id = proposals.id
-           LEFT JOIN articles ON articles.id = proposals.article_id
-           LEFT JOIN article_versions ON article_versions.id = articles.current_version_id
-           WHERE proposals.id = ? AND review_decisions.id IS NULL`,
-        )
-        .get(id) as (ProposalRecord & { currentVersionId: string | null; currentBody: string | null }) | undefined
-    ) ?? null;
+  listReviewProposals(filter: ProposalListFilter = {}): ProposalList {
+    const clauses: string[] = [];
+    const values: string[] = [];
+    const title = filter.title?.trim();
+    if (title) {
+      clauses.push("coalesce(proposals.title, proposals.article_id, '') LIKE ? ESCAPE '\\'");
+      values.push(likeTerm(title));
+    }
+    const action = filter.action?.trim();
+    if (action === ProposalAction.New || action === ProposalAction.Update || action === ProposalAction.Archive) {
+      clauses.push("proposals.action = ?");
+      values.push(action);
+    } else if (action) {
+      clauses.push("1 = 0");
+    }
+    const productChangeId = filter.productChangeId?.trim();
+    if (productChangeId) {
+      clauses.push("proposals.product_change_id LIKE ? ESCAPE '\\'");
+      values.push(likeTerm(productChangeId));
+    }
+    const state = filter.state?.trim() ?? "";
+    if (state === ProposalListState.Open) {
+      clauses.push("review_decisions.id IS NULL AND (proposals.article_id IS NULL OR proposals.base_version_id IS articles.current_version_id)");
+    } else if (state === ProposalListState.Outdated) {
+      clauses.push("review_decisions.id IS NULL AND proposals.article_id IS NOT NULL AND proposals.base_version_id IS NOT articles.current_version_id");
+    } else if (state === ReviewOutcome.Accept || state === ReviewOutcome.EditAndAccept || state === ReviewOutcome.Reject) {
+      clauses.push("review_decisions.outcome = ?");
+      values.push(state);
+    } else if (state) {
+      clauses.push("1 = 0");
+    }
+    if (filter.openedOnly) {
+      clauses.push("review_decisions.id IS NULL");
+    }
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
+    const from = `FROM proposals
+         LEFT JOIN review_decisions ON review_decisions.proposal_id = proposals.id
+         LEFT JOIN articles ON articles.id = proposals.article_id`;
+    const total = this.opened.sqlite
+      .prepare(`SELECT count(*) AS count ${from} ${where}`)
+      .get(...values) as { count: number };
+    const rows = this.opened.sqlite
+      .prepare(
+        `SELECT proposals.id AS id, proposals.product_change_id AS productChangeId,
+                proposals.article_id AS articleId, proposals.title AS title, proposals.action AS action,
+                proposals.base_version_id AS baseVersionId,
+                articles.current_version_id AS currentVersionId,
+                review_decisions.outcome AS outcome
+         ${from}
+         ${where}
+         ORDER BY proposals.rowid DESC
+         LIMIT ?`,
+      )
+      .all(...values, libraryLimit) as Array<Omit<ProposalSummary, "outcome"> & { outcome: string | null }>;
+    return {
+      proposals: rows.map((row) => ({ ...row, outcome: reviewOutcome(row.outcome) })),
+      total: total.count,
+    };
+  }
+
+  getProposal(id: string): ReviewedProposal | null {
+    const row = this.opened.sqlite
+      .prepare(
+        `SELECT proposals.id AS id, proposals.product_change_id AS productChangeId,
+                proposals.article_id AS articleId, proposals.title AS title, proposals.action AS action,
+                proposals.why AS why, proposals.proposed_body AS proposedBody,
+                proposals.base_version_id AS baseVersionId,
+                articles.current_version_id AS currentVersionId, article_versions.body AS currentBody,
+                review_decisions.outcome AS outcome, review_decisions.reason AS reason,
+                review_decisions.kept_body AS keptBody, review_decisions.proposed_body AS submittedBody
+         FROM proposals
+         LEFT JOIN review_decisions ON review_decisions.proposal_id = proposals.id
+         LEFT JOIN articles ON articles.id = proposals.article_id
+         LEFT JOIN article_versions ON article_versions.id = articles.current_version_id
+         WHERE proposals.id = ?`,
+      )
+      .get(id) as (Omit<ReviewedProposal, "decision"> & {
+        outcome: string | null;
+        reason: string | null;
+        keptBody: string | null;
+        submittedBody: string | null;
+      }) | undefined;
+    if (!row) {
+      return null;
+    }
+    const outcome = reviewOutcome(row.outcome);
+    return {
+      id: row.id,
+      productChangeId: row.productChangeId,
+      articleId: row.articleId,
+      title: row.title,
+      action: row.action,
+      why: row.why,
+      proposedBody: row.proposedBody,
+      baseVersionId: row.baseVersionId,
+      currentVersionId: row.currentVersionId,
+      currentBody: row.currentBody,
+      decision: outcome
+        ? { outcome, reason: row.reason, keptBody: row.keptBody, proposedBody: row.submittedBody }
+        : null,
+    };
   }
 
   rejectProposal(proposalId: string, reason: string | null, proposedBody: string): SaveResult {
@@ -422,12 +609,58 @@ class SqliteArticleStore implements ArticleStore {
       this.opened.sqlite
         .prepare(
           `INSERT INTO review_decisions (id, proposal_id, outcome, reason, kept_body, proposed_body)
-           VALUES (?, ?, 'reject', ?, NULL, ?)`,
+           VALUES (?, ?, ?, ?, NULL, ?)`,
         )
-        .run(randomUUID(), proposalId, reason, proposedBody);
+        .run(randomUUID(), proposalId, ReviewOutcome.Reject, reason, proposedBody);
       return { ok: true, versionId: "" };
     });
     return run.immediate();
+  }
+
+  advanceProposal(input: {
+    proposalId: string;
+    articleId: string;
+    baseVersionId: string;
+    body: string | null;
+    proposedBody: string;
+  }): SaveResult {
+    const run = this.opened.sqlite.transaction((): SaveResult => {
+      const open = this.opened.sqlite
+        .prepare(
+          `SELECT id FROM proposals
+           WHERE id = ? AND base_version_id IS ?
+             AND NOT EXISTS (SELECT 1 FROM review_decisions WHERE review_decisions.proposal_id = proposals.id)`,
+        )
+        .get(input.proposalId, input.baseVersionId);
+      if (!open) {
+        return { ok: false, reason: "conflict" };
+      }
+      let versionId = input.baseVersionId;
+      if (input.body !== null) {
+        const saved = this.publish({
+          articleId: input.articleId,
+          baseVersionId: input.baseVersionId,
+          body: input.body,
+          decision: null,
+        });
+        if (!saved.ok) {
+          return saved;
+        }
+        versionId = saved.versionId;
+      }
+      this.opened.sqlite
+        .prepare("UPDATE proposals SET base_version_id = ?, proposed_body = ? WHERE id = ?")
+        .run(versionId, input.proposedBody, input.proposalId);
+      return { ok: true, versionId };
+    });
+    try {
+      return run.immediate();
+    } catch (error) {
+      if (error instanceof VersionConflict) {
+        return { ok: false, reason: "conflict" };
+      }
+      throw error;
+    }
   }
 
   publishNewArticle(input: {
@@ -435,7 +668,7 @@ class SqliteArticleStore implements ArticleStore {
     title: string;
     body: string;
     reason: string | null;
-    outcome: "accept" | "edit_and_accept";
+    outcome: ReviewOutcome.Accept | ReviewOutcome.EditAndAccept;
     proposedBody: string;
   }): SaveResult {
     const run = this.opened.sqlite.transaction((): SaveResult => {
@@ -479,19 +712,18 @@ class SqliteArticleStore implements ArticleStore {
 
 class VersionConflict extends Error {}
 
-function ftsQuery(query: string): string {
-  const terms = query
-    .replaceAll('"', " ")
-    .split(/\s+/)
-    .map((term) => term.trim())
-    .filter((term) => term.length > 0);
-  if (terms.length === 0) {
-    return '""';
+const stopWords = new Set(["a", "an", "the", "is", "are", "to", "of", "on", "in", "for", "and", "or", "how", "do", "i", "what", "can", "my", "me", "does", "with", "when", "where"]);
+
+function reviewOutcome(value: string | null): ReviewOutcome | null {
+  if (value === ReviewOutcome.Accept || value === ReviewOutcome.EditAndAccept || value === ReviewOutcome.Reject) {
+    return value;
   }
-  return terms.map((term) => `"${term.replaceAll('"', "")}"`).join(" ");
+  return null;
 }
 
-const stopWords = new Set(["a", "an", "the", "is", "are", "to", "of", "on", "in", "for", "and", "or", "how", "do", "i", "what", "can", "my", "me", "does", "with", "when", "where"]);
+function likeTerm(term: string): string {
+  return `%${term.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`;
+}
 
 function ftsOrQuery(query: string): string {
   const terms = query

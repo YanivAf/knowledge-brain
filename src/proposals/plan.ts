@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { parseModelJson } from "../model/language-model";
-import type { ProductChange, ProposalAction, RetrievedSection, ReviewMemory } from "../store/article-store";
+import type { ProductChange, RetrievedSection, ReviewMemory } from "../store/article-store";
+import { ProposalAction } from "../terms";
 
 const planSchema = z.object({
   proposals: z.array(z.object({
-    action: z.enum(["new", "update", "archive"]),
+    action: z.nativeEnum(ProposalAction),
     articleId: z.string().nullable(),
     title: z.string(),
     why: z.string(),
@@ -58,12 +59,12 @@ export function readPlan(
 ): PlannedProposal[] {
   const parsed = planSchema.parse(parseModelJson(modelText));
   return parsed.proposals.flatMap((proposal): PlannedProposal[] => {
-    if (proposal.action === "new") {
+    if (proposal.action === ProposalAction.New) {
       if (proposal.title.trim().length === 0 || proposal.body.trim().length === 0 || proposal.why.trim().length === 0) {
         return [];
       }
       return [{
-        action: "new" as const,
+        action: ProposalAction.New,
         articleId: null,
         title: proposal.title.trim(),
         why: proposal.why.trim(),
@@ -78,7 +79,7 @@ export function readPlan(
       articleId: proposal.articleId,
       title: proposal.title.trim(),
       why: proposal.why.trim(),
-      body: proposal.action === "archive" ? "" : proposal.body.trim(),
+      body: proposal.action === ProposalAction.Archive ? "" : proposal.body.trim(),
     }];
   });
 }

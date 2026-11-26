@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { readConfig } from "../../config";
 import { proposeStoredChange } from "../../runtime/changes";
 import { getArticleStore } from "../../store/runtime";
+import { ChangeSource } from "../../terms";
 
 export async function saveChange(formData: FormData) {
   const config = readConfig();
@@ -20,7 +21,7 @@ export async function saveChange(formData: FormData) {
   const id = `manual-${randomUUID().slice(0, 8)}`;
   store.insertProductChange({
     id,
-    source: "manual",
+    source: ChangeSource.Manual,
     title,
     changeType: "update",
     plansAffected: "",
@@ -32,4 +33,18 @@ export async function saveChange(formData: FormData) {
     void proposeStoredChange(store, change);
   }
   redirect("/changes?saved=1");
+}
+
+export async function retryChange(formData: FormData) {
+  const config = readConfig();
+  if (config.mode !== "admin") {
+    redirect("/");
+  }
+  const id = String(formData.get("id") ?? "");
+  const store = getArticleStore();
+  const change = store.listProductChanges().find((item) => item.id === id);
+  if (change?.status === "failed") {
+    await proposeStoredChange(store, change);
+  }
+  redirect("/changes");
 }

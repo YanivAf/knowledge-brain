@@ -5,6 +5,7 @@ import { log } from "../log";
 import { readConfig } from "../config";
 import { compileProposalGraph } from "../graphs/proposal-graph";
 import type { ArticleStore, ProductChange } from "../store/article-store";
+import { ChangeSource, DraftStatus } from "../terms";
 import { getLanguageModel } from "./model";
 
 export function loadFeedChanges(store: ArticleStore, csvText: string): number {
@@ -15,7 +16,7 @@ export function loadFeedChanges(store: ArticleStore, csvText: string): number {
     }
     const added = store.insertProductChange({
       id: row.change_id,
-      source: "feed",
+      source: ChangeSource.Feed,
       title: row.title,
       changeType: row.change_type || "update",
       plansAffected: row.plans_affected || "",
@@ -46,10 +47,10 @@ export async function proposeStoredChange(store: ArticleStore, change: ProductCh
     if (result.saved < 1) {
       throw new Error("The proposal graph saved nothing.");
     }
-    store.markProductChange(change.id, "proposed");
+    store.markProductChange(change.id, DraftStatus.Proposed);
     log.info({ changeId: change.id, saved: result.saved }, "proposals saved");
   } catch (error) {
-    store.markProductChange(change.id, "failed");
+    store.markProductChange(change.id, DraftStatus.Failed);
     log.error({ changeId: change.id, message: error instanceof Error ? error.message : "failed" }, "proposal failed");
   }
 }
@@ -72,7 +73,7 @@ export async function pollChangelog(store: ArticleStore): Promise<void> {
   if (inserted > 0) {
     log.info({ inserted }, "product changes stored");
   }
-  const waiting = store.listProductChanges().filter((change) => change.status === "received" || change.status === "failed");
+  const waiting = store.listProductChanges().filter((change) => change.status === DraftStatus.Received || change.status === DraftStatus.Failed);
   for (const change of waiting) {
     await proposeStoredChange(store, change);
   }

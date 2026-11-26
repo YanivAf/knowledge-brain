@@ -7,7 +7,10 @@ export function middleware(request: NextRequest) {
     return new NextResponse("KNOWLEDGE_BRAIN_MODE must be customer or admin.", { status: 500 });
   }
   if (!pathAllowed(mode as Mode, request.nextUrl.pathname)) {
-    return new NextResponse(null, { status: 404 });
+    const home = request.nextUrl.clone();
+    home.pathname = "/";
+    home.search = "?unavailable=1";
+    return NextResponse.redirect(home);
   }
   return NextResponse.next();
 }

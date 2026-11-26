@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:dockerized": "docker compose up --build",
-    "test": "tsx --test src/access.test.ts src/sections.test.ts src/store/sqlite-article-store.test.ts",
+    "test": "tsx --test src/access.test.ts src/notices.test.ts src/sections.test.ts src/store/sqlite-article-store.test.ts",
     "build": "next build"
   },
   "dependencies": {

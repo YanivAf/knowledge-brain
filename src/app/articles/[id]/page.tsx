@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readConfig } from "../../../config";
+import { adminAlert } from "../../../notices";
 import { getArticleStore } from "../../../store/runtime";
 import { saveArticle } from "./actions";
 
@@ -23,13 +24,14 @@ export default async function ArticlePage({
     notFound();
   }
   const { error } = await searchParams;
+  const alert = adminAlert(error);
   const versions = getArticleStore().listVersions(id);
   return (
     <>
       <p><Link href="/">Library</Link></p>
       <h1>{article.title}</h1>
       <p>{article.category}</p>
-      {error === "conflict" ? <p>This article changed. Reload it and edit the latest approved version.</p> : null}
+      {alert ? <p className="notice">{alert}</p> : null}
       <form action={saveArticle}>
         <input type="hidden" name="articleId" value={article.id} />
         <input type="hidden" name="baseVersionId" value={article.versionId} />

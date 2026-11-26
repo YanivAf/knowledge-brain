@@ -64,3 +64,10 @@ pre {
   white-space: pre-wrap;
   font-family: inherit;
 }
+
+.notice {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid #1c1917;
+  background: white;
+}

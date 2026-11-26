@@ -8,11 +8,15 @@ export function ClosedFilter({
   label,
   options,
   defaultValue,
+  value,
+  onValueChange,
 }: {
   name: string;
   label: string;
   options: string[];
   defaultValue: string;
+  value?: string;
+  onValueChange?: (value: string) => void;
 }) {
   const schedule = useScheduleFilters();
   return (
@@ -20,10 +24,14 @@ export function ClosedFilter({
       name={name}
       aria-label={label}
       data={options}
-      defaultValue={defaultValue}
+      defaultValue={value === undefined ? defaultValue : undefined}
+      value={value}
       autoComplete="off"
       autoSelectOnBlur
-      onChange={schedule}
+      onChange={(next) => {
+        onValueChange?.(next);
+        schedule();
+      }}
       comboboxProps={{ position: "bottom-start", offset: 4, width: "target" }}
     />
   );

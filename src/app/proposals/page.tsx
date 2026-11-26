@@ -2,50 +2,16 @@ import { Alert, Anchor, Stack, Text, TextInput } from "@mantine/core";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../table";
 import Link from "next/link";
 import { ClosedFilter } from "../closed-filter";
-import { actionLabel, actionTone, proposalStateLabel, proposalTone } from "../change-status";
+import { actionLabel, actionTone, proposalActionFromLabel, proposalActionOptions, proposalStateFromLabel, proposalStateLabel, proposalStateOptions, proposalTone } from "../change-status";
 import { StatusPill } from "../status-pill";
 import { readConfig } from "../../config";
 import { PageTitle } from "../site-frame";
 import { LiveFilters } from "../live-filters";
+import { ProposalOpenState, ShowOnlyOpen, StateFilter } from "../proposal-open-state";
 import { ProposalListState, proposalStateLabels } from "../../terms";
 import { getArticleStore } from "../../store/runtime";
 
 export const dynamic = "force-dynamic";
-
-const kinds = ["New article", "Update", "Archive"];
-const states = ["Open", "Outdated", "Approved", "Edited and approved", "Rejected"];
-
-function kindValue(label: string): string {
-  if (label === "New article") {
-    return "new";
-  }
-  if (label === "Archive") {
-    return "archive";
-  }
-  if (label === "Update") {
-    return "update";
-  }
-  return label;
-}
-
-function stateValue(label: string): string {
-  if (label === "Open") {
-    return "open";
-  }
-  if (label === "Outdated") {
-    return "outdated";
-  }
-  if (label === "Approved") {
-    return "accept";
-  }
-  if (label === "Edited and approved") {
-    return "edit_and_accept";
-  }
-  if (label === "Rejected") {
-    return "reject";
-  }
-  return label;
-}
 
 export default async function ProposalsPage({
   searchParams,
@@ -68,16 +34,18 @@ export default async function ProposalsPage({
   const filtered = Boolean(title || kind || changeId || requested || params.view === "1");
   const listed = getArticleStore().listReviewProposals({
     title,
-    action: kind ? kindValue(kind) : "",
+    action: kind ? proposalActionFromLabel(kind) : "",
     productChangeId: changeId,
-    state: state ? stateValue(state) : "",
+    state: state ? proposalStateFromLabel(state) : "",
   });
   return (
     <>
       <PageTitle title="Review proposals" />
       <LiveFilters action="/proposals">
         <input type="hidden" name="view" value="1" />
+        <ProposalOpenState initial={state}>
         <Stack gap="md">
+          <ShowOnlyOpen />
           <Table withTableBorder>
             <TableHead>
               <TableRow>
@@ -88,9 +56,9 @@ export default async function ProposalsPage({
               </TableRow>
               <TableRow>
                 <TableHeader><TextInput name="title" aria-label="Proposal" defaultValue={title} /></TableHeader>
-                <TableHeader><ClosedFilter name="kind" label="Kind" options={kinds} defaultValue={kind} /></TableHeader>
+                <TableHeader><ClosedFilter name="kind" label="Kind" options={proposalActionOptions} defaultValue={kind} /></TableHeader>
                 <TableHeader><TextInput name="changeId" aria-label="Change id" defaultValue={changeId} /></TableHeader>
-                <TableHeader><ClosedFilter name="state" label="State" options={states} defaultValue={state} /></TableHeader>
+                <TableHeader><StateFilter options={proposalStateOptions} /></TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -119,6 +87,7 @@ export default async function ProposalsPage({
               : `Showing ${listed.proposals.length} of ${listed.total}. Narrow a column.`}
           </Text>
         </Stack>
+        </ProposalOpenState>
       </LiveFilters>
       {listed.total === 0 ? (
         <Alert mt="md">{filtered ? "No proposals match those columns." : "No proposals yet."}</Alert>

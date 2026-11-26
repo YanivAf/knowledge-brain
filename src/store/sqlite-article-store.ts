@@ -294,6 +294,7 @@ class SqliteArticleStore implements ArticleStore {
          FROM sections_fts
          JOIN articles ON articles.id = sections_fts.article_id
          WHERE sections_fts MATCH ?
+         ORDER BY rank
          LIMIT ?`,
       )
       .all(match, limit) as RetrievedSection[];

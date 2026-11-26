@@ -24,6 +24,35 @@ test("a quote that is in the section is kept and cited", () => {
   }
 });
 
+test("markdown around a real quote is still accepted", () => {
+  const marked: RetrievedSection[] = [{
+    ...sections[0],
+    text: "Click the **+ New** button in the right sidebar.",
+  }];
+  const result = acceptDraft(JSON.stringify({
+    supported: true,
+    answer: "Use the New button in the right sidebar.",
+    citations: [{ articleId: "kb-001", quote: "Click the + New button in the right sidebar." }],
+  }), marked);
+  assert.equal(result.outcome, "answer");
+});
+
+test("one invented quote is dropped and a real quote is kept", () => {
+  const result = acceptDraft(JSON.stringify({
+    supported: true,
+    answer: "The Free plan includes 3 boards.",
+    citations: [
+      { articleId: "kb-001", quote: "up to 30 boards" },
+      { articleId: "kb-001", quote: "up to 3 boards" },
+    ],
+  }), sections);
+  assert.equal(result.outcome, "answer");
+  if (result.outcome === "answer") {
+    assert.equal(result.citations.length, 1);
+    assert.equal(result.citations[0]?.quote, "up to 3 boards");
+  }
+});
+
 test("a quote the article never said is a gap", () => {
   const result = acceptDraft(JSON.stringify({
     supported: true,

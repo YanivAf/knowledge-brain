@@ -42,12 +42,28 @@ export function acceptDraft(modelText: string, sections: RetrievedSection[]): As
   for (const citation of parsed.citations) {
     const article = byArticle.get(citation.articleId);
     const quote = citation.quote.trim();
-    if (!article || quote.length < 8 || !article.text.includes(quote)) {
-      return { outcome: "gap" };
+    if (!article || quote.length < 8 || !quoteIsIn(quote, article.text)) {
+      continue;
     }
     citations.push({ articleId: citation.articleId, title: article.title, url: article.url, quote });
   }
+  if (citations.length === 0) {
+    return { outcome: "gap" };
+  }
   return { outcome: "answer", answer: parsed.answer.trim(), citations };
+}
+
+function quoteIsIn(quote: string, text: string): boolean {
+  return comparable(text).includes(comparable(quote));
+}
+
+function comparable(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`>#]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function answerPrompt(question: string, sections: RetrievedSection[]): { system: string; user: string } {

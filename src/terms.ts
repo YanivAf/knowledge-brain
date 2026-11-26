@@ -7,6 +7,7 @@ export enum DraftStatus {
   Received = "received",
   Proposing = "proposing",
   Failed = "failed",
+  NoProposal = "no_proposal",
   Proposed = "proposed",
 }
 
@@ -44,6 +45,7 @@ export const draftStatusLabels: Record<DraftStatus, string> = {
   [DraftStatus.Received]: "Queued",
   [DraftStatus.Proposing]: "Drafting",
   [DraftStatus.Failed]: "Failed",
+  [DraftStatus.NoProposal]: "No proposal",
   [DraftStatus.Proposed]: "Saved",
 };
 
@@ -63,6 +65,7 @@ export const draftStatusTones: Record<DraftStatus, StatusTone> = {
   [DraftStatus.Received]: StatusTone.Neutral,
   [DraftStatus.Proposing]: StatusTone.Neutral,
   [DraftStatus.Failed]: StatusTone.Negative,
+  [DraftStatus.NoProposal]: StatusTone.Neutral,
   [DraftStatus.Proposed]: StatusTone.Positive,
 };
 

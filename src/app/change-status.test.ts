@@ -15,6 +15,8 @@ test("a saved draft and a suggestion outcome use different names", () => {
   assert.equal(draftTone(DraftStatus.Proposed), StatusTone.Positive);
   assert.equal(draftTone(DraftStatus.Received), StatusTone.Neutral);
   assert.equal(draftTone(DraftStatus.Failed), StatusTone.Negative);
+  assert.equal(draftLabel(DraftStatus.NoProposal), "No proposal");
+  assert.equal(draftTone(DraftStatus.NoProposal), StatusTone.Neutral);
   assert.equal(proposalTone(null, false), StatusTone.Neutral);
   assert.equal(proposalTone(null, true), StatusTone.Warn);
   assert.equal(proposalTone(ReviewOutcome.Accept, false), StatusTone.Positive);

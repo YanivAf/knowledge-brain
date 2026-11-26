@@ -8,7 +8,7 @@ import type { ArticleStore, ProductChange } from "../store/article-store";
 import { ChangeSource, DraftStatus } from "../terms";
 import { getLanguageModel } from "./model";
 
-export function loadFeedChanges(store: ArticleStore, csvText: string): number {
+function loadFeedChanges(store: ArticleStore, csvText: string): number {
   let inserted = 0;
   for (const row of parseCsv(csvText)) {
     if (!row.change_id || !row.title || !row.description) {
@@ -45,7 +45,9 @@ export async function proposeStoredChange(store: ArticleStore, change: ProductCh
     });
     const result = await graph.invoke({ change, sections: [], saved: 0 });
     if (result.saved < 1) {
-      throw new Error("The proposal graph saved nothing.");
+      store.markProductChange(change.id, DraftStatus.NoProposal);
+      log.info({ changeId: change.id }, "no proposal was saved");
+      return;
     }
     store.markProductChange(change.id, DraftStatus.Proposed);
     log.info({ changeId: change.id, saved: result.saved }, "proposals saved");

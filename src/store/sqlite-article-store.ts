@@ -376,6 +376,13 @@ class SqliteArticleStore implements ArticleStore {
       .all() as ProductChange[];
   }
 
+  proposalCount(productChangeId: string): number {
+    const row = this.opened.sqlite
+      .prepare("SELECT count(*) AS count FROM proposals WHERE product_change_id = ?")
+      .get(productChangeId) as { count: number };
+    return row.count;
+  }
+
   getProductChange(id: string): ProductChange | null {
     const row = this.opened.sqlite
       .prepare(
@@ -417,6 +424,13 @@ class SqliteArticleStore implements ArticleStore {
     } else if (source) {
       clauses.push("1 = 0");
     }
+    const status = filter.status?.trim();
+    if (status && Object.values(DraftStatus).includes(status as DraftStatus)) {
+      clauses.push("status = ?");
+      values.push(status);
+    } else if (status) {
+      clauses.push("1 = 0");
+    }
     const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
     const total = this.opened.sqlite
       .prepare(`SELECT count(*) AS count FROM product_changes ${where}`)
@@ -424,12 +438,13 @@ class SqliteArticleStore implements ArticleStore {
     const changes = this.opened.sqlite
       .prepare(
         `SELECT id, source, title, change_type AS changeType, plans_affected AS plansAffected,
-                description, published_at AS publishedAt, status
+                description, published_at AS publishedAt, status,
+                (SELECT count(*) FROM proposals WHERE proposals.product_change_id = product_changes.id) AS proposalCount
          FROM product_changes ${where}
          ORDER BY published_at DESC, id DESC
          LIMIT ?`,
       )
-      .all(...values, libraryLimit) as ProductChange[];
+      .all(...values, libraryLimit) as Array<ProductChange & { proposalCount: number }>;
     return { changes, total: total.count };
   }
 
@@ -443,7 +458,7 @@ class SqliteArticleStore implements ArticleStore {
     return result.changes === 1;
   }
 
-  markProductChange(id: string, status: DraftStatus.Proposed | DraftStatus.Failed): void {
+  markProductChange(id: string, status: DraftStatus.Proposed | DraftStatus.Failed | DraftStatus.NoProposal): void {
     this.opened.sqlite.prepare("UPDATE product_changes SET status = ? WHERE id = ?").run(status, id);
   }
 
@@ -615,52 +630,6 @@ class SqliteArticleStore implements ArticleStore {
       return { ok: true, versionId: "" };
     });
     return run.immediate();
-  }
-
-  advanceProposal(input: {
-    proposalId: string;
-    articleId: string;
-    baseVersionId: string;
-    body: string | null;
-    proposedBody: string;
-  }): SaveResult {
-    const run = this.opened.sqlite.transaction((): SaveResult => {
-      const open = this.opened.sqlite
-        .prepare(
-          `SELECT id FROM proposals
-           WHERE id = ? AND base_version_id IS ?
-             AND NOT EXISTS (SELECT 1 FROM review_decisions WHERE review_decisions.proposal_id = proposals.id)`,
-        )
-        .get(input.proposalId, input.baseVersionId);
-      if (!open) {
-        return { ok: false, reason: "conflict" };
-      }
-      let versionId = input.baseVersionId;
-      if (input.body !== null) {
-        const saved = this.publish({
-          articleId: input.articleId,
-          baseVersionId: input.baseVersionId,
-          body: input.body,
-          decision: null,
-        });
-        if (!saved.ok) {
-          return saved;
-        }
-        versionId = saved.versionId;
-      }
-      this.opened.sqlite
-        .prepare("UPDATE proposals SET base_version_id = ?, proposed_body = ? WHERE id = ?")
-        .run(versionId, input.proposedBody, input.proposalId);
-      return { ok: true, versionId };
-    });
-    try {
-      return run.immediate();
-    } catch (error) {
-      if (error instanceof VersionConflict) {
-        return { ok: false, reason: "conflict" };
-      }
-      throw error;
-    }
   }
 
   publishNewArticle(input: {

@@ -144,36 +144,6 @@ test("an outdated proposal writes nothing", () => {
   assert.equal(store.listVersions("kb-008").length, 2);
 });
 
-test("one approved suggestion keeps the proposal open for the rest", () => {
-  const { store } = seededStore();
-  const current = store.getArticle("kb-002");
-  assert.ok(current);
-  assert.equal(store.saveProposals([{
-    productChangeId: "CHG-9",
-    articleId: "kb-002",
-    title: "Create a new board",
-    action: ProposalAction.Update,
-    why: "The sidebar moved.",
-    proposedBody: "Left sidebar.\nAnd more.",
-    baseVersionId: current.versionId,
-  }]), 1);
-  const proposal = store.listWaitingProposals().find((item) => item.productChangeId === "CHG-9");
-  assert.ok(proposal);
-  const advanced = store.advanceProposal({
-    proposalId: proposal.id,
-    articleId: "kb-002",
-    baseVersionId: current.versionId,
-    body: "Left sidebar only.",
-    proposedBody: "Left sidebar.\nAnd more.",
-  });
-  assert.equal(advanced.ok, true);
-  const next = store.getProposal(proposal.id);
-  assert.equal(next?.currentBody, "Left sidebar only.");
-  assert.equal(next?.proposedBody, "Left sidebar.\nAnd more.");
-  assert.equal(next?.baseVersionId, next?.currentVersionId);
-  assert.equal(next?.decision, null);
-});
-
 test("a rejected suggestion stays readable with its outcome", () => {
   const { store } = seededStore();
   store.insertProductChange({
@@ -239,6 +209,8 @@ test("product changes are listed newest published first and can be filtered by s
   });
   const listed = store.listProductChangePage({});
   assert.equal(listed.changes[0]?.id, "CHG-new");
+  assert.equal(listed.changes[0]?.proposalCount, 0);
+  assert.equal(store.proposalCount("CHG-new"), 0);
   assert.equal(listed.changes[1]?.id, "CHG-old");
   const manual = store.listProductChangePage({ source: "manual" });
   assert.deepEqual(manual.changes.map((change) => change.id), ["manual-1"]);

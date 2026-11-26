@@ -39,6 +39,7 @@ export function proposalPrompt(
       "archive means the article is no longer true. Its body may be empty.",
       "Each why names the product change.",
       "If a past review says a partial deprecation must be an update, propose an update, not an archive.",
+      "If the product change does not describe a real change to TaskFlow, return an empty proposals list.",
     ].join(" "),
     user: [
       `Product change ${change.id}: ${change.title}`,

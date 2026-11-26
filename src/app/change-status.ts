@@ -17,6 +17,7 @@ import {
 } from "../terms";
 
 export const changeSourceOptions = optionLabels(changeSourceLabels);
+export const draftStatusOptions = optionLabels(draftStatusLabels);
 export const proposalActionOptions = optionLabels(proposalActionLabels);
 export const proposalStateOptions = optionLabels(proposalStateLabels);
 
@@ -59,6 +60,10 @@ export function actionLabel(action: string): string {
 
 export function actionTone(action: string): StatusTone {
   return proposalActionTones[action as ProposalAction] ?? StatusTone.Neutral;
+}
+
+export function draftStatusFromLabel(label: string): string {
+  return valueForLabel(draftStatusLabels, label);
 }
 
 export function changeSourceFromLabel(label: string): string {

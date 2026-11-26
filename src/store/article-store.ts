@@ -107,10 +107,11 @@ export type ProductChangeListFilter = {
   publishedAt?: string;
   plans?: string;
   source?: string;
+  status?: string;
 };
 
 export type ProductChangeList = {
-  changes: ProductChange[];
+  changes: Array<ProductChange & { proposalCount: number }>;
   total: number;
 };
 
@@ -158,21 +159,15 @@ export interface ArticleStore {
   insertProductChange(change: Omit<ProductChange, "status">): boolean;
   listProductChanges(): ProductChange[];
   getProductChange(id: string): ProductChange | null;
+  proposalCount(productChangeId: string): number;
   listProductChangePage(filter?: ProductChangeListFilter): ProductChangeList;
   claimProductChange(id: string): boolean;
-  markProductChange(id: string, status: DraftStatus.Proposed | DraftStatus.Failed): void;
+  markProductChange(id: string, status: DraftStatus.Proposed | DraftStatus.Failed | DraftStatus.NoProposal): void;
   saveProposals(records: Array<Omit<ProposalRecord, "id">>): number;
   listWaitingProposals(): Array<ProposalRecord & { currentVersionId: string | null; currentBody: string | null }>;
   listReviewProposals(filter?: ProposalListFilter): ProposalList;
   getProposal(id: string): ReviewedProposal | null;
   rejectProposal(proposalId: string, reason: string | null, proposedBody: string): SaveResult;
-  advanceProposal(input: {
-    proposalId: string;
-    articleId: string;
-    baseVersionId: string;
-    body: string | null;
-    proposedBody: string;
-  }): SaveResult;
   publishNewArticle(input: {
     proposalId: string;
     title: string;

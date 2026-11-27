@@ -65,18 +65,20 @@ export function SiteFrame({ admin, username, children }: { admin: boolean; usern
         navbar={showNav ? { width: 220, breakpoint: "sm", collapsed: { mobile: !opened } } : undefined}
         padding="md"
       >
-        <AppShell.Header bg="white">
+        <AppShell.Header bg="teal.1">
           <Group h="100%" px="md" justify="space-between" wrap="nowrap">
             <Group gap="sm" wrap="nowrap">
               {showNav ? <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Open navigation" /> : null}
               <Stack gap={0}>
-                {admin ? <Text size="xs" fw={600} c="dimmed">{product}</Text> : <Anchor component={Link} href="/" underline="never" size="xs" fw={600} c="dimmed">{product}</Anchor>}
+                <Group gap="xs" wrap="nowrap">
+                  {admin ? <Text size="xs" fw={600} c="dimmed">{product}</Text> : <Anchor component={Link} href="/" underline="never" size="xs" fw={600} c="dimmed">{product}</Anchor>}
+                  {username ? <Badge variant="light">{admin ? "Admin" : "Customer"}</Badge> : null}
+                </Group>
                 <Title order={4}>{shown}</Title>
               </Stack>
             </Group>
             {username ? (
               <Group gap="xs" wrap="nowrap">
-                <Badge variant="light">{admin ? "Admin" : "Customer"}</Badge>
                 <Badge variant="light" tt="none">{username}</Badge>
                 <form action={signOut}>
                   <Button type="submit" variant="default" size="compact-sm">Switch user</Button>

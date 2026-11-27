@@ -322,6 +322,59 @@ test("a new article is saved and can be found by its text", () => {
   assert.equal(store.listTags().includes("export"), true);
 });
 
+test("an accepted new article keeps a help-center category and url", () => {
+  const { store } = seededStore();
+  store.insertProductChange({
+    id: "CHG-new",
+    source: ChangeSource.Manual,
+    title: "Slack",
+    changeType: "new_feature",
+    plansAffected: "",
+    description: "Connect Slack.",
+    publishedAt: null,
+  });
+  assert.equal(store.saveProposals([{
+    productChangeId: "CHG-new",
+    articleId: null,
+    title: "Slack integration",
+    action: ProposalAction.New,
+    why: "The product change adds Slack.",
+    proposedBody: "Connect TaskFlow from the Integrations page.",
+    baseVersionId: null,
+  }]), 1);
+  const proposal = store.listReviewProposals({ productChangeId: "CHG-new" }).proposals[0];
+  assert.ok(proposal);
+  const saved = store.publishNewArticle({
+    proposalId: proposal.id,
+    title: "Slack integration",
+    body: "Connect TaskFlow from the Integrations page.",
+    reason: null,
+    outcome: ReviewOutcome.Accept,
+    proposedBody: "Connect TaskFlow from the Integrations page.",
+  });
+  assert.equal(saved.ok, true);
+  const listed = store.listArticles({ title: "Slack integration" });
+  const article = store.getArticle(listed.articles[0]?.id ?? "");
+  assert.equal(article?.category, "Integrations");
+  assert.match(article?.url ?? "", /^https:\/\/help\.taskflow\.example\/articles\/kb-[0-9a-f]+-slack-integration$/);
+});
+
+test("search ignores a section whose version is not current", () => {
+  const directory = mkdtempSync(join(tmpdir(), "knowledge-brain-"));
+  const path = join(directory, "test.db");
+  const store = createArticleStore(path);
+  store.seedIfEmpty(loadProvidedArticles(new URL("../../data/taskflow-kb-articles.json", import.meta.url)));
+  const current = store.getArticle("kb-001");
+  assert.ok(current);
+  const sqlite = new Database(path);
+  sqlite.prepare(
+    `INSERT INTO sections_fts (section_id, article_id, version_id, heading, text, title, category, tags)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run("stale-section", "kb-001", "old-version", "Old", "stone tablet export from an older body", current.title, current.category, "[]");
+  sqlite.close();
+  assert.equal(store.searchSections("stone tablet export", 8).some((section) => section.articleId === "kb-001"), false);
+});
+
 test("a category keeps section search inside that category", () => {
   const { store } = seededStore();
   const query = "Free plan you can create up to 3 boards";

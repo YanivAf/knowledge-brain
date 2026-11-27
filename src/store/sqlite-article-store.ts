@@ -401,6 +401,7 @@ class SqliteArticleStore implements ArticleStore {
          JOIN articles ON articles.id = sections_fts.article_id
          JOIN article_versions ON article_versions.id = articles.current_version_id
          WHERE sections_fts MATCH ?
+           AND sections_fts.version_id = articles.current_version_id
            AND article_versions.body != ?
            AND (? = '' OR articles.category = ? COLLATE NOCASE)
          ORDER BY rank
@@ -761,7 +762,16 @@ class SqliteArticleStore implements ArticleStore {
         return { ok: false, reason: "already_decided" };
       }
       const articleId = `kb-${randomUUID().slice(0, 8)}`;
-      this.insertCurrent(articleId, input.title, "Boards", [], `https://help.taskflow.example/articles/${articleId}`, input.body, null, input.userId ?? null);
+      this.insertCurrent(
+        articleId,
+        input.title,
+        categoryForNewArticle(input.title, input.body),
+        [],
+        helpArticleUrl(articleId, input.title),
+        input.body,
+        null,
+        input.userId ?? null,
+      );
       const article = this.getArticle(articleId);
       this.opened.db.insert(reviewDecisions).values({
         id: randomUUID(),
@@ -952,6 +962,18 @@ function reviewOutcome(value: string | null): ReviewOutcome | null {
     return value;
   }
   return null;
+}
+
+const helpCategories = ["Plans & Billing", "Integrations", "Automations", "Views", "Boards"] as const;
+
+function categoryForNewArticle(title: string, body: string): string {
+  const text = `${title}\n${body}`.toLowerCase();
+  return helpCategories.find((category) => text.includes(category.toLowerCase())) ?? "Boards";
+}
+
+function helpArticleUrl(id: string, title: string): string {
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return `https://help.taskflow.example/articles/${id}${slug.length > 0 ? `-${slug}` : ""}`;
 }
 
 function likeTerm(term: string): string {

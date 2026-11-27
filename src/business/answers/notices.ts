@@ -1,3 +1,12 @@
+export function modelFailureMessage(error: unknown): string {
+  const name = error instanceof Error ? error.name : "";
+  const message = error instanceof Error ? error.message : "";
+  if (name === "TimeoutError" || message.includes("aborted due to timeout")) {
+    return "The model took too long. Please try again.";
+  }
+  return "The model call failed. Please try again.";
+}
+
 export function questionFailure(question: string, maxInputChars: number): "empty" | "too_long" | null {
   const trimmed = question.trim();
   if (trimmed.length === 0) {

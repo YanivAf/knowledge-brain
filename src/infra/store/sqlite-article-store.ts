@@ -365,12 +365,14 @@ class SqliteArticleStore implements ArticleStore {
   topVisitedArticles(): VisitedArticle[] {
     return this.opened.sqlite
       .prepare(
-        `SELECT id, title, url, visit_count AS visitCount
+        `SELECT articles.id AS id, articles.title AS title, articles.url AS url, articles.visit_count AS visitCount
          FROM articles
-         ORDER BY visit_count DESC, id ASC
+         JOIN article_versions ON article_versions.id = articles.current_version_id
+         WHERE article_versions.body != ?
+         ORDER BY articles.visit_count DESC, articles.id ASC
          LIMIT 10`,
       )
-      .all() as VisitedArticle[];
+      .all(archivedArticleBody) as VisitedArticle[];
   }
 
   insertProductChange(change: Omit<ProductChange, "status" | "username" | "retryUsername"> & { userId?: number }): boolean {

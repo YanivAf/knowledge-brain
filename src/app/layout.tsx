@@ -19,7 +19,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const screen = matched ? children : user ? <WrongSide username={user.username} side={user.side} /> : <SignIn />;
   return (
     <html lang="en">
-      <body>
+      <body suppressHydrationWarning>
         <AppQueryProvider>
           <AppMantineProvider>
             <SiteFrame admin={admin} username={matched ? user.username : null}>{screen}</SiteFrame>

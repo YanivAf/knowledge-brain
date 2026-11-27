@@ -384,6 +384,35 @@ test("a category keeps section search inside that category", () => {
   assert.equal(store.searchSections(query, 8, "Boards").some((section) => section.articleId === "kb-001"), true);
 });
 
+test("an archived article leaves the most visited list", () => {
+  const { store } = seededStore();
+  store.recordVisits(["kb-030"]);
+  const current = store.getArticle("kb-030");
+  assert.ok(current);
+  const archived = store.saveManualEdit({
+    articleId: current.id,
+    baseVersionId: current.versionId,
+    title: current.title,
+    category: current.category,
+    tags: current.tags,
+    body: archivedArticleBody,
+  });
+  assert.equal(archived.ok, true);
+  assert.equal(store.topVisitedArticles().some((article) => article.id === "kb-030"), false);
+  const hidden = store.getArticle("kb-030");
+  assert.ok(hidden);
+  const restored = store.saveManualEdit({
+    articleId: hidden.id,
+    baseVersionId: hidden.versionId,
+    title: hidden.title,
+    category: hidden.category,
+    tags: hidden.tags,
+    body: current.body,
+  });
+  assert.equal(restored.ok, true);
+  assert.equal(store.topVisitedArticles()[0]?.id, "kb-030");
+});
+
 test("a citation counts as one visit and the most visited articles come first", () => {
   const { store } = seededStore();
   const before = store.topVisitedArticles();

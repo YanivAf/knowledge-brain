@@ -94,7 +94,7 @@ Do not call it a ticket or a chat. It is not stored as an account.
 
 ## Visit
 
-An article is visited when an answer cites it. The ten articles visited most often are listed beside the support chat, each linking to that article’s help-center url.
+An article is visited when an answer cites it. The ten articles visited most often are listed beside the support chat, each linking to that article’s help-center url. An archived article is left off that list until it is restored.
 
 Do not call it a click, a page view, or a popularity score.
 

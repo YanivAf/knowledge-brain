@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { readConfig } from "../../../infra/config";
 import { draftAnswer } from "../../../business/answers/draft";
 import { log, logRejected } from "../../../infra/log";
-import { questionFailure } from "../../../business/answers/notices";
+import { modelFailureMessage, questionFailure } from "../../../business/answers/notices";
 import { currentUser } from "../../../business/identity/session";
 import { getLanguageModel } from "../../../infra/model/get-language-model";
 import { getArticleStore } from "../../../infra/store/get-article-store";
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
       message: error instanceof Error ? error.message : "failed",
     }, "answer failed");
     return NextResponse.json(
-      { outcome: "error", error: "model", message: "The model call failed. Please try again." },
+      { outcome: "error", error: "model", message: modelFailureMessage(error) },
       { status: 502 },
     );
   }

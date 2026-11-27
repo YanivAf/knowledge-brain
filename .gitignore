@@ -3,6 +3,8 @@
 !.env.example
 node_modules/
 .next/
+.next-customer/
+.next-admin/
 tsconfig.tsbuildinfo
 *.db
 *.db-journal

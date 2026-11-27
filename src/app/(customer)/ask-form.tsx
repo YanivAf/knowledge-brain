@@ -3,6 +3,7 @@
 import { Anchor, Blockquote, Button, Group, List, Paper, ScrollArea, Stack, Text, Textarea } from "@mantine/core";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
+import { namedCategory } from "../../business/answers/named-category";
 import type { AskResult } from "../../business/answers/result.types";
 
 type AskResponse = AskResult | { outcome: "error"; error: string; message?: string };
@@ -98,15 +99,27 @@ export function AskForm({ maxLength, categories }: { maxLength: number; categori
     ]);
   }
 
+  function ask(typed: string) {
+    if (messages.length === 0) {
+      const named = namedCategory(typed, categories);
+      if (named) {
+        chooseCategory(named);
+        setQuestion("");
+        return;
+      }
+    }
+    void send(typed);
+  }
+
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    void send(question.trim());
+    ask(question.trim());
   }
 
   function onQuestionKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      void send(event.currentTarget.value.trim());
+      ask(event.currentTarget.value.trim());
     }
   }
 

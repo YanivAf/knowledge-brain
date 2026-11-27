@@ -8,8 +8,6 @@ function start(mode, port) {
   for (const name of [
     "DATABASE_PATH",
     "ANSWER_DRAFT_MODEL",
-    "ANSWER_VERIFY_MODEL",
-    "PROPOSAL_PLAN_MODEL",
     "PROPOSAL_DRAFT_MODEL",
     "MODEL_BASE_URL",
     "MODEL_KEY",

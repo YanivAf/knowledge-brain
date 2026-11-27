@@ -1,17 +1,19 @@
-import type { ChangeSource, DraftStatus, ProposalAction, ReviewOutcome } from "../terms";
+import type { ChangeSource, DraftStatus, GapKind, GapStatus, LearningSignal, ProposalAction, ReviewOutcome } from "../terms";
 
-export type { ChangeSource, DraftStatus, ProposalAction, ReviewOutcome } from "../terms";
+export type { ChangeSource, DraftStatus, GapKind, GapStatus, LearningSignal, ProposalAction, ReviewOutcome } from "../terms";
 
 export type ArticleSummary = {
   id: string;
   title: string;
   category: string;
+  tags: string[];
 };
 
 export type ArticleListFilter = {
   id?: string;
   title?: string;
   category?: string;
+  tags?: string;
 };
 
 export type ArticleList = {
@@ -137,11 +139,24 @@ export type RetrievedSection = {
   text: string;
 };
 
-export type ReviewMemory = {
+export type KnowledgeGapRecord = {
+  id: string;
+  question: string;
+  createdAt: string;
+  status: GapStatus;
+  kind: GapKind;
+};
+
+export type LearningOutcome = {
+  changeType: string;
+  action: string;
   outcome: string;
-  reason: string | null;
-  proposedBody: string | null;
-  keptBody: string | null;
+};
+
+export type LearningOverride = {
+  changeType: string;
+  action: string;
+  signal: LearningSignal;
 };
 
 export interface ArticleStore {
@@ -155,7 +170,9 @@ export interface ArticleStore {
   publishedVersionId(baseVersionId: string | null, body: string): string | null;
   saveManualEdit(edit: ManualEdit): SaveResult;
   publishAcceptedProposal(proposal: AcceptedProposal): SaveResult;
-  searchSections(query: string, limit: number): RetrievedSection[];
+  searchSections(query: string, limit: number, category?: string): RetrievedSection[];
+  recordVisits(articleIds: string[]): void;
+  topVisitedArticles(): VisitedArticle[];
   insertProductChange(change: Omit<ProductChange, "status">): boolean;
   listProductChanges(): ProductChange[];
   getProductChange(id: string): ProductChange | null;
@@ -176,9 +193,24 @@ export interface ArticleStore {
     outcome: ReviewOutcome.Accept | ReviewOutcome.EditAndAccept;
     proposedBody: string;
   }): SaveResult;
-  listRecentDecisions(limit: number): ReviewMemory[];
-  recordGap(question: string): void;
+  learningOutcomes(): LearningOutcome[];
+  learningOverrides(): LearningOverride[];
+  learningNote(): string;
+  saveLearning(overrides: LearningOverride[], note: string): void;
+  recordGap(question: string, kind: GapKind): void;
+  listGaps(): KnowledgeGapRecord[];
+  acknowledgeGap(id: string): void;
+  resolveGap(id: string): void;
+  createArticle(input: { title: string; category: string; tags: string[]; body: string }): string;
+  listTags(): string[];
 }
+
+export type VisitedArticle = {
+  id: string;
+  title: string;
+  url: string;
+  visitCount: number;
+};
 
 export type ProvidedArticle = {
   id: string;

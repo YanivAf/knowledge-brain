@@ -1,6 +1,7 @@
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import type { LanguageModel } from "../model/language-model";
 import { proposalPrompt, readPlan } from "../proposals/plan";
+import { countsFromOutcomes, learningText } from "../proposals/learning";
 import type { ArticleStore, ProductChange, RetrievedSection } from "../store/article-store";
 
 const ProposalState = Annotation.Root({
@@ -31,8 +32,12 @@ export function compileProposalGraph(input: {
         const article = input.store.getArticle(id);
         return article ? [{ id: article.id, title: article.title, body: article.body }] : [];
       });
-      const decisions = input.store.listRecentDecisions(8);
-      const prompt = proposalPrompt(state.change, state.sections, articles, decisions);
+      const learning = learningText(
+        countsFromOutcomes(input.store.learningOutcomes()),
+        input.store.learningOverrides(),
+        input.store.learningNote(),
+      );
+      const prompt = proposalPrompt(state.change, state.sections, articles, learning);
       const text = await input.model.complete({ model: input.modelId, ...prompt });
       const planned = readPlan(text, new Set(articleIds));
       const saved = input.store.saveProposals(planned.map((proposal) => ({

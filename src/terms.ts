@@ -11,6 +11,12 @@ export enum DraftStatus {
   Proposed = "proposed",
 }
 
+export enum ChangeType {
+  Update = "update",
+  NewFeature = "new_feature",
+  Deprecation = "deprecation",
+}
+
 export enum ProposalAction {
   New = "new",
   Update = "update",
@@ -26,6 +32,24 @@ export enum ReviewOutcome {
 export enum ProposalListState {
   Open = "open",
   Outdated = "outdated",
+}
+
+export enum GapStatus {
+  Open = "open",
+  Acknowledged = "acknowledged",
+  Resolved = "resolved",
+}
+
+export enum GapKind {
+  Missing = "missing",
+  Unsupported = "unsupported",
+}
+
+export enum LearningSignal {
+  None = "none",
+  Information = "information",
+  Propose = "propose",
+  DoNotPropose = "do_not_propose",
 }
 
 export enum StatusTone {
@@ -48,6 +72,29 @@ export const draftStatusLabels: Record<DraftStatus, string> = {
   [DraftStatus.NoProposal]: "No proposal",
   [DraftStatus.Proposed]: "Saved",
 };
+
+export const changeTypeLabels: Record<ChangeType, string> = {
+  [ChangeType.Update]: "Update",
+  [ChangeType.NewFeature]: "New feature",
+  [ChangeType.Deprecation]: "Deprecation",
+};
+
+export const learningSignalLabels: Record<LearningSignal, string> = {
+  [LearningSignal.None]: "None",
+  [LearningSignal.Information]: "Information",
+  [LearningSignal.Propose]: "Propose",
+  [LearningSignal.DoNotPropose]: "Do not propose",
+};
+
+export function learningSignalTone(signal: LearningSignal): StatusTone {
+  if (signal === LearningSignal.None) {
+    return StatusTone.Neutral;
+  }
+  if (signal === LearningSignal.Information) {
+    return StatusTone.Info;
+  }
+  return StatusTone.Negative;
+}
 
 export const proposalActionLabels: Record<ProposalAction, string> = {
   [ProposalAction.New]: "New article",
@@ -75,6 +122,23 @@ export const proposalStateTones: Record<ProposalListState | ReviewOutcome, Statu
   [ReviewOutcome.Accept]: StatusTone.Positive,
   [ReviewOutcome.EditAndAccept]: StatusTone.Positive,
   [ReviewOutcome.Reject]: StatusTone.Negative,
+};
+
+export const gapKindLabels: Record<GapKind, string> = {
+  [GapKind.Missing]: "No section",
+  [GapKind.Unsupported]: "Did not answer",
+};
+
+export const gapStatusLabels: Record<GapStatus, string> = {
+  [GapStatus.Open]: "Open",
+  [GapStatus.Acknowledged]: "Acknowledged",
+  [GapStatus.Resolved]: "Resolved",
+};
+
+export const gapStatusTones: Record<GapStatus, StatusTone> = {
+  [GapStatus.Open]: StatusTone.Neutral,
+  [GapStatus.Acknowledged]: StatusTone.Info,
+  [GapStatus.Resolved]: StatusTone.Positive,
 };
 
 export const proposalStateLabels: Record<ProposalListState | ReviewOutcome, string> = {

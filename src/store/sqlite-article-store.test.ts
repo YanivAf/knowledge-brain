@@ -3,7 +3,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { ChangeSource, ProposalAction, ReviewOutcome } from "../terms";
+import { archivedArticleBody } from "../proposals/archive";
+import { ChangeSource, GapKind, GapStatus, ProposalAction, ReviewOutcome } from "../terms";
 import { createArticleStore, loadProvidedArticles } from "./sqlite-article-store";
 
 function seededStore() {
@@ -52,6 +53,8 @@ test("the library matches each column and keeps the other columns", () => {
   assert.equal(listed.total, listed.articles.length);
   assert.equal(store.listArticles({ title: "board", category: "Automations" }).total, 0);
   assert.equal(store.listArticles({ category: "Board" }).total, 0);
+  assert.equal(store.listArticles({ id: "kb-001" }).articles[0]?.tags.includes("boards"), true);
+  assert.equal(store.listArticles({ tags: "boards" }).articles.some((article) => article.id === "kb-001"), true);
   assert.equal(store.listCategories().includes("Boards"), true);
   assert.equal(new Set(store.listCategories()).size, store.listCategories().length);
 });
@@ -218,4 +221,88 @@ test("product changes are listed newest published first and can be filtered by s
   assert.equal(plans.changes.some((change) => change.id === "CHG-new"), true);
   assert.equal(plans.changes.some((change) => change.id === "CHG-old"), false);
   assert.equal(store.getProductChange("CHG-new")?.plansAffected, "Pro");
+});
+
+test("a question with no matching section can be acknowledged and resolved", () => {
+  const { store } = seededStore();
+  store.recordGap("How do I export a board to stone?", GapKind.Missing);
+  store.recordGap("Which sentence was not in the article?", GapKind.Unsupported);
+  const open = store.listGaps();
+  assert.equal(open.length, 2);
+  assert.equal(open.find((gap) => gap.kind === GapKind.Missing)?.question, "How do I export a board to stone?");
+  assert.equal(open.find((gap) => gap.kind === GapKind.Unsupported)?.question, "Which sentence was not in the article?");
+  assert.equal(open[0]?.status, GapStatus.Open);
+  store.acknowledgeGap(open[0]!.id);
+  assert.equal(store.listGaps()[0]?.status, GapStatus.Acknowledged);
+  store.acknowledgeGap(open[0]!.id);
+  assert.equal(store.listGaps()[0]?.status, GapStatus.Acknowledged);
+  store.resolveGap(open[0]!.id);
+  assert.equal(store.listGaps()[0]?.status, GapStatus.Resolved);
+  store.resolveGap(open[0]!.id);
+  assert.equal(store.listGaps()[0]?.status, GapStatus.Resolved);
+});
+
+test("a new article is saved and can be found by its text", () => {
+  const { store } = seededStore();
+  const id = store.createArticle({
+    title: "Stone export",
+    category: "Boards",
+    tags: ["export", "boards"],
+    body: "A board can be exported to a stone file from the board menu.",
+  });
+  const article = store.getArticle(id);
+  assert.equal(article?.title, "Stone export");
+  assert.deepEqual(article?.tags, ["export", "boards"]);
+  assert.equal(store.searchSections("exported to a stone file", 8).some((section) => section.articleId === id), true);
+  assert.equal(store.listTags().includes("export"), true);
+});
+
+test("a category keeps section search inside that category", () => {
+  const { store } = seededStore();
+  const query = "Free plan you can create up to 3 boards";
+  assert.equal(store.searchSections(query, 8).some((section) => section.articleId === "kb-001"), true);
+  assert.equal(store.searchSections(query, 8, "Automations").some((section) => section.articleId === "kb-001"), false);
+  assert.equal(store.searchSections(query, 8, "Boards").some((section) => section.articleId === "kb-001"), true);
+});
+
+test("a citation counts as one visit and the most visited articles come first", () => {
+  const { store } = seededStore();
+  const before = store.topVisitedArticles();
+  assert.equal(before.length, 10);
+  assert.equal(before.some((article) => article.id === "kb-030"), false);
+  store.recordVisits(["kb-030", "kb-030"]);
+  const ranked = store.topVisitedArticles();
+  assert.equal(ranked[0]?.id, "kb-030");
+  assert.equal(ranked[0]?.visitCount, 1);
+  assert.match(ranked[0]?.url ?? "", /^https:\/\//);
+  store.recordVisits(["no-such-article"]);
+  assert.equal(store.topVisitedArticles()[0]?.visitCount, 1);
+});
+
+test("an archived article leaves search and can be restored from the previous text", () => {
+  const { store } = seededStore();
+  const current = store.getArticle("kb-001");
+  assert.ok(current);
+  const archived = store.saveManualEdit({
+    articleId: current.id,
+    baseVersionId: current.versionId,
+    title: current.title,
+    category: current.category,
+    tags: current.tags,
+    body: archivedArticleBody,
+  });
+  assert.equal(archived.ok, true);
+  assert.equal(store.searchSections("Free plan you can create up to 3 boards", 8).some((section) => section.articleId === "kb-001"), false);
+  const hidden = store.getArticle("kb-001");
+  assert.ok(hidden);
+  const restored = store.saveManualEdit({
+    articleId: hidden.id,
+    baseVersionId: hidden.versionId,
+    title: hidden.title,
+    category: hidden.category,
+    tags: hidden.tags,
+    body: current.body,
+  });
+  assert.equal(restored.ok, true);
+  assert.equal(store.searchSections("Free plan you can create up to 3 boards", 8).some((section) => section.articleId === "kb-001"), true);
 });

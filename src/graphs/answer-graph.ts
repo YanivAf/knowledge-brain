@@ -3,9 +3,14 @@ import { acceptDraft, answerPrompt, type AskResult } from "../answers/check";
 import { log } from "../log";
 import type { LanguageModel } from "../model/language-model";
 import type { ArticleStore, RetrievedSection } from "../store/article-store";
+import { GapKind } from "../terms";
 
 const AnswerState = Annotation.Root({
   question: Annotation<string>,
+  category: Annotation<string>({
+    reducer: (_left, right) => right,
+    default: () => "",
+  }),
   sections: Annotation<RetrievedSection[]>({
     reducer: (_left, right) => right,
     default: () => [],
@@ -24,13 +29,13 @@ export function compileAnswerGraph(input: {
 }) {
   return new StateGraph(AnswerState)
     .addNode("retrieve", (state) => {
-      const sections = input.store.searchSections(state.question, input.retrievalLimit);
+      const sections = input.store.searchSections(state.question, input.retrievalLimit, state.category);
       log.info({
         question: state.question,
         articles: [...new Set(sections.map((section) => section.articleId))],
       }, "sections retrieved");
       if (sections.length === 0) {
-        input.store.recordGap(state.question);
+        input.store.recordGap(state.question, GapKind.Missing);
         return { sections, result: { outcome: "gap" as const } };
       }
       return { sections, result: null };
@@ -48,7 +53,10 @@ export function compileAnswerGraph(input: {
         articles: result.outcome === "answer" ? result.citations.map((citation) => citation.articleId) : [],
       }, "answer ready");
       if (result.outcome === "gap") {
-        input.store.recordGap(state.question);
+        input.store.recordGap(state.question, GapKind.Unsupported);
+      }
+      if (result.outcome === "answer") {
+        input.store.recordVisits(result.citations.map((citation) => citation.articleId));
       }
       return { result };
     })

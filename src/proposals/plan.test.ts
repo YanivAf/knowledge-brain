@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { proposalPrompt, readPlan } from "./plan";
+import { learningText } from "./learning";
 import type { ProductChange, RetrievedSection } from "../store/article-store";
 import { ChangeSource, DraftStatus } from "../terms";
 
@@ -15,15 +16,16 @@ const change: ProductChange = {
   status: DraftStatus.Proposing,
 };
 
-test("past review decisions are visible to the next proposal", () => {
-  const prompt = proposalPrompt(change, [], [], [{
-    outcome: "reject",
-    reason: "A partial deprecation must be an update",
-    proposedBody: "",
-    keptBody: null,
-  }]);
-  assert.match(prompt.user, /must be an update/);
-  assert.match(prompt.system, /propose an update, not an archive/);
+test("a proposal sees the change type and the learning text", () => {
+  const learning = learningText(
+    [{ changeType: "deprecation", action: "archive", kept: 0, rejected: 4 }],
+    [],
+    "",
+  );
+  const prompt = proposalPrompt(change, [], [], learning);
+  assert.match(prompt.user, /Change type: Update/);
+  assert.match(prompt.user, /do not propose archive/);
+  assert.doesNotMatch(prompt.system, /partial deprecation/);
 });
 
 test("an update must name an article that was retrieved", () => {

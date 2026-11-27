@@ -2,10 +2,12 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { and, asc, eq } from "drizzle-orm";
 import { log } from "../log";
+import { archivedArticleBody } from "../proposals/archive";
 import { sectionsFromBody } from "../sections";
+import { schemaSql } from "../db/schema";
 import { articleVersions, articles, reviewDecisions, sections } from "../db/schema";
 import { openDatabase, type OpenedDatabase } from "../db/open";
-import { ChangeSource, DraftStatus, ProposalAction, ProposalListState, ReviewOutcome } from "../terms";
+import { ChangeSource, DraftStatus, GapKind, GapStatus, LearningSignal, ProposalAction, ProposalListState, ReviewOutcome } from "../terms";
 import type {
   AcceptedProposal,
   ArticleDetail,
@@ -23,16 +25,30 @@ import type {
   ProposalSummary,
   ProvidedArticle,
   RetrievedSection,
-  ReviewMemory,
+  KnowledgeGapRecord,
+  LearningOutcome,
+  LearningOverride,
   ReviewedProposal,
+  VisitedArticle,
   SaveResult,
   StoredVersion,
 } from "./article-store";
 
 const libraryLimit = 1000;
 
+function storedSignal(effect: string): LearningSignal | null {
+  if (effect === "require") {
+    return LearningSignal.Propose;
+  }
+  if (effect === "forbid") {
+    return LearningSignal.DoNotPropose;
+  }
+  return Object.values(LearningSignal).find((signal) => signal === effect) ?? null;
+}
+
 export type AppStore = ArticleStore & {
   seedIfEmpty(provided: ProvidedArticle[]): number;
+  applySchema(): void;
 };
 
 export function createArticleStore(databasePath: string): AppStore {
@@ -59,6 +75,24 @@ export function loadProvidedArticles(path: string | URL): ProvidedArticle[] {
 
 class SqliteArticleStore implements ArticleStore {
   constructor(private readonly opened: OpenedDatabase) {}
+
+  applySchema(): void {
+    this.opened.sqlite.exec(schemaSql);
+    for (const statement of [
+      "ALTER TABLE knowledge_gaps ADD COLUMN status TEXT NOT NULL DEFAULT 'open'",
+      "ALTER TABLE knowledge_gaps ADD COLUMN kind TEXT NOT NULL DEFAULT 'unspecified'",
+      "ALTER TABLE articles ADD COLUMN visit_count INTEGER NOT NULL DEFAULT 0",
+    ]) {
+      try {
+        this.opened.sqlite.exec(statement);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (!message.includes("duplicate column name")) {
+          throw error;
+        }
+      }
+    }
+  }
 
   seedIfEmpty(provided: ProvidedArticle[]): number {
     const insert = this.opened.sqlite.transaction(() => {
@@ -106,14 +140,22 @@ class SqliteArticleStore implements ArticleStore {
       clauses.push("category = ? COLLATE NOCASE");
       values.push(category);
     }
+    const tags = filter.tags?.trim();
+    if (tags) {
+      clauses.push("tags LIKE ? ESCAPE '\\'");
+      values.push(`%${tags.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`);
+    }
     const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
     const total = this.opened.sqlite
       .prepare(`SELECT count(*) AS count FROM articles ${where}`)
       .get(...values) as { count: number };
     const articles = this.opened.sqlite
-      .prepare(`SELECT id, title, category FROM articles ${where} ORDER BY id LIMIT ?`)
-      .all(...values, libraryLimit) as ArticleSummary[];
-    return { articles, total: total.count };
+      .prepare(`SELECT id, title, category, tags FROM articles ${where} ORDER BY id LIMIT ?`)
+      .all(...values, libraryLimit) as Array<Omit<ArticleSummary, "tags"> & { tags: string }>;
+    return {
+      articles: articles.map((article) => ({ ...article, tags: JSON.parse(article.tags) as string[] })),
+      total: total.count,
+    };
   }
 
   getArticle(id: string): ArticleDetail | null {
@@ -328,22 +370,50 @@ class SqliteArticleStore implements ArticleStore {
     });
   }
 
-  searchSections(query: string, limit: number): RetrievedSection[] {
+  searchSections(query: string, limit: number, category?: string): RetrievedSection[] {
     const match = ftsOrQuery(query);
     if (match.length === 0) {
       return [];
     }
+    const narrowed = category?.trim() ?? "";
     return this.opened.sqlite
       .prepare(
         `SELECT sections_fts.article_id AS articleId, articles.title AS title, articles.url AS url,
                 sections_fts.version_id AS versionId, sections_fts.heading AS heading, sections_fts.text AS text
          FROM sections_fts
          JOIN articles ON articles.id = sections_fts.article_id
+         JOIN article_versions ON article_versions.id = articles.current_version_id
          WHERE sections_fts MATCH ?
+           AND article_versions.body != ?
+           AND (? = '' OR articles.category = ? COLLATE NOCASE)
          ORDER BY rank
          LIMIT ?`,
       )
-      .all(match, limit) as RetrievedSection[];
+      .all(match, archivedArticleBody, narrowed, narrowed, limit) as RetrievedSection[];
+  }
+
+  recordVisits(articleIds: string[]): void {
+    const ids = [...new Set(articleIds)];
+    if (ids.length === 0) {
+      return;
+    }
+    const update = this.opened.sqlite.prepare("UPDATE articles SET visit_count = visit_count + 1 WHERE id = ?");
+    this.opened.sqlite.transaction(() => {
+      for (const id of ids) {
+        update.run(id);
+      }
+    })();
+  }
+
+  topVisitedArticles(): VisitedArticle[] {
+    return this.opened.sqlite
+      .prepare(
+        `SELECT id, title, url, visit_count AS visitCount
+         FROM articles
+         ORDER BY visit_count DESC, id ASC
+         LIMIT 10`,
+      )
+      .all() as VisitedArticle[];
   }
 
   insertProductChange(change: Omit<ProductChange, "status">): boolean {
@@ -663,19 +733,104 @@ class SqliteArticleStore implements ArticleStore {
     return run.immediate();
   }
 
-  listRecentDecisions(limit: number): ReviewMemory[] {
+  learningOutcomes(): LearningOutcome[] {
     return this.opened.sqlite
       .prepare(
-        `SELECT outcome, reason, proposed_body AS proposedBody, kept_body AS keptBody
-         FROM review_decisions ORDER BY rowid DESC LIMIT ?`,
+        `SELECT product_changes.change_type AS changeType, proposals.action AS action, review_decisions.outcome AS outcome
+         FROM review_decisions
+         JOIN proposals ON proposals.id = review_decisions.proposal_id
+         JOIN product_changes ON product_changes.id = proposals.product_change_id`,
       )
-      .all(limit) as ReviewMemory[];
+      .all() as LearningOutcome[];
   }
 
-  recordGap(question: string): void {
+  learningOverrides(): LearningOverride[] {
+    const rows = this.opened.sqlite
+      .prepare("SELECT change_type AS changeType, action, effect FROM learning_pins")
+      .all() as Array<{ changeType: string; action: string; effect: string }>;
+    return rows.flatMap((row) => {
+      const signal = storedSignal(row.effect);
+      return signal ? [{ changeType: row.changeType, action: row.action, signal }] : [];
+    });
+  }
+
+  learningNote(): string {
+    const row = this.opened.sqlite
+      .prepare("SELECT body FROM learning_note WHERE id = 'note'")
+      .get() as { body: string } | undefined;
+    return row?.body ?? "";
+  }
+
+  saveLearning(overrides: LearningOverride[], note: string): void {
+    const run = this.opened.sqlite.transaction(() => {
+      this.opened.sqlite.prepare("DELETE FROM learning_pins").run();
+      const insert = this.opened.sqlite.prepare("INSERT INTO learning_pins (change_type, action, effect) VALUES (?, ?, ?)");
+      for (const override of overrides) {
+        insert.run(override.changeType, override.action, override.signal);
+      }
+      this.opened.sqlite
+        .prepare("INSERT INTO learning_note (id, body) VALUES ('note', ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body")
+        .run(note);
+    });
+    run.immediate();
+  }
+
+  recordGap(question: string, kind: GapKind): void {
     this.opened.sqlite
-      .prepare("INSERT INTO knowledge_gaps (id, question, created_at) VALUES (?, ?, ?)")
-      .run(randomUUID(), question, new Date().toISOString());
+      .prepare("INSERT INTO knowledge_gaps (id, question, created_at, status, kind) VALUES (?, ?, ?, ?, ?)")
+      .run(randomUUID(), question, new Date().toISOString(), GapStatus.Open, kind);
+  }
+
+  listGaps(): KnowledgeGapRecord[] {
+    return this.opened.sqlite
+      .prepare(
+        `SELECT id, question, created_at AS createdAt, status, kind
+         FROM knowledge_gaps WHERE kind IN (?, ?) ORDER BY created_at DESC`,
+      )
+      .all(GapKind.Missing, GapKind.Unsupported) as KnowledgeGapRecord[];
+  }
+
+  acknowledgeGap(id: string): void {
+    this.opened.sqlite
+      .prepare("UPDATE knowledge_gaps SET status = ? WHERE id = ? AND status = ?")
+      .run(GapStatus.Acknowledged, id, GapStatus.Open);
+  }
+
+  resolveGap(id: string): void {
+    this.opened.sqlite
+      .prepare("UPDATE knowledge_gaps SET status = ? WHERE id = ? AND status != ?")
+      .run(GapStatus.Resolved, id, GapStatus.Resolved);
+  }
+
+  createArticle(input: { title: string; category: string; tags: string[]; body: string }): string {
+    const articleId = `kb-${randomUUID().slice(0, 8)}`;
+    this.insertCurrent(
+      articleId,
+      input.title,
+      input.category,
+      input.tags,
+      `https://help.taskflow.example/articles/${articleId}`,
+      input.body,
+      null,
+    );
+    return articleId;
+  }
+
+  listTags(): string[] {
+    const rows = this.opened.sqlite.prepare("SELECT tags FROM articles").all() as Array<{ tags: string }>;
+    const tags = new Set<string>();
+    for (const row of rows) {
+      const parsed: unknown = JSON.parse(row.tags);
+      if (!Array.isArray(parsed)) {
+        continue;
+      }
+      for (const tag of parsed) {
+        if (typeof tag === "string" && tag.trim().length > 0) {
+          tags.add(tag);
+        }
+      }
+    }
+    return [...tags].sort((left, right) => left.localeCompare(right));
   }
 }
 

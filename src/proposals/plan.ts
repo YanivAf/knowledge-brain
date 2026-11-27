@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { parseModelJson } from "../model/language-model";
-import type { ProductChange, RetrievedSection, ReviewMemory } from "../store/article-store";
+import type { ProductChange, RetrievedSection } from "../store/article-store";
 import { ProposalAction } from "../terms";
+import { changeTypeLabel } from "./learning";
 
 const planSchema = z.object({
   proposals: z.array(z.object({
@@ -25,11 +26,8 @@ export function proposalPrompt(
   change: ProductChange,
   sections: RetrievedSection[],
   articles: Array<{ id: string; title: string; body: string }>,
-  decisions: ReviewMemory[],
+  learning: string,
 ): { system: string; user: string } {
-  const memory = decisions.map((decision) => (
-    `outcome: ${decision.outcome}; reason: ${decision.reason ?? ""}; proposed: ${decision.proposedBody ?? ""}; kept: ${decision.keptBody ?? ""}`
-  )).join("\n");
   return {
     system: [
       "Propose knowledge-base changes for one TaskFlow product change.",
@@ -38,14 +36,13 @@ export function proposalPrompt(
       "An update body is the full next article, not a fragment.",
       "archive means the article is no longer true. Its body may be empty.",
       "Each why names the product change.",
-      "If a past review says a partial deprecation must be an update, propose an update, not an archive.",
       "If the product change does not describe a real change to TaskFlow, return an empty proposals list.",
     ].join(" "),
     user: [
       `Product change ${change.id}: ${change.title}`,
+      `Change type: ${changeTypeLabel(change.changeType)}`,
       change.description,
-      "Past review decisions:",
-      memory || "None yet.",
+      learning,
       "Matching sections:",
       sections.map((section) => `${section.articleId} ${section.heading}: ${section.text}`).join("\n"),
       "Full articles:",

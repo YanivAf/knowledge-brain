@@ -7,6 +7,7 @@ export const articles = sqliteTable("articles", {
   tags: text("tags").notNull(),
   url: text("url").notNull(),
   currentVersionId: text("current_version_id").notNull(),
+  visitCount: integer("visit_count").notNull().default(0),
 });
 
 export const articleVersions = sqliteTable("article_versions", {
@@ -42,7 +43,8 @@ CREATE TABLE IF NOT EXISTS articles (
   category TEXT NOT NULL,
   tags TEXT NOT NULL,
   url TEXT NOT NULL,
-  current_version_id TEXT NOT NULL
+  current_version_id TEXT NOT NULL,
+  visit_count INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS article_versions (
   id TEXT PRIMARY KEY,
@@ -102,6 +104,18 @@ CREATE TABLE IF NOT EXISTS review_decisions (
 CREATE TABLE IF NOT EXISTS knowledge_gaps (
   id TEXT PRIMARY KEY,
   question TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  kind TEXT NOT NULL DEFAULT 'unspecified'
+);
+CREATE TABLE IF NOT EXISTS learning_pins (
+  change_type TEXT NOT NULL,
+  action TEXT NOT NULL,
+  effect TEXT NOT NULL,
+  PRIMARY KEY (change_type, action)
+);
+CREATE TABLE IF NOT EXISTS learning_note (
+  id TEXT PRIMARY KEY,
+  body TEXT NOT NULL
 );
 `;

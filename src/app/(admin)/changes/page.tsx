@@ -2,12 +2,12 @@ import { Alert, Anchor, Button, Checkbox, Fieldset, Group, Paper, Stack, Text, T
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../components/table";
 import Link from "next/link";
 import { ClosedFilter } from "../../../components/closed-filter";
-import { changeSourceFromLabel, changeSourceOptions, draftLabel, draftStatusChoices, draftStatusFromLabel, draftTone, queryList, sourceLabel } from "../../../proposals/change-status";
+import { changeSourceFromLabel, changeSourceOptions, draftLabel, draftStatusChoices, draftStatusFromLabel, draftTone, queryList, sourceLabel } from "../../../business/proposals/change-status";
 import { StatusFilter } from "../../../components/status-filter";
 import { StatusPill } from "../../../components/status-pill";
 import { PageTitle } from "../../../components/site-frame";
-import { readConfig } from "../../../config";
-import { getArticleStore } from "../../../store/get-article-store";
+import { readConfig } from "../../../infra/config";
+import { getArticleStore } from "../../../infra/store/get-article-store";
 import { LiveFilters } from "../../../components/live-filters";
 import { KeepFresh } from "../../../components/keep-fresh";
 import { readChangeListRevision } from "../../reads";
@@ -16,7 +16,7 @@ import { staleTime } from "../../stale-time.constants";
 import { LocalTime } from "../../../components/local-time";
 import { saveChange } from "./actions";
 import { ChangeTypeField } from "./change-type-field";
-import { planOptions, plansText } from "../../../changes/plans";
+import { planOptions, plansText } from "../../../business/changes/plans";
 
 export const dynamic = "force-dynamic";
 

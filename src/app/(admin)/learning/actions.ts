@@ -1,12 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { calculatedSignal, countsFromOutcomes, learningNoteLimit } from "../../../proposals/learning";
-import { getArticleStore } from "../../../store/get-article-store";
-import type { LearningOverride } from "../../../store/article-store.types";
-import { ChangeType, LearningSignal, ProposalAction } from "../../../terms";
-import { actorId } from "../../../identity/session";
-import { logRejected, logSaved } from "../../../log";
+import { calculatedSignal, countsFromOutcomes, learningNoteLimit } from "../../../business/proposals/learning";
+import { getArticleStore } from "../../../infra/store/get-article-store";
+import type { LearningOverride } from "../../../infra/store/article-store.types";
+import { ChangeType, LearningSignal, ProposalAction } from "../../../business/terms";
+import { actorId } from "../../../business/identity/session";
+import { logRejected, logSaved } from "../../../infra/log";
 
 export async function saveLearningGuidance(formData: FormData) {
   const note = String(formData.get("note") ?? "").trim();

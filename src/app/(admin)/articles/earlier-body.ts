@@ -1,4 +1,4 @@
-import { archivedArticleBody } from "../../../proposals/archive.constants";
+import { archivedArticleBody } from "../../../business/proposals/archive.constants";
 
 export function earlierArticleBody(
   versions: Array<{ id: string }>,

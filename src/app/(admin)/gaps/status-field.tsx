@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Stack, Text } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
-import { GapStatus, gapStatusLabels, gapStatusTones } from "../../../terms";
+import { GapStatus, gapStatusLabels, gapStatusTones } from "../../../business/terms";
 import { readGapRevisions } from "../../reads";
 import { gapStatusIn } from "../../revisions";
 import { staleTime } from "../../stale-time.constants";

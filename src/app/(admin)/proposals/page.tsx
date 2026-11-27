@@ -1,14 +1,14 @@
 import { Alert, Anchor, Stack, Text, TextInput } from "@mantine/core";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../components/table";
 import Link from "next/link";
-import { actionLabel, actionTone, proposalActionChoices, proposalActionFromLabel, proposalStateChoices, proposalStateFromLabel, proposalStateLabel, proposalTone, queryList } from "../../../proposals/change-status";
+import { actionLabel, actionTone, proposalActionChoices, proposalActionFromLabel, proposalStateChoices, proposalStateFromLabel, proposalStateLabel, proposalTone, queryList } from "../../../business/proposals/change-status";
 import { StatusFilter } from "../../../components/status-filter";
 import { StatusPill } from "../../../components/status-pill";
 import { PageTitle } from "../../../components/site-frame";
 import { LiveFilters } from "../../../components/live-filters";
 import { ProposalOpenState, ShowOnlyOpen, StateFilter } from "../../../components/proposal-open-state";
-import { ProposalListState, proposalStateLabels } from "../../../terms";
-import { getArticleStore } from "../../../store/get-article-store";
+import { ProposalListState, proposalStateLabels } from "../../../business/terms";
+import { getArticleStore } from "../../../infra/store/get-article-store";
 import { KeepFresh } from "../../../components/keep-fresh";
 import { readProposalListRevision } from "../../reads";
 import { proposalListRevision } from "../../revisions";

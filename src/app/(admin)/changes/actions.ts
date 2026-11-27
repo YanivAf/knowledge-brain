@@ -2,13 +2,13 @@
 
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
-import { readConfig } from "../../../config";
-import { actorId, currentUser } from "../../../identity/session";
-import { logRejected, logSaved } from "../../../log";
-import { proposeStoredChange } from "../../../changes/changelog";
-import { getArticleStore } from "../../../store/get-article-store";
-import { ChangeSource, ChangeType, DraftStatus } from "../../../terms";
-import { planOptions } from "../../../changes/plans";
+import { readConfig } from "../../../infra/config";
+import { actorId, currentUser } from "../../../business/identity/session";
+import { logRejected, logSaved } from "../../../infra/log";
+import { proposeStoredChange } from "../../../business/changes/changelog";
+import { getArticleStore } from "../../../infra/store/get-article-store";
+import { ChangeSource, ChangeType, DraftStatus } from "../../../business/terms";
+import { planOptions } from "../../../business/changes/plans";
 
 function publishedDate(value: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {

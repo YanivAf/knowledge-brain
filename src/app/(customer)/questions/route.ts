@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { readConfig } from "../../../config";
-import { draftAnswer } from "../../../answers/draft";
-import { log, logRejected } from "../../../log";
-import { questionFailure } from "../../../answers/notices";
-import { currentUser } from "../../../identity/session";
-import { getLanguageModel } from "../../../runtime/get-language-model";
-import { getArticleStore } from "../../../store/get-article-store";
+import { readConfig } from "../../../infra/config";
+import { draftAnswer } from "../../../business/answers/draft";
+import { log, logRejected } from "../../../infra/log";
+import { questionFailure } from "../../../business/answers/notices";
+import { currentUser } from "../../../business/identity/session";
+import { getLanguageModel } from "../../../infra/model/get-language-model";
+import { getArticleStore } from "../../../infra/store/get-article-store";
 
 export const dynamic = "force-dynamic";
 

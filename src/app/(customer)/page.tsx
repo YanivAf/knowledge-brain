@@ -9,9 +9,9 @@ import { staleTime } from "../stale-time.constants";
 import { CategoryFilter } from "../../components/category-filter";
 import { LiveFilters } from "../../components/live-filters";
 import { PageTitle } from "../../components/site-frame";
-import { readConfig } from "../../config";
-import { adminAlert, customerAlert } from "../../answers/notices";
-import { getArticleStore } from "../../store/get-article-store";
+import { readConfig } from "../../infra/config";
+import { adminAlert, customerAlert } from "../../business/answers/notices";
+import { getArticleStore } from "../../infra/store/get-article-store";
 
 export const dynamic = "force-dynamic";
 

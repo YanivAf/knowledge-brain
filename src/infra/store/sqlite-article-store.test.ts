@@ -4,14 +4,14 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { archivedArticleBody } from "../proposals/archive.constants";
-import { ChangeSource, DraftStatus, GapKind, GapStatus, ProposalAction, ProposalListState, ReviewOutcome } from "../terms";
+import { archivedArticleBody } from "../../business/proposals/archive.constants";
+import { ChangeSource, DraftStatus, GapKind, GapStatus, ProposalAction, ProposalListState, ReviewOutcome } from "../../business/terms";
 import { createArticleStore, loadProvidedArticles } from "./sqlite-article-store";
 
 function seededStore() {
   const directory = mkdtempSync(join(tmpdir(), "knowledge-brain-"));
   const store = createArticleStore(join(directory, "test.db"));
-  const inserted = store.seedIfEmpty(loadProvidedArticles(new URL("../../data/taskflow-kb-articles.json", import.meta.url)));
+  const inserted = store.seedIfEmpty(loadProvidedArticles(new URL("../../../data/taskflow-kb-articles.json", import.meta.url)));
   return { store, inserted };
 }
 
@@ -364,7 +364,7 @@ test("search ignores a section whose version is not current", () => {
   const directory = mkdtempSync(join(tmpdir(), "knowledge-brain-"));
   const path = join(directory, "test.db");
   const store = createArticleStore(path);
-  store.seedIfEmpty(loadProvidedArticles(new URL("../../data/taskflow-kb-articles.json", import.meta.url)));
+  store.seedIfEmpty(loadProvidedArticles(new URL("../../../data/taskflow-kb-articles.json", import.meta.url)));
   const current = store.getArticle("kb-001");
   assert.ok(current);
   const sqlite = new Database(path);

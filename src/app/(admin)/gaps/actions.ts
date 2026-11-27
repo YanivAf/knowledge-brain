@@ -1,10 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { actorId } from "../../../identity/session";
-import { logRejected, logSaved } from "../../../log";
-import { getArticleStore } from "../../../store/get-article-store";
-import { GapStatus } from "../../../terms";
+import { actorId } from "../../../business/identity/session";
+import { logRejected, logSaved } from "../../../infra/log";
+import { getArticleStore } from "../../../infra/store/get-article-store";
+import { GapStatus } from "../../../business/terms";
 
 export async function setGapStatus(formData: FormData) {
   const id = String(formData.get("id") ?? "");

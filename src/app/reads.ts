@@ -1,7 +1,7 @@
 "use server";
 
-import { getArticleStore } from "../store/get-article-store";
-import type { ArticleListFilter, ProductChangeListFilter, ProposalListFilter } from "../store/article-store.types";
+import { getArticleStore } from "../infra/store/get-article-store";
+import type { ArticleListFilter, ProductChangeListFilter, ProposalListFilter } from "../infra/store/article-store.types";
 import { articleListRevision, changeListRevision, customerRevision, gapRevision, proposalListRevision } from "./revisions";
 
 export async function readArticleRevision(id: string): Promise<{ revision: string }> {

@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseCsv } from "./csv";
-import { log, logRejected } from "../log";
-import { readConfig } from "../config";
+import { log, logRejected } from "../../infra/log";
+import { readConfig } from "../../infra/config";
 import { draftProposals } from "../proposals/draft";
-import type { ArticleStore, ProductChange } from "../store/article-store.types";
+import type { ArticleStore, ProductChange } from "../../infra/store/article-store.types";
 import { ChangeSource, DraftStatus } from "../terms";
-import { getLanguageModel } from "../runtime/get-language-model";
+import { getLanguageModel } from "../../infra/model/get-language-model";
 
 function loadFeedChanges(store: ArticleStore, csvText: string): number {
   let inserted = 0;

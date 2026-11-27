@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { proposalPrompt, readPlan } from "./plan";
 import { learningText } from "./learning";
-import type { ProductChange, RetrievedSection } from "../store/article-store.types";
+import type { ProductChange, RetrievedSection } from "../../infra/store/article-store.types";
 import { ChangeSource, DraftStatus } from "../terms";
 
 const change: ProductChange = {

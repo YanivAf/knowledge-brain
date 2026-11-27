@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { acceptDraft } from "./check";
-import type { RetrievedSection } from "../store/article-store.types";
+import type { RetrievedSection } from "../../infra/store/article-store.types";
 
 const sections: RetrievedSection[] = [{
   articleId: "kb-001",

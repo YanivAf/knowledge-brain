@@ -3,7 +3,7 @@
 import { Anchor, Blockquote, Button, Group, List, Paper, ScrollArea, Stack, Text, Textarea } from "@mantine/core";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
-import type { AskResult } from "../../answers/result.types";
+import type { AskResult } from "../../business/answers/result.types";
 
 type AskResponse = AskResult | { outcome: "error"; error: string; message?: string };
 

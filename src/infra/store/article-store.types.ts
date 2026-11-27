@@ -1,6 +1,6 @@
-import type { ChangeSource, DraftStatus, GapKind, GapStatus, LearningSignal, ProposalAction, ReviewOutcome } from "../terms";
+import type { ChangeSource, DraftStatus, GapKind, GapStatus, LearningSignal, ProposalAction, ReviewOutcome } from "../../business/terms";
 
-export type { ChangeSource, DraftStatus, GapKind, GapStatus, LearningSignal, ProposalAction, ReviewOutcome } from "../terms";
+export type { ChangeSource, DraftStatus, GapKind, GapStatus, LearningSignal, ProposalAction, ReviewOutcome } from "../../business/terms";
 
 export type ArticleSummary = {
   id: string;

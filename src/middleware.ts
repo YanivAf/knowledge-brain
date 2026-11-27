@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { pathAllowed, type Mode } from "./access";
+import { pathAllowed, type Mode } from "./infra/access";
 
 export function middleware(request: NextRequest) {
   const mode = process.env.KNOWLEDGE_BRAIN_MODE;

@@ -1,12 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { actorId } from "../../../../identity/session";
-import { logRejected, logSaved } from "../../../../log";
-import { archivedArticleBody } from "../../../../proposals/archive.constants";
-import { getArticleStore } from "../../../../store/get-article-store";
+import { actorId } from "../../../../business/identity/session";
+import { logRejected, logSaved } from "../../../../infra/log";
+import { archivedArticleBody } from "../../../../business/proposals/archive.constants";
+import { getArticleStore } from "../../../../infra/store/get-article-store";
 import { earlierArticleBody } from "../earlier-body";
-import { tagsFromForm } from "../../../../articles/tags";
+import { tagsFromForm } from "../../../../business/articles/tags";
 
 export async function saveArticle(formData: FormData) {
   const articleId = String(formData.get("articleId") ?? "");

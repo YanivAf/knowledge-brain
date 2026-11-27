@@ -2,7 +2,7 @@
 
 import { MultiSelect, SegmentedControl, Text } from "@mantine/core";
 import { useId } from "react";
-import { StatusTone } from "../terms";
+import { StatusTone } from "../business/terms";
 import { toneColor } from "./status-pill";
 
 export type StatusOption = {

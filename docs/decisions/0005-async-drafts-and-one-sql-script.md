@@ -12,7 +12,7 @@ Accepted
 
 ## Decision
 
-An answer and a proposal are async functions. Nothing imports LangGraph. SQLite is opened with better-sqlite3. The table list is the SQL script in `src/db/schema.ts`. Full-text search is the only copy of a section. Review stays a page, and a publish stays one transaction.
+An answer and a proposal are async functions. Nothing imports LangGraph. SQLite is opened with better-sqlite3. The table list is the SQL script in `src/infra/db/schema.ts`. Full-text search is the only copy of a section. Review stays a page, and a publish stays one transaction.
 
 This record is replaced by a later record when Next.js or SQLite is replaced, a second database is added, or a draft step starts to branch or cycle.
 

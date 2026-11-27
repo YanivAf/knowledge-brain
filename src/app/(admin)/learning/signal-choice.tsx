@@ -2,7 +2,7 @@
 
 import { Group, Text, ThemeIcon } from "@mantine/core";
 import { useState } from "react";
-import { LearningSignal, learningSignalLabels, learningSignalTone } from "../../../terms";
+import { LearningSignal, learningSignalLabels, learningSignalTone } from "../../../business/terms";
 import { StatusChoice } from "../../../components/status-select";
 
 const options = Object.values(LearningSignal).map((signal) => ({

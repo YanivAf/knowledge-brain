@@ -3,12 +3,12 @@ import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
-import { buildCases, grade, type CorpusArticle } from "../src/answers/eval-grade";
-import { readConfig } from "../src/config";
-import { draftAnswer } from "../src/answers/draft";
-import { getLanguageModel } from "../src/runtime/get-language-model";
-import { getArticleStore } from "../src/store/get-article-store";
-import type { ArticleStore } from "../src/store/article-store.types";
+import { buildCases, grade, type CorpusArticle } from "../src/business/answers/eval-grade";
+import { readConfig } from "../src/infra/config";
+import { draftAnswer } from "../src/business/answers/draft";
+import { getLanguageModel } from "../src/infra/model/get-language-model";
+import { getArticleStore } from "../src/infra/store/get-article-store";
+import type { ArticleStore } from "../src/infra/store/article-store.types";
 
 loadEnv();
 if (!process.env.KNOWLEDGE_BRAIN_MODE) process.env.KNOWLEDGE_BRAIN_MODE = "admin";

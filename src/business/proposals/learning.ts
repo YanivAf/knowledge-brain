@@ -1,6 +1,6 @@
 import { actionLabel, changeTypeLabel } from "./change-status";
 import { LearningSignal, ReviewOutcome } from "../terms";
-import type { LearningOutcome, LearningOverride } from "../store/article-store.types";
+import type { LearningOutcome, LearningOverride } from "../../infra/store/article-store.types";
 
 export const learningNoteLimit = 500;
 

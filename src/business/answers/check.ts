@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { log } from "../log";
-import { parseModelJson } from "../model/language-model";
+import { log } from "../../infra/log";
+import { parseModelJson } from "../../infra/model/language-model";
 import type { Citation, AskResult } from "./result.types";
-import type { RetrievedSection } from "../store/article-store.types";
+import type { RetrievedSection } from "../../infra/store/article-store.types";
 
 export type { Citation, AskResult } from "./result.types";
 

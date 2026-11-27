@@ -1,5 +1,5 @@
 import { readConfig } from "../config";
-import { createLanguageModel, type LanguageModel } from "../model/language-model";
+import { createLanguageModel, type LanguageModel } from "./language-model";
 
 let model: LanguageModel | undefined;
 let loadedKey = "";

@@ -1,8 +1,8 @@
 import { acceptDraft, answerPrompt, type AskResult } from "./check";
 import { gapIsInformative } from "./gap";
-import { log } from "../log";
-import type { LanguageModel } from "../model/language-model";
-import type { ArticleStore } from "../store/article-store.types";
+import { log } from "../../infra/log";
+import type { LanguageModel } from "../../infra/model/language-model";
+import type { ArticleStore } from "../../infra/store/article-store.types";
 import { GapKind } from "../terms";
 
 export async function draftAnswer(input: {

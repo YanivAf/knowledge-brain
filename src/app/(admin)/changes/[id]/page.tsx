@@ -2,18 +2,18 @@ import { Alert, Anchor, Button, Stack, Text } from "@mantine/core";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "../../../../components/table";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { draftLabel, draftTone, sourceLabel } from "../../../../proposals/change-status";
-import { changeTypeLabel } from "../../../../proposals/change-status";
+import { draftLabel, draftTone, sourceLabel } from "../../../../business/proposals/change-status";
+import { changeTypeLabel } from "../../../../business/proposals/change-status";
 import { StatusPill } from "../../../../components/status-pill";
-import { DraftStatus } from "../../../../terms";
+import { DraftStatus } from "../../../../business/terms";
 import { PageTitle } from "../../../../components/site-frame";
-import { getArticleStore } from "../../../../store/get-article-store";
+import { getArticleStore } from "../../../../infra/store/get-article-store";
 import { FreshForm } from "../../../../components/fresh-form";
 import { readChangeRevision } from "../../../reads";
 import { staleTime } from "../../../stale-time.constants";
 import { LocalTime } from "../../../../components/local-time";
 import { retryChange } from "../actions";
-import { plansText } from "../../../../changes/plans";
+import { plansText } from "../../../../business/changes/plans";
 
 export const dynamic = "force-dynamic";
 

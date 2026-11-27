@@ -2,10 +2,10 @@ import { Alert, Button, Group, Paper, Stack, Text, Textarea, TextInput } from "@
 import { CategoryField } from "../category-field";
 import { TagField } from "../tag-field";
 import { notFound } from "next/navigation";
-import { adminAlert } from "../../../../answers/notices";
+import { adminAlert } from "../../../../business/answers/notices";
 import { PageTitle } from "../../../../components/site-frame";
-import { getArticleStore } from "../../../../store/get-article-store";
-import { archivedArticleBody } from "../../../../proposals/archive.constants";
+import { getArticleStore } from "../../../../infra/store/get-article-store";
+import { archivedArticleBody } from "../../../../business/proposals/archive.constants";
 import { earlierArticleBody } from "../earlier-body";
 import { FreshForm } from "../../../../components/fresh-form";
 import { readArticleRevision } from "../../../reads";

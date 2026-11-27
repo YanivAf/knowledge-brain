@@ -1,7 +1,7 @@
 "use client";
 
 import { Select } from "@mantine/core";
-import { ChangeType, changeTypeLabels } from "../../../terms";
+import { ChangeType, changeTypeLabels } from "../../../business/terms";
 
 const options = Object.values(ChangeType).map((type) => ({ value: type, label: changeTypeLabels[type] }));
 

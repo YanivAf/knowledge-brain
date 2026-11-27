@@ -1,7 +1,7 @@
 import { Alert, Button, Checkbox, Group, Stack, Text } from "@mantine/core";
 import Link from "next/link";
-import { getArticleStore } from "../../../store/get-article-store";
-import { GapStatus, gapKindLabels } from "../../../terms";
+import { getArticleStore } from "../../../infra/store/get-article-store";
+import { GapStatus, gapKindLabels } from "../../../business/terms";
 import { LiveFilters } from "../../../components/live-filters";
 import { PageTitle } from "../../../components/site-frame";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../components/table";

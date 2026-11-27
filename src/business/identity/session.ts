@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { readConfig } from "../config";
-import { getArticleStore } from "../store/get-article-store";
-import type { AppUser } from "../store/article-store.types";
+import { readConfig } from "../../infra/config";
+import { getArticleStore } from "../../infra/store/get-article-store";
+import type { AppUser } from "../../infra/store/article-store.types";
 
 export const userCookie = "kb-user";
 

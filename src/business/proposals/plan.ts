@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { parseModelJson } from "../model/language-model";
-import type { ProductChange, RetrievedSection } from "../store/article-store.types";
+import { parseModelJson } from "../../infra/model/language-model";
+import type { ProductChange, RetrievedSection } from "../../infra/store/article-store.types";
 import { ProposalAction } from "../terms";
 import { changeTypeLabel } from "./change-status";
 

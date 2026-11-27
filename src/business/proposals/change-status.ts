@@ -17,7 +17,7 @@ import {
   StatusTone,
   valueForLabel,
 } from "../terms";
-import type { StatusOption } from "../components/status-select";
+import type { StatusOption } from "../../components/status-select";
 
 export const changeSourceOptions = optionLabels(changeSourceLabels);
 

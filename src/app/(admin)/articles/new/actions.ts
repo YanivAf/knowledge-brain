@@ -1,10 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { actorId } from "../../../../identity/session";
-import { logRejected, logSaved } from "../../../../log";
-import { getArticleStore } from "../../../../store/get-article-store";
-import { tagsFromForm } from "../../../../articles/tags";
+import { actorId } from "../../../../business/identity/session";
+import { logRejected, logSaved } from "../../../../infra/log";
+import { getArticleStore } from "../../../../infra/store/get-article-store";
+import { tagsFromForm } from "../../../../business/articles/tags";
 
 export async function createArticle(formData: FormData) {
   const title = String(formData.get("title") ?? "").trim();

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { FreshForm } from "../../../../components/fresh-form";
 import { readProposalRevision } from "../../../reads";
 import { staleTime } from "../../../stale-time.constants";
-import { adoptDisabledReason, adoptSuggestion, type SuggestionLine } from "../../../../articles/suggestion";
+import { adoptDisabledReason, adoptSuggestion, type SuggestionLine } from "../../../../business/articles/suggestion";
 import { DiffView } from "../../../../components/diff-view";
 import { saveReviewedArticle } from "./actions";
 

@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { log } from "../log";
-import { archivedArticleBody } from "../proposals/archive.constants";
-import { sectionsFromBody } from "../articles/sections";
+import { archivedArticleBody } from "../../business/proposals/archive.constants";
+import { sectionsFromBody } from "../../business/articles/sections";
 import { schemaSql } from "../db/schema";
 import { openDatabase, type OpenedDatabase } from "../db/open";
-import { ChangeSource, DraftStatus, GapKind, GapStatus, LearningSignal, ProposalAction, ProposalListState, ReviewOutcome } from "../terms";
+import { ChangeSource, DraftStatus, GapKind, GapStatus, LearningSignal, ProposalAction, ProposalListState, ReviewOutcome } from "../../business/terms";
 import type {
   AcceptedProposal,
   AppUser,

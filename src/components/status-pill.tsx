@@ -1,5 +1,5 @@
 import { Badge } from "@mantine/core";
-import { StatusTone } from "../terms";
+import { StatusTone } from "../business/terms";
 
 const statusToneColor: Record<StatusTone, string> = {
   [StatusTone.Positive]: "green",

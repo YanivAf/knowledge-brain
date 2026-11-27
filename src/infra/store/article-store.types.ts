@@ -93,6 +93,7 @@ export type ProposalDecision = {
 };
 
 export type ReviewedProposal = ProposalRecord & {
+  articleTitle: string | null;
   currentVersionId: string | null;
   currentBody: string | null;
   decision: ProposalDecision | null;
@@ -103,6 +104,7 @@ export type ProposalSummary = {
   productChangeId: string;
   articleId: string | null;
   title: string | null;
+  why: string;
   action: ProposalAction;
   baseVersionId: string | null;
   currentVersionId: string | null;
@@ -125,6 +127,7 @@ export type ProductChangeList = {
 
 export type ProposalListFilter = {
   title?: string;
+  articleId?: string;
   action?: string[];
   productChangeId?: string;
   state?: string[];

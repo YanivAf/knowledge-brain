@@ -522,8 +522,13 @@ class SqliteArticleStore implements ArticleStore {
     const values: string[] = [];
     const title = filter.title?.trim();
     if (title) {
-      clauses.push("coalesce(proposals.title, proposals.article_id, '') LIKE ? ESCAPE '\\'");
+      clauses.push("proposals.why LIKE ? ESCAPE '\\'");
       values.push(likeTerm(title));
+    }
+    const articleId = filter.articleId?.trim();
+    if (articleId) {
+      clauses.push("coalesce(proposals.article_id, '') LIKE ? ESCAPE '\\'");
+      values.push(likeTerm(articleId));
     }
     const actions = filter.action ?? [];
     if (actions.length > 0) {
@@ -568,7 +573,7 @@ class SqliteArticleStore implements ArticleStore {
     const rows = this.opened.sqlite
       .prepare(
         `SELECT proposals.id AS id, proposals.product_change_id AS productChangeId,
-                proposals.article_id AS articleId, proposals.title AS title, proposals.action AS action,
+                proposals.article_id AS articleId, proposals.title AS title, proposals.why AS why, proposals.action AS action,
                 proposals.base_version_id AS baseVersionId,
                 articles.current_version_id AS currentVersionId,
                 review_decisions.outcome AS outcome
@@ -588,7 +593,7 @@ class SqliteArticleStore implements ArticleStore {
     const row = this.opened.sqlite
       .prepare(
         `SELECT proposals.id AS id, proposals.product_change_id AS productChangeId,
-                proposals.article_id AS articleId, proposals.title AS title, proposals.action AS action,
+                proposals.article_id AS articleId, proposals.title AS title, articles.title AS articleTitle, proposals.action AS action,
                 proposals.why AS why, proposals.proposed_body AS proposedBody,
                 proposals.base_version_id AS baseVersionId,
                 articles.current_version_id AS currentVersionId, article_versions.body AS currentBody,
@@ -617,6 +622,7 @@ class SqliteArticleStore implements ArticleStore {
       productChangeId: row.productChangeId,
       articleId: row.articleId,
       title: row.title,
+      articleTitle: row.articleTitle,
       action: row.action,
       why: row.why,
       proposedBody: row.proposedBody,

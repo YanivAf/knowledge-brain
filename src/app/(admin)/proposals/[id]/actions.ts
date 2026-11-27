@@ -7,6 +7,13 @@ import { archivedArticleBody } from "../../../../business/proposals/archive.cons
 import { getArticleStore } from "../../../../infra/store/get-article-store";
 import { savedReviewOutcome } from "../../../../business/articles/suggestion";
 
+export async function reviewProposal(formData: FormData) {
+  if (String(formData.get("decision") ?? "") === "reject") {
+    return decideProposal(formData);
+  }
+  return saveReviewedArticle(formData);
+}
+
 export async function saveReviewedArticle(formData: FormData) {
   const proposalId = String(formData.get("proposalId") ?? "");
   const store = getArticleStore();

@@ -7,7 +7,7 @@ import { readProposalRevision } from "../../../reads";
 import { staleTime } from "../../../stale-time.constants";
 import { adoptDisabledReason, adoptSuggestion, type SuggestionLine } from "../../../../business/articles/suggestion";
 import { DiffView } from "../../../../components/diff-view";
-import { saveReviewedArticle } from "./actions";
+import { reviewProposal } from "./actions";
 
 export function ProposalReview({
   proposalId,
@@ -36,7 +36,7 @@ export function ProposalReview({
 
   return (
     <FreshForm
-      action={saveReviewedArticle}
+      action={reviewProposal}
       queryKey={["proposal", proposalId]}
       staleTime={staleTime.proposal}
       read={readProposalRevision}
@@ -87,8 +87,11 @@ export function ProposalReview({
           minRows={8}
           required
         />
-        <TextInput id="edit-reason" name="reason" label="Reviewer notes (optional)" />
-        <Button type="submit">Save edits</Button>
+        <TextInput id="edit-reason" name="reason" label="Reviewer notes" />
+        <Group>
+          <Button type="submit" name="decision" value="save">Save edits</Button>
+          <Button type="submit" name="decision" value="reject" variant="light" color="red">Reject suggestion</Button>
+        </Group>
       </Stack>
     </FreshForm>
   );

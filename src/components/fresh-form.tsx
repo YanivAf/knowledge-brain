@@ -51,7 +51,8 @@ export function FreshForm({
       return;
     }
     bypass.current = true;
-    form.requestSubmit();
+    const submitter = event.nativeEvent instanceof SubmitEvent ? event.nativeEvent.submitter : null;
+    form.requestSubmit(submitter instanceof HTMLElement ? submitter : undefined);
   }
 
   return (

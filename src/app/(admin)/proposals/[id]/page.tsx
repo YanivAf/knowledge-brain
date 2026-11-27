@@ -90,7 +90,8 @@ export default async function ProposalPage({
   const marked = articleLines.some((line) => line.kind !== "same");
   return (
     <Stack gap="md">
-      <PageTitle title={proposal.title || proposal.articleId || "Review proposals"} />
+      <PageTitle title={proposal.why || "Review proposals"} />
+      <Text>{articleId ?? "No article"}</Text>
       <Table withTableBorder>
         <TableBody>
           <TableRow>
@@ -110,8 +111,8 @@ export default async function ProposalPage({
             </TableCell>
           </TableRow>
           <TableRow>
-            <TableHeader>Why</TableHeader>
-            <TableCell>{proposal.why}</TableCell>
+            <TableHeader>Affected article</TableHeader>
+            <TableCell>{proposal.articleTitle ?? proposal.title}</TableCell>
           </TableRow>
           {articleId && versionBefore ? (
             <TableRow>
@@ -165,7 +166,24 @@ export default async function ProposalPage({
           {error === "already_decided" ? <Alert>This suggestion was already decided.</Alert> : null}
           {error === "invalid" ? <Alert>The suggested article text is empty.</Alert> : null}
           {hunks.length === 0 ? <Alert>No rows differ from the current article.</Alert> : null}
-          {outdated ? null : (
+          {outdated ? (
+            <FreshForm
+              action={decideProposal}
+              queryKey={["proposal", proposal.id]}
+              staleTime={staleTime.proposal}
+              read={readProposalRevision}
+              readArg={proposal.id}
+              initialData={{ revision: `${proposal.baseVersionId ?? ""}:0` }}
+              field="revision"
+              conflictHref={`/proposals/${proposal.id}?error=conflict`}
+            >
+              <input type="hidden" name="proposalId" value={proposal.id} />
+              <input type="hidden" name="decision" value="reject" />
+              <input type="hidden" name="revision" value={`${proposal.baseVersionId ?? ""}:0`} />
+              <TextInput name="reason" label="Reviewer notes" />
+              <Button type="submit" variant="light" color="red" mt="sm">Reject suggestion</Button>
+            </FreshForm>
+          ) : (
             <ProposalReview
               proposalId={proposal.id}
               revision={`${proposal.baseVersionId ?? ""}:0`}
@@ -174,22 +192,6 @@ export default async function ProposalPage({
               hunks={hunks}
             />
           )}
-          <FreshForm
-            action={decideProposal}
-            queryKey={["proposal", proposal.id]}
-            staleTime={staleTime.proposal}
-            read={readProposalRevision}
-            readArg={proposal.id}
-            initialData={{ revision: `${proposal.baseVersionId ?? ""}:${proposal.decision ? "1" : "0"}` }}
-            field="revision"
-            conflictHref={`/proposals/${proposal.id}?error=conflict`}
-          >
-            <input type="hidden" name="proposalId" value={proposal.id} />
-            <input type="hidden" name="decision" value="reject" />
-            <input type="hidden" name="revision" value={`${proposal.baseVersionId ?? ""}:${proposal.decision ? "1" : "0"}`} />
-            <TextInput name="reason" label="Reason for rejecting (optional)" />
-            <Button type="submit" variant="default" mt="sm">Reject suggestion</Button>
-          </FreshForm>
         </>
       )}
     </Stack>

@@ -212,8 +212,14 @@ test("a rejected suggestion stays readable with its outcome", () => {
   }]), 1);
   const proposal = store.listReviewProposals({ productChangeId: "CHG-read", openedOnly: true }).proposals[0];
   assert.ok(proposal);
+  assert.equal(proposal.articleId, "kb-001");
+  assert.equal(proposal.why, "Because.");
+  assert.equal(store.listReviewProposals({ title: "Because" }).proposals.some((item) => item.id === proposal.id), true);
+  assert.equal(store.listReviewProposals({ title: "What is a board?" }).proposals.some((item) => item.id === proposal.id), false);
+  assert.equal(store.listReviewProposals({ articleId: "kb-001" }).proposals.some((item) => item.id === proposal.id), true);
   assert.equal(store.rejectProposal(proposal.id, "Not now", "Submitted text.").ok, true);
   const read = store.getProposal(proposal.id);
+  assert.equal(read?.articleTitle, current.title);
   assert.equal(read?.decision?.outcome, "reject");
   assert.equal(read?.decision?.proposedBody, "Submitted text.");
   const opened = store.listReviewProposals({ openedOnly: true });

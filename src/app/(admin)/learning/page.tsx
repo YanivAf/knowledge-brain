@@ -1,4 +1,5 @@
-import { Button, Stack, Text, Textarea } from "@mantine/core";
+import { Stack, Text, Textarea } from "@mantine/core";
+import { SubmitButton } from "../../../components/submit-button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../components/table";
 import { PageTitle } from "../../../components/site-frame";
 import { countsFromOutcomes, calculatedSignal, learningNoteLimit } from "../../../business/proposals/learning";
@@ -90,7 +91,7 @@ export default async function LearningPage({
               minRows={3}
               autosize
             />
-            <Button type="submit" w="fit-content">Save learning</Button>
+            <SubmitButton w="fit-content">Save learning</SubmitButton>
             {actor ? <Text size="sm" c="dimmed">{`Last saved by ${actor}`}</Text> : null}
           </Stack>
         </FreshForm>

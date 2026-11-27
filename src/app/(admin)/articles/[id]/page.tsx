@@ -1,4 +1,5 @@
 import { Button, Group, Paper, Stack, Text, Textarea, TextInput } from "@mantine/core";
+import { FormBusy, FormPending, SubmitButton } from "../../../../components/submit-button";
 import Link from "next/link";
 import { CategoryField } from "../category-field";
 import { TagField } from "../tag-field";
@@ -55,13 +56,13 @@ export default async function ArticlePage({
         <Textarea id="body" name="body" label="Article text" rows={24} defaultValue={body} required disabled={!latest} styles={latest ? undefined : readableDisabledField} />
         {latest ? (
           <Group>
-            <Button type="submit">Save article</Button>
+            <SubmitButton>Save article</SubmitButton>
             {article.body === archivedArticleBody ? (
               earlierArticleBody(versions, article.versionId, (versionId) => store.versionBody(versionId)) ? (
-                <Button type="submit" form="restore-article" variant="default">Restore</Button>
+                <SubmitButton form="restore-article" variant="default">Restore</SubmitButton>
               ) : null
             ) : (
-              <Button type="submit" form="archive-article" variant="light" color="red">Archive</Button>
+              <SubmitButton form="archive-article" variant="light" color="red">Archive</SubmitButton>
             )}
           </Group>
         ) : (
@@ -86,8 +87,10 @@ export default async function ArticlePage({
         <VersionChoice articleId={article.id} options={options} selectedId={selectedId} latestId={article.versionId} />
       </Group>
       {latest ? (
+        <FormBusy>
         <Paper withBorder p="md" radius="md">
           <FreshForm
+            id="save-article"
             action={saveArticle}
             queryKey={["article", article.id]}
             staleTime={staleTime.article}
@@ -97,6 +100,7 @@ export default async function ArticlePage({
             field="baseVersionId"
             conflictHref={`/articles/${article.id}?error=conflict`}
           >
+            <FormPending id="save-article" />
             <input type="hidden" name="articleId" value={article.id} />
             <input type="hidden" name="baseVersionId" value={article.versionId} />
             {fields}
@@ -113,6 +117,7 @@ export default async function ArticlePage({
               field="baseVersionId"
               conflictHref={`/articles/${article.id}?error=conflict`}
             >
+              <FormPending id="restore-article" />
               <input type="hidden" name="articleId" value={article.id} />
               <input type="hidden" name="baseVersionId" value={article.versionId} />
             </FreshForm>
@@ -128,11 +133,13 @@ export default async function ArticlePage({
               field="baseVersionId"
               conflictHref={`/articles/${article.id}?error=conflict`}
             >
+              <FormPending id="archive-article" />
               <input type="hidden" name="articleId" value={article.id} />
               <input type="hidden" name="baseVersionId" value={article.versionId} />
             </FreshForm>
           )}
         </Paper>
+        </FormBusy>
       ) : <Paper withBorder p="md" radius="md">{fields}</Paper>}
     </Stack>
   );

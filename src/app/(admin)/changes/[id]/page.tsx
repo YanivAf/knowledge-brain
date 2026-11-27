@@ -1,4 +1,5 @@
-import { Anchor, Button, Stack, Text } from "@mantine/core";
+import { Anchor, Stack, Text } from "@mantine/core";
+import { SubmitButton } from "../../../../components/submit-button";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "../../../../components/table";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -81,7 +82,7 @@ export default async function ChangePage({
                   >
                     <input type="hidden" name="id" value={change.id} />
                     <input type="hidden" name="status" value={change.status} />
-                    <Button type="submit" variant="default" size="xs">Retry</Button>
+                    <SubmitButton variant="default" size="xs">Retry</SubmitButton>
                   </FreshForm>
                 ) : null}
               </Stack>

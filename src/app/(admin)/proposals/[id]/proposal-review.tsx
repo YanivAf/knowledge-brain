@@ -1,6 +1,7 @@
 "use client";
 
 import { Accordion, Button, Group, Stack, Text, Textarea, TextInput, Tooltip } from "@mantine/core";
+import { SubmitButton } from "../../../../components/submit-button";
 import { useState } from "react";
 import { FreshForm } from "../../../../components/fresh-form";
 import { readProposalRevision } from "../../../reads";
@@ -89,8 +90,8 @@ export function ProposalReview({
         />
         <TextInput id="edit-reason" name="reason" label="Reviewer notes" />
         <Group>
-          <Button type="submit" name="decision" value="save">Save edits</Button>
-          <Button type="submit" name="decision" value="reject" variant="light" color="red">Reject suggestion</Button>
+          <SubmitButton name="decision" value="save">Save edits</SubmitButton>
+          <SubmitButton name="decision" value="reject" variant="light" color="red">Reject suggestion</SubmitButton>
         </Group>
       </Stack>
     </FreshForm>

@@ -1,4 +1,5 @@
-import { Anchor, Button, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Anchor, Stack, Text, TextInput, Title } from "@mantine/core";
+import { SubmitButton } from "../../../../components/submit-button";
 import Link from "next/link";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "../../../../components/table";
 import { notFound } from "next/navigation";
@@ -182,7 +183,7 @@ export default async function ProposalPage({
               <input type="hidden" name="decision" value="reject" />
               <input type="hidden" name="revision" value={`${proposal.baseVersionId ?? ""}:0`} />
               <TextInput name="reason" label="Reviewer notes" />
-              <Button type="submit" variant="light" color="red" mt="sm">Reject suggestion</Button>
+              <SubmitButton variant="light" color="red" mt="sm">Reject suggestion</SubmitButton>
             </FreshForm>
           ) : (
             <ProposalReview

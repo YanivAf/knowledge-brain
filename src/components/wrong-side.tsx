@@ -1,4 +1,5 @@
-import { Button, Paper, Stack, Text, Title } from "@mantine/core";
+import { Paper, Stack, Text, Title } from "@mantine/core";
+import { SubmitButton } from "./submit-button";
 import { Notice } from "./notice";
 import { signOut } from "./sign-in-action";
 
@@ -13,7 +14,7 @@ export function WrongSide({ username, side }: { username: string; side: "admin" 
         </Notice>
         <Text size="sm">Leaving clears this username on this browser so another username can be entered.</Text>
         <form action={signOut}>
-          <Button type="submit" variant="default">Switch user</Button>
+          <SubmitButton variant="default">Switch user</SubmitButton>
         </form>
       </Stack>
     </Paper>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Modal, Stack, Textarea, TextInput } from "@mantine/core";
+import { SubmitButton } from "../../../components/submit-button";
 import { useDisclosure } from "@mantine/hooks";
 import { Notice } from "../../../components/notice";
 import { saveChange } from "./actions";
@@ -29,7 +30,7 @@ export function ManualChange({
             <ChangeTypeField />
             <PlansField plans={plans} />
             <Textarea id="description" name="description" label="What changed" required rows={6} maxLength={maxLength} />
-            <Button type="submit" w="fit-content">Save product change</Button>
+            <SubmitButton w="fit-content">Save product change</SubmitButton>
           </Stack>
         </form>
       </Modal>

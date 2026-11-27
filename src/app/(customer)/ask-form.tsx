@@ -1,6 +1,6 @@
 "use client";
 
-import { Anchor, Blockquote, Button, Group, List, Paper, ScrollArea, Stack, Text, Textarea } from "@mantine/core";
+import { Anchor, Blockquote, Button, Group, List, Loader, Paper, ScrollArea, Stack, Text, Textarea } from "@mantine/core";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { namedCategory } from "../../business/answers/named-category";
@@ -169,18 +169,25 @@ export function AskForm({ maxLength, categories }: { maxLength: number; categori
                     mt="xs"
                     size="xs"
                     variant="light"
+                    loading={pending === "retry"}
                     disabled={pending !== null}
                     onClick={() => void send(message.question ?? "", message.id)}
                   >
                     Try again
                   </Button>
                 ) : null}
+                {pending === "retry" && message.text === "Checking the articles" ? (
+                  <Loader mt="xs" size="sm" />
+                ) : null}
               </Paper>
             );
           })}
           {pending === "new" ? (
             <Paper withBorder p="sm" radius="md" maw={560}>
-              <Text>Checking the articles</Text>
+              <Group gap="xs" wrap="nowrap">
+                <Loader size="sm" />
+                <Text>Checking the articles</Text>
+              </Group>
             </Paper>
           ) : null}
         </Stack>
@@ -203,7 +210,7 @@ export function AskForm({ maxLength, categories }: { maxLength: number; categori
               rightSectionWidth={72}
               rightSectionProps={{ style: { alignItems: "flex-end", paddingBottom: 8, pointerEvents: "none" } }}
             />
-            <Button type="submit" disabled={pending !== null}>Ask</Button>
+            <Button type="submit" loading={pending !== null}>Ask</Button>
           </Group>
           <Text size="sm" c="dimmed">Tip: ask one question at a time for the best answers.</Text>
         </Stack>

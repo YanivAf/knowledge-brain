@@ -1,11 +1,12 @@
 "use client";
 
-import { Anchor, AppShell, Badge, Burger, Button, Container, Group, Stack, Text, Title } from "@mantine/core";
+import { Anchor, AppShell, Badge, Burger, Container, Group, Stack, Text, Title } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AdminNav } from "./admin-nav";
+import { SubmitButton } from "./submit-button";
 import { signOut } from "./sign-in-action";
 
 const PageTitleContext = createContext<(title: string) => void>(() => {});
@@ -81,7 +82,7 @@ export function SiteFrame({ admin, username, children }: { admin: boolean; usern
               <Group gap="xs" wrap="nowrap">
                 <Badge variant="light" tt="none">{username}</Badge>
                 <form action={signOut}>
-                  <Button type="submit" variant="default" size="compact-sm">Switch user</Button>
+                  <SubmitButton variant="default" size="compact-sm">Switch user</SubmitButton>
                 </form>
               </Group>
             ) : null}

@@ -9,9 +9,9 @@ const statusToneColor: Record<StatusTone, string> = {
   [StatusTone.Info]: "blue",
 };
 
-export function StatusPill({ tone, children }: { tone: StatusTone; children: string }) {
+export function StatusPill({ tone, children, size }: { tone: StatusTone; children: string; size?: "xs" | "sm" | "md" | "lg" }) {
   return (
-    <Badge color={statusToneColor[tone]} variant="light">
+    <Badge color={statusToneColor[tone]} variant="light" size={size}>
       {children}
     </Badge>
   );

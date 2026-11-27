@@ -1,6 +1,6 @@
 "use client";
 
-import { Anchor, AppShell, Badge, Group, Title } from "@mantine/core";
+import { Anchor, AppShell, Badge, Container, Group, Stack, Title } from "@mantine/core";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -20,19 +20,28 @@ function fallbackTitle(pathname: string, admin: boolean): string {
   if (!admin) {
     return "Support chat";
   }
+  if (pathname.startsWith("/gaps")) {
+    return "Gaps";
+  }
+  if (pathname === "/articles/new") {
+    return "New article";
+  }
   if (pathname.startsWith("/changes")) {
     return "Product changes";
   }
   if (pathname.startsWith("/proposals")) {
     return "Review proposals";
   }
+  if (pathname.startsWith("/learning")) {
+    return "Learning";
+  }
   if (pathname.startsWith("/articles")) {
     return "Edit article";
   }
   if (pathname === "/") {
-    return "Library";
+    return "Articles";
   }
-  return "Knowledge Brain";
+  return "TaskFlow Knowledge Brain";
 }
 
 export function SiteFrame({ admin, children }: { admin: boolean; children: ReactNode }) {
@@ -49,20 +58,22 @@ export function SiteFrame({ admin, children }: { admin: boolean; children: React
       <AppShell header={{ height: 72 }} padding="md">
         <AppShell.Header>
           <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-            <div>
+            <Stack gap={0}>
               {admin ? (
-                <Title order={4}>Knowledge Brain</Title>
+                <Title order={4}>TaskFlow Knowledge Brain</Title>
               ) : (
                 <Anchor component={Link} href="/" underline="never" c="inherit">
-                  <Title order={4}>Knowledge Brain</Title>
+                  <Title order={4}>TaskFlow Knowledge Brain</Title>
                 </Anchor>
               )}
               <Title order={2}>{shown}</Title>
-            </div>
+            </Stack>
             {admin ? <AdminNav /> : <Badge variant="light">Customer</Badge>}
           </Group>
         </AppShell.Header>
-        <AppShell.Main>{children}</AppShell.Main>
+        <AppShell.Main>
+          <Container size="xl" px={0}>{children}</Container>
+        </AppShell.Main>
       </AppShell>
     </PageTitleContext.Provider>
   );

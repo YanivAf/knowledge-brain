@@ -3,10 +3,9 @@ import "@mantine/core/styles.css";
 import { startChangelogPoller } from "../poller";
 import { AppMantineProvider } from "./mantine-provider";
 import { SiteFrame } from "./site-frame";
-import "./globals.css";
 
 export const metadata = {
-  title: "Knowledge Brain",
+  title: "TaskFlow Knowledge Brain",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

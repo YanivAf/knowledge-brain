@@ -34,7 +34,7 @@ export type GradeInput = {
 
 export function supportCases(): EvalCase[] {
   return [
-    { name: "One fact", description: "One fact in one article. The answer cites that article.", question: "What is a board in TaskFlow?", expect: "answer", cite: ["kb-001"] },
+    { name: "One fact", description: "One fact in one article. The answer cites that article.", question: "What is a board for a product roadmap in TaskFlow?", expect: "answer", cite: ["kb-001"] },
     { name: "How-to", description: "A how-to. The answer cites the article with the steps.", question: "How do I create a new board?", expect: "answer", cite: ["kb-002"], quoteIncludes: "Create board" },
     { name: "A number", description: "A plan number. A citation contains that number.", question: "How many boards can I create on the Free plan?", expect: "answer", quoteIncludes: "3" },
     { name: "Paraphrase", description: "A paraphrase that does not use the title. The answer still cites the article.", question: "Where does a team keep tasks and the fields on each one?", expect: "answer", cite: ["kb-001"] },

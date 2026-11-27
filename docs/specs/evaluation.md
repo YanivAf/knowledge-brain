@@ -4,13 +4,15 @@ The system behavior is in [the system spec](knowledge-brain.md). This page is on
 
 ## Behavior
 
-- Fifteen support questions are defined with expected outcomes.
+- Up to fifteen support questions are built from the latest articles when the script starts. Each one matches at least one latest section, so the model is asked. The script prints what each one evaluates, and the question it asked.
 - A script runs them and prints pass or fail for each, and a total.
-- The script asks through the same path a person uses. It does not call the model itself.
-- The questions include a single article, several articles, a plan limit, the overlap between the two guest articles, a question the articles cannot answer, a question that must be answered, a citation that must fail when the quote is not in the section, and one question whose expected answer changes only after the matching proposal is accepted.
+- The script runs the ask flow a person uses, on a copy of the database. It deletes that copy when it finishes. Gaps and visits from the run stay on the copy.
+- The questions are not saved facts. Editing, replacing, or archiving an article changes the questions the next run asks. The checks stay the same until the answer rules change.
+- A quote passes when it is in the latest version of the cited article, using the same check the answer uses. A quote that exists only in an older version fails.
+- The questions are ones a latest article already asks, or a task a latest article names. The model must answer those and cite that article. When the same question adds a fact no article contains, the model must decline. A chosen category is the only category the answer may cite.
 
 ## Edges
 
-- An answer that cites an article the question did not expect, or that quotes text not in that article, fails.
-- A decline on a question the articles support fails. An answer on a question they do not support fails.
-- Before the matching proposal is accepted, the script still expects the earlier answer.
+- A quote that is not in the latest version of the cited article fails, including a quote that matches only an older version.
+- A decline on a question whose latest text contains the asked words fails. An answer that states a fact present in no latest article fails.
+- A decline whose recorded kind does not follow retrieval fails. No sections is a missing gap. Sections that do not answer the question is an unsupported gap.

@@ -7,4 +7,4 @@ export type Citation = {
 
 export type AskResult =
   | { outcome: "answer"; answer: string; citations: Citation[] }
-  | { outcome: "gap" };
+  | { outcome: "gap"; detail?: true };

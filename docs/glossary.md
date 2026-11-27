@@ -76,7 +76,7 @@ Do not call it a pin, a rule, or a fine-tune.
 
 ## Knowledge gap
 
-The record written when a support question cannot be answered from the latest approved version, and the question is more than one word. The text of that record is the gap. The asker is declined either way. A gap starts open. Acknowledged means someone is handling it. Resolved means the handling is done, or it is not needed.
+The record written when a support question cannot be answered from the latest approved version, and the question is more than one word. The text of that record is the gap. A single word that retrieves no section is not a knowledge gap. The chat asks what knowledge could not be retrieved. Any other unanswered support question is declined. A gap starts open. Acknowledged means someone is handling it. Resolved means the handling is done, or it is not needed.
 
 Do not call the gap text a question. Do not call it a hallucination, a refusal code, or an error.
 

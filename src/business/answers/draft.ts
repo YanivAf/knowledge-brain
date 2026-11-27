@@ -1,5 +1,5 @@
 import { acceptDraft, answerPrompt, type AskResult } from "./check";
-import { gapIsInformative } from "./gap";
+import { asksForMissingDetail, gapIsInformative } from "./gap";
 import { log } from "../../infra/log";
 import type { LanguageModel } from "../../infra/model/language-model";
 import type { ArticleStore } from "../../infra/store/article-store.types";
@@ -25,7 +25,7 @@ export async function draftAnswer(input: {
       input.store.recordGap(input.question, GapKind.Missing, input.actorId ?? undefined);
     }
     log.info({ question: input.question, outcome: "gap", recorded, actorId: input.actorId }, "answer ready");
-    return { outcome: "gap" };
+    return asksForMissingDetail(input.question, sections.length) ? { outcome: "gap", detail: true } : { outcome: "gap" };
   }
   const prompt = answerPrompt(input.question, sections);
   const text = await input.model.complete({ model: input.modelId, ...prompt });

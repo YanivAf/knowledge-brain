@@ -6,7 +6,8 @@ The system behavior is in [the system spec](knowledge-brain.md). This page is on
 
 - Every support question is answered by this path. There is no second path that calls the model on its own.
 - The answer uses only sections of the latest approved version, and it cites those articles.
-- When no section is retrieved, the question is declined, a knowledge gap is stored, and the generator is not called.
+- When no section is retrieved and the question is more than one word, the question is declined, a knowledge gap is stored, and the generator is not called.
+- When no section is retrieved and the question is a single word, nothing is stored and the generator is not called. The chat asks what knowledge could not be retrieved, and asks for more detail.
 - A draft that the check does not accept is discarded. The asker sees the knowledge gap, not the draft.
 - The screen shows status as soon as work starts. The answer text appears only after the check has accepted it.
 - The model cannot publish, cannot read a proposal, and cannot search again while drafting.

@@ -3,6 +3,7 @@
 import { Anchor, Blockquote, Button, Group, List, Loader, Paper, ScrollArea, Stack, Text, Textarea } from "@mantine/core";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
+import { missingDetailReply } from "../../business/answers/gap";
 import { namedCategory } from "../../business/answers/named-category";
 import type { AskResult } from "../../business/answers/result.types";
 
@@ -21,6 +22,9 @@ function assistantText(result: AskResponse): string {
     return result.answer;
   }
   if (result.outcome === "gap") {
+    if (result.detail) {
+      return missingDetailReply;
+    }
     return "As an AI assistant, I can't help you directly. Rest assured, I've brought this gap to the attention of our enablement team, so they can address it. In the meantime, let me know if there's anything else I can help you with.";
   }
   return result.message ?? (result.error === "empty" ? "Enter a support question." : "Ask one question, in fewer characters.");

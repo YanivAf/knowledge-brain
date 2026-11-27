@@ -10,7 +10,7 @@ Customer mode is one chat, with the ten most visited articles beside it. Admin m
 
 ## Support chat
 
-The opening message asks how to help. Existing article categories are optional answers to that message. Choosing one, or typing that category name in any capitalization, replies “Got it, what is your specific question regarding {category}?” and the next support question is searched only in that category. Asking a question directly skips that choice. Beside the chat, ten article titles link to their help-center urls. An article moves up that list when an answer cites it. An archived article is left off that list until it is restored.
+The opening message asks how to help. Existing article categories are optional answers to that message. Choosing one, or typing that category name in any capitalization, replies “Got it, what is your specific question regarding {category}?” and the next support question is searched only in that category. Asking a question directly skips that choice. A single word that matches no article asks what knowledge could not be retrieved, instead of saying the question was escalated. Beside the chat, ten article titles link to their help-center urls. An article moves up that list when an answer cites it. An archived article is left off that list until it is restored.
 
 ## Articles
 

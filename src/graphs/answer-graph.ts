@@ -1,5 +1,6 @@
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import { acceptDraft, answerPrompt, type AskResult } from "../answers/check";
+import { gapIsInformative } from "../answers/gap";
 import { log } from "../log";
 import type { LanguageModel } from "../model/language-model";
 import type { ArticleStore, RetrievedSection } from "../store/article-store";
@@ -35,7 +36,9 @@ export function compileAnswerGraph(input: {
         articles: [...new Set(sections.map((section) => section.articleId))],
       }, "sections retrieved");
       if (sections.length === 0) {
-        input.store.recordGap(state.question, GapKind.Missing);
+        if (gapIsInformative(state.question)) {
+          input.store.recordGap(state.question, GapKind.Missing);
+        }
         return { sections, result: { outcome: "gap" as const } };
       }
       return { sections, result: null };
@@ -52,8 +55,8 @@ export function compileAnswerGraph(input: {
         outcome: result.outcome,
         articles: result.outcome === "answer" ? result.citations.map((citation) => citation.articleId) : [],
       }, "answer ready");
-      if (result.outcome === "gap") {
-        input.store.recordGap(state.question, GapKind.Unsupported);
+      if (result.outcome === "gap" && gapIsInformative(state.question)) {
+        input.store.recordGap(state.question, GapKind.Missing);
       }
       if (result.outcome === "answer") {
         input.store.recordVisits(result.citations.map((citation) => citation.articleId));

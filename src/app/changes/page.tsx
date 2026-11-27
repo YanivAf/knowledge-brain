@@ -2,12 +2,17 @@ import { Alert, Anchor, Button, Checkbox, Fieldset, Group, Paper, Stack, Text, T
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../table";
 import Link from "next/link";
 import { ClosedFilter } from "../closed-filter";
-import { changeSourceFromLabel, changeSourceOptions, draftLabel, draftStatusFromLabel, draftStatusOptions, draftTone, sourceLabel } from "../change-status";
+import { changeSourceFromLabel, changeSourceOptions, draftLabel, draftStatusChoices, draftStatusFromLabel, draftTone, queryList, sourceLabel } from "../change-status";
+import { StatusFilter } from "../status-filter";
 import { StatusPill } from "../status-pill";
 import { PageTitle } from "../site-frame";
 import { readConfig } from "../../config";
 import { getArticleStore } from "../../store/runtime";
 import { LiveFilters } from "../live-filters";
+import { KeepFresh } from "../keep-fresh";
+import { readChangeListRevision } from "../reads";
+import { changeListRevision } from "../revisions";
+import { staleTime } from "../stale-time";
 import { saveChange } from "./actions";
 import { ChangeTypeField } from "./change-type-field";
 import { planOptions, plansText } from "./plans";
@@ -17,7 +22,7 @@ export const dynamic = "force-dynamic";
 export default async function ChangesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; error?: string; id?: string; title?: string; published?: string; plans?: string; source?: string; draft?: string }>;
+  searchParams: Promise<{ saved?: string; error?: string; id?: string; title?: string; published?: string; plans?: string; source?: string; draft?: string | string[] }>;
 }) {
   const config = readConfig();
   if (config.mode !== "admin") {
@@ -29,18 +34,26 @@ export default async function ChangesPage({
   const published = params.published?.trim() ?? "";
   const plans = params.plans?.trim() ?? "";
   const source = params.source?.trim() ?? "";
-  const draft = params.draft?.trim() ?? "";
-  const filtered = Boolean(id || title || published || plans || source || draft);
-  const listed = getArticleStore().listProductChangePage({
+  const draft = queryList(params.draft);
+  const filtered = Boolean(id || title || published || plans || source || draft.length > 0);
+  const changeFilter = {
     id,
     title,
     publishedAt: published,
     plans,
     source: source ? changeSourceFromLabel(source) : "",
-    status: draft ? draftStatusFromLabel(draft) : "",
-  });
+    status: draft.map(draftStatusFromLabel),
+  };
+  const listed = getArticleStore().listProductChangePage(changeFilter);
   return (
     <>
+      <KeepFresh
+        queryKey={["changes", id, title, published, plans, source, draft.join(",")]}
+        staleTime={staleTime.changes}
+        read={readChangeListRevision}
+        readArg={changeFilter}
+        initialData={{ revision: changeListRevision(listed.changes) }}
+      />
       <PageTitle title="Product changes" />
       <Stack gap="md">
         {params.saved ? <Alert>The product change is stored. A proposal is drafted after that.</Alert> : null}
@@ -54,7 +67,7 @@ export default async function ChangesPage({
                 <TableHeader>Published at</TableHeader>
                 <TableHeader>Plans affected</TableHeader>
                 <TableHeader>Source</TableHeader>
-                <TableHeader>Draft</TableHeader>
+                <TableHeader>Drafting status</TableHeader>
                 <TableHeader>Proposals</TableHeader>
               </TableRow>
               <TableRow>
@@ -63,7 +76,7 @@ export default async function ChangesPage({
                 <TableHeader><TextInput name="published" aria-label="Published at" defaultValue={published} /></TableHeader>
                 <TableHeader><TextInput name="plans" aria-label="Plans affected" defaultValue={plans} /></TableHeader>
                 <TableHeader><ClosedFilter name="source" label="Source" options={changeSourceOptions} defaultValue={source} /></TableHeader>
-                <TableHeader><ClosedFilter name="draft" label="Draft" options={draftStatusOptions} defaultValue={draft} /></TableHeader>
+                <TableHeader><StatusFilter name="draft" label="Drafting status" options={draftStatusChoices} defaultValue={draft} /></TableHeader>
                 <TableHeader />
               </TableRow>
             </TableHead>

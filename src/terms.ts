@@ -42,7 +42,6 @@ export enum GapStatus {
 
 export enum GapKind {
   Missing = "missing",
-  Unsupported = "unsupported",
 }
 
 export enum LearningSignal {
@@ -93,6 +92,9 @@ export function learningSignalTone(signal: LearningSignal): StatusTone {
   if (signal === LearningSignal.Information) {
     return StatusTone.Info;
   }
+  if (signal === LearningSignal.Propose) {
+    return StatusTone.Positive;
+  }
   return StatusTone.Negative;
 }
 
@@ -125,8 +127,7 @@ export const proposalStateTones: Record<ProposalListState | ReviewOutcome, Statu
 };
 
 export const gapKindLabels: Record<GapKind, string> = {
-  [GapKind.Missing]: "No section",
-  [GapKind.Unsupported]: "Did not answer",
+  [GapKind.Missing]: "Missing knowledge",
 };
 
 export const gapStatusLabels: Record<GapStatus, string> = {

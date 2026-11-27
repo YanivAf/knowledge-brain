@@ -82,6 +82,7 @@ class SqliteArticleStore implements ArticleStore {
       "ALTER TABLE knowledge_gaps ADD COLUMN status TEXT NOT NULL DEFAULT 'open'",
       "ALTER TABLE knowledge_gaps ADD COLUMN kind TEXT NOT NULL DEFAULT 'unspecified'",
       "ALTER TABLE articles ADD COLUMN visit_count INTEGER NOT NULL DEFAULT 0",
+      "ALTER TABLE learning_note ADD COLUMN revision INTEGER NOT NULL DEFAULT 0",
     ]) {
       try {
         this.opened.sqlite.exec(statement);
@@ -92,6 +93,7 @@ class SqliteArticleStore implements ArticleStore {
         }
       }
     }
+    this.opened.sqlite.prepare("UPDATE knowledge_gaps SET kind = ? WHERE kind = 'unsupported'").run(GapKind.Missing);
   }
 
   seedIfEmpty(provided: ProvidedArticle[]): number {
@@ -494,12 +496,15 @@ class SqliteArticleStore implements ArticleStore {
     } else if (source) {
       clauses.push("1 = 0");
     }
-    const status = filter.status?.trim();
-    if (status && Object.values(DraftStatus).includes(status as DraftStatus)) {
-      clauses.push("status = ?");
-      values.push(status);
-    } else if (status) {
-      clauses.push("1 = 0");
+    const statuses = filter.status ?? [];
+    if (statuses.length > 0) {
+      const known = statuses.filter((status) => Object.values(DraftStatus).includes(status as DraftStatus));
+      if (known.length === 0) {
+        clauses.push("1 = 0");
+      } else {
+        clauses.push(`status IN (${known.map(() => "?").join(", ")})`);
+        values.push(...known);
+      }
     }
     const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
     const total = this.opened.sqlite
@@ -584,28 +589,35 @@ class SqliteArticleStore implements ArticleStore {
       clauses.push("coalesce(proposals.title, proposals.article_id, '') LIKE ? ESCAPE '\\'");
       values.push(likeTerm(title));
     }
-    const action = filter.action?.trim();
-    if (action === ProposalAction.New || action === ProposalAction.Update || action === ProposalAction.Archive) {
-      clauses.push("proposals.action = ?");
-      values.push(action);
-    } else if (action) {
-      clauses.push("1 = 0");
+    const actions = filter.action ?? [];
+    if (actions.length > 0) {
+      const known = actions.filter((action) => action === ProposalAction.New || action === ProposalAction.Update || action === ProposalAction.Archive);
+      if (known.length === 0) {
+        clauses.push("1 = 0");
+      } else {
+        clauses.push(`proposals.action IN (${known.map(() => "?").join(", ")})`);
+        values.push(...known);
+      }
     }
     const productChangeId = filter.productChangeId?.trim();
     if (productChangeId) {
       clauses.push("proposals.product_change_id LIKE ? ESCAPE '\\'");
       values.push(likeTerm(productChangeId));
     }
-    const state = filter.state?.trim() ?? "";
-    if (state === ProposalListState.Open) {
-      clauses.push("review_decisions.id IS NULL AND (proposals.article_id IS NULL OR proposals.base_version_id IS articles.current_version_id)");
-    } else if (state === ProposalListState.Outdated) {
-      clauses.push("review_decisions.id IS NULL AND proposals.article_id IS NOT NULL AND proposals.base_version_id IS NOT articles.current_version_id");
-    } else if (state === ReviewOutcome.Accept || state === ReviewOutcome.EditAndAccept || state === ReviewOutcome.Reject) {
-      clauses.push("review_decisions.outcome = ?");
-      values.push(state);
-    } else if (state) {
-      clauses.push("1 = 0");
+    const states = filter.state ?? [];
+    if (states.length > 0) {
+      const parts: string[] = [];
+      for (const state of states) {
+        if (state === ProposalListState.Open) {
+          parts.push("review_decisions.id IS NULL AND (proposals.article_id IS NULL OR proposals.base_version_id IS articles.current_version_id)");
+        } else if (state === ProposalListState.Outdated) {
+          parts.push("review_decisions.id IS NULL AND proposals.article_id IS NOT NULL AND proposals.base_version_id IS NOT articles.current_version_id");
+        } else if (state === ReviewOutcome.Accept || state === ReviewOutcome.EditAndAccept || state === ReviewOutcome.Reject) {
+          parts.push("review_decisions.outcome = ?");
+          values.push(state);
+        }
+      }
+      clauses.push(parts.length > 0 ? `(${parts.join(" OR ")})` : "1 = 0");
     }
     if (filter.openedOnly) {
       clauses.push("review_decisions.id IS NULL");
@@ -761,18 +773,45 @@ class SqliteArticleStore implements ArticleStore {
     return row?.body ?? "";
   }
 
-  saveLearning(overrides: LearningOverride[], note: string): void {
-    const run = this.opened.sqlite.transaction(() => {
+  learningRevision(): number {
+    const row = this.opened.sqlite
+      .prepare("SELECT revision FROM learning_note WHERE id = 'note'")
+      .get() as { revision: number } | undefined;
+    return row?.revision ?? 0;
+  }
+
+  saveLearning(overrides: LearningOverride[], note: string, revision: number): SaveResult {
+    const run = this.opened.sqlite.transaction((): SaveResult => {
+      const current = this.learningRevision();
+      if (current !== revision) {
+        return { ok: false, reason: "conflict" };
+      }
+      const next = current + 1;
       this.opened.sqlite.prepare("DELETE FROM learning_pins").run();
       const insert = this.opened.sqlite.prepare("INSERT INTO learning_pins (change_type, action, effect) VALUES (?, ?, ?)");
       for (const override of overrides) {
         insert.run(override.changeType, override.action, override.signal);
       }
-      this.opened.sqlite
-        .prepare("INSERT INTO learning_note (id, body) VALUES ('note', ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body")
-        .run(note);
+      const saved = this.opened.sqlite
+        .prepare(
+          `INSERT INTO learning_note (id, body, revision) VALUES ('note', ?, ?)
+           ON CONFLICT(id) DO UPDATE SET body = excluded.body, revision = excluded.revision
+           WHERE learning_note.revision = ?`,
+        )
+        .run(note, next, current);
+      if (saved.changes !== 1) {
+        throw new Error("learning-conflict");
+      }
+      return { ok: true, versionId: String(next) };
     });
-    run.immediate();
+    try {
+      return run.immediate();
+    } catch (error) {
+      if (error instanceof Error && error.message === "learning-conflict") {
+        return { ok: false, reason: "conflict" };
+      }
+      throw error;
+    }
   }
 
   recordGap(question: string, kind: GapKind): void {
@@ -785,21 +824,16 @@ class SqliteArticleStore implements ArticleStore {
     return this.opened.sqlite
       .prepare(
         `SELECT id, question, created_at AS createdAt, status, kind
-         FROM knowledge_gaps WHERE kind IN (?, ?) ORDER BY created_at DESC`,
+         FROM knowledge_gaps WHERE kind = ? ORDER BY created_at DESC`,
       )
-      .all(GapKind.Missing, GapKind.Unsupported) as KnowledgeGapRecord[];
+      .all(GapKind.Missing) as KnowledgeGapRecord[];
   }
 
-  acknowledgeGap(id: string): void {
-    this.opened.sqlite
+  setGapStatus(id: string, shown: GapStatus, status: GapStatus): SaveResult {
+    const saved = this.opened.sqlite
       .prepare("UPDATE knowledge_gaps SET status = ? WHERE id = ? AND status = ?")
-      .run(GapStatus.Acknowledged, id, GapStatus.Open);
-  }
-
-  resolveGap(id: string): void {
-    this.opened.sqlite
-      .prepare("UPDATE knowledge_gaps SET status = ? WHERE id = ? AND status != ?")
-      .run(GapStatus.Resolved, id, GapStatus.Resolved);
+      .run(status, id, shown);
+    return saved.changes === 1 ? { ok: true, versionId: id } : { ok: false, reason: "conflict" };
   }
 
   createArticle(input: { title: string; category: string; tags: string[]; body: string }): string {

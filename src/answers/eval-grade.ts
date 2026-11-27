@@ -41,18 +41,15 @@ export function grade(input: GradeInput): string | null {
   if (input.item.requireGap) {
     if (input.outcome !== "gap") return `expected a gap, got ${input.outcome}`;
     if (!input.sectionsFound) return "retrieval found nothing, so the model was not asked";
-    if (input.recordedKind !== GapKind.Unsupported) {
-      return input.recordedKind ? `gap kind was ${input.recordedKind}; retrieval found sections` : "the decline was not recorded";
+    if (input.recordedKind !== GapKind.Missing) {
+      return input.recordedKind ? `gap kind was ${input.recordedKind}` : "the decline was not recorded";
     }
     return null;
   }
   if (input.outcome === "gap") {
     if (input.item.requireAnswer) return "expected an answer, got a gap";
-    if (!input.sectionsFound && input.outcome === "gap" && input.recordedKind !== GapKind.Missing) {
-      return input.recordedKind ? `gap kind was ${input.recordedKind}; retrieval found nothing` : "the decline was not recorded";
-    }
-    if (input.sectionsFound && input.recordedKind !== GapKind.Unsupported) {
-      return input.recordedKind ? `gap kind was ${input.recordedKind}; retrieval found sections` : "the decline was not recorded";
+    if (input.recordedKind !== GapKind.Missing) {
+      return input.recordedKind ? `gap kind was ${input.recordedKind}` : "the decline was not recorded";
     }
     return null;
   }

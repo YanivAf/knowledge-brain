@@ -55,10 +55,12 @@ export async function retryChange(formData: FormData) {
     redirect("/");
   }
   const id = String(formData.get("id") ?? "");
+  const shown = String(formData.get("status") ?? "");
   const store = getArticleStore();
   const change = store.listProductChanges().find((item) => item.id === id);
-  if (change?.status === DraftStatus.Failed) {
-    await proposeStoredChange(store, change);
+  if (!change || change.status !== shown || change.status !== DraftStatus.Failed) {
+    redirect(`/changes/${id}?error=conflict`);
   }
+  await proposeStoredChange(store, change);
   redirect("/changes");
 }

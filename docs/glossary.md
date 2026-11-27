@@ -70,15 +70,21 @@ Do not use learning to mean a fine-tune, a satisfaction score, or an automatic e
 
 ## Signal
 
-What the next proposal is told about one change type and one proposal kind. None means there is nothing to say. Information is a count the model may read. Propose and do not propose are instructions, and a change type can have only one of those. The calculated signal comes from the review counts. An adjusted signal is one a person set, and it is the one that is enforced.
+What the next proposal is told about one change type and one proposal kind. None means there is nothing to say. Information is a count the model may read. Propose and do not propose are instructions. When a change type has both, the model proposes the kind the kept and rejected counts make more probable. The calculated signal comes from the review counts. An adjusted signal is one a person set, and it is the one that is enforced.
 
 Do not call it a pin, a rule, or a fine-tune.
 
 ## Knowledge gap
 
-The record written when a support question cannot be answered from the latest approved version. The asker is declined. A gap starts open. Acknowledged means someone is handling it. Resolved means the handling is done, or it is not needed.
+The record written when a support question cannot be answered from the latest approved version, and the question is more than one word. The text of that record is the gap. The asker is declined either way. A gap starts open. Acknowledged means someone is handling it. Resolved means the handling is done, or it is not needed.
 
-Do not call it a hallucination, a refusal code, or an error.
+Do not call the gap text a question. Do not call it a hallucination, a refusal code, or an error.
+
+## Kind
+
+The classification of a knowledge gap. No section and a decline after sections were found are stored as the same kind, missing knowledge. User frustration and a sensitive ask are not kinds yet.
+
+Do not call the kind a gap, a status, or a handling.
 
 ## Support question
 

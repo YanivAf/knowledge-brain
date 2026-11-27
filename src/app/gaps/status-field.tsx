@@ -1,0 +1,77 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useRef } from "react";
+import { GapStatus, gapStatusLabels, gapStatusTones } from "../../terms";
+import { readGapRevisions } from "../reads";
+import { gapStatusIn } from "../revisions";
+import { staleTime } from "../stale-time";
+import { StatusChoice } from "../status-select";
+import { setGapStatus } from "./actions";
+
+const options = Object.values(GapStatus).map((status) => ({
+  value: status,
+  label: gapStatusLabels[status],
+  tone: gapStatusTones[status],
+}));
+
+export function GapStatusField({
+  id,
+  status,
+  hideResolved,
+  gapRevision,
+}: {
+  id: string;
+  status: GapStatus;
+  hideResolved: boolean;
+  gapRevision: string;
+}) {
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const statusRef = useRef<HTMLInputElement>(null);
+  const query = useQuery({
+    queryKey: ["gaps"],
+    queryFn: () => readGapRevisions(""),
+    initialData: { revision: gapRevision },
+    staleTime: staleTime.gaps,
+  });
+  const back = hideResolved ? "/gaps?hideResolved=1" : "/gaps";
+
+  return (
+    <form ref={formRef} action={setGapStatus}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="shown" value={status} />
+      <input ref={statusRef} type="hidden" name="status" value={status} />
+      {hideResolved ? <input type="hidden" name="hideResolved" value="1" /> : null}
+      <StatusChoice
+        label="Status"
+        value={status}
+        options={options}
+        onChange={(value) => {
+          if (!value || !statusRef.current || !formRef.current) {
+            return;
+          }
+          void (async () => {
+            let data = query.data;
+            if (query.isStale) {
+              const next = await query.refetch();
+              if (next.data) {
+                data = next.data;
+              }
+            }
+            if (gapStatusIn(data.revision, id) !== status) {
+              router.replace(`${back}${back.includes("?") ? "&" : "?"}error=conflict`);
+              return;
+            }
+            if (!statusRef.current || !formRef.current) {
+              return;
+            }
+            statusRef.current.value = value;
+            formRef.current.requestSubmit();
+          })();
+        }}
+      />
+    </form>
+  );
+}

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import "@mantine/core/styles.css";
 import { startChangelogPoller } from "../poller";
 import { AppMantineProvider } from "./mantine-provider";
+import { AppQueryProvider } from "./query-provider";
 import { SiteFrame } from "./site-frame";
 
 export const metadata = {
@@ -16,9 +17,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <AppMantineProvider>
-          <SiteFrame admin={admin}>{children}</SiteFrame>
-        </AppMantineProvider>
+        <AppQueryProvider>
+          <AppMantineProvider>
+            <SiteFrame admin={admin}>{children}</SiteFrame>
+          </AppMantineProvider>
+        </AppQueryProvider>
       </body>
     </html>
   );

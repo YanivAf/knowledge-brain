@@ -1,18 +1,15 @@
 "use client";
 
-import { Group, Select, Text, ThemeIcon } from "@mantine/core";
+import { Group, Text, ThemeIcon } from "@mantine/core";
 import { useState } from "react";
-import { StatusPill } from "../status-pill";
 import { LearningSignal, learningSignalLabels, learningSignalTone } from "../../terms";
+import { StatusChoice } from "../status-select";
 
 const options = Object.values(LearningSignal).map((signal) => ({
   value: signal,
   label: learningSignalLabels[signal],
+  tone: learningSignalTone(signal),
 }));
-
-function signalPill(signal: LearningSignal) {
-  return <StatusPill tone={learningSignalTone(signal)} size="sm">{learningSignalLabels[signal]}</StatusPill>;
-}
 
 export function SignalChoice({
   name,
@@ -29,20 +26,12 @@ export function SignalChoice({
   const recommendation = value === calculated ? "system recommendation" : `recommended: ${learningSignalLabels[calculated]}`;
   return (
     <Group gap="xs" wrap="nowrap">
-      <Select
+      <StatusChoice
         id={`signal-${name.replaceAll(":", "-")}`}
         name={name}
-        aria-label={label}
-        data={options}
+        label={label}
         value={value}
-        allowDeselect={false}
-        withAlignedLabels
-        w={210}
-        leftSection={signalPill(value)}
-        leftSectionWidth={148}
-        leftSectionPointerEvents="none"
-        styles={{ input: { color: "transparent" } }}
-        renderOption={({ option }) => signalPill(option.value as LearningSignal)}
+        options={options}
         onChange={(next) => {
           if (next) {
             setValue(next as LearningSignal);

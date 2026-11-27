@@ -2,25 +2,25 @@
 
 import { Checkbox } from "@mantine/core";
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { ClosedFilter } from "./closed-filter";
 import { useScheduleFilters } from "./live-filters";
+import { StatusMulti, type StatusOption } from "./status-select";
 
 const openLabel = "Open";
 
 const OpenState = createContext<{
-  state: string;
-  setState: (value: string) => void;
+  state: string[];
+  setState: (value: string[]) => void;
   setOpenOnly: (open: boolean) => void;
 } | null>(null);
 
-export function ProposalOpenState({ initial, children }: { initial: string; children: ReactNode }) {
+export function ProposalOpenState({ initial, children }: { initial: string[]; children: ReactNode }) {
   const [state, setStateValue] = useState(initial);
   const schedule = useScheduleFilters();
-  const setState = (value: string) => {
+  const setState = (value: string[]) => {
     setStateValue(value);
   };
   const setOpenOnly = (open: boolean) => {
-    setStateValue(open ? openLabel : "");
+    setStateValue(open ? [openLabel] : []);
     schedule();
   };
   return <OpenState.Provider value={{ state, setState, setOpenOnly }}>{children}</OpenState.Provider>;
@@ -34,25 +34,28 @@ export function ShowOnlyOpen() {
   return (
     <Checkbox
       label="Show only open"
-      checked={current.state === openLabel}
+      checked={current.state.length === 1 && current.state[0] === openLabel}
       onChange={(event) => current.setOpenOnly(event.currentTarget.checked)}
     />
   );
 }
 
-export function StateFilter({ options }: { options: string[] }) {
+export function StateFilter({ options }: { options: StatusOption[] }) {
   const current = useContext(OpenState);
+  const schedule = useScheduleFilters();
   if (!current) {
     return null;
   }
   return (
-    <ClosedFilter
+    <StatusMulti
       name="state"
       label="State"
-      options={options}
-      defaultValue={current.state}
       value={current.state}
-      onValueChange={current.setState}
+      options={options}
+      onChange={(next) => {
+        current.setState(next);
+        schedule();
+      }}
     />
   );
 }

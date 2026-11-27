@@ -2,17 +2,22 @@
 
 import { Accordion, Button, Group, Stack, Text, Textarea, TextInput, Tooltip } from "@mantine/core";
 import { useState } from "react";
+import { FreshForm } from "../../fresh-form";
+import { readProposalRevision } from "../../reads";
+import { staleTime } from "../../stale-time";
 import { adoptDisabledReason, adoptSuggestion, type SuggestionLine } from "../../suggestion";
 import { DiffView } from "../../diff-view";
 import { saveReviewedArticle } from "./actions";
 
 export function ProposalReview({
   proposalId,
+  revision,
   before,
   after,
   hunks,
 }: {
   proposalId: string;
+  revision: string;
   before: string;
   after: string;
   hunks: SuggestionLine[][];
@@ -30,9 +35,19 @@ export function ProposalReview({
   }
 
   return (
-    <form action={saveReviewedArticle}>
+    <FreshForm
+      action={saveReviewedArticle}
+      queryKey={["proposal", proposalId]}
+      staleTime={staleTime.proposal}
+      read={readProposalRevision}
+      readArg={proposalId}
+      initialData={{ revision }}
+      field="revision"
+      conflictHref={`/proposals/${proposalId}?error=conflict`}
+    >
       <Stack gap="sm">
         <input type="hidden" name="proposalId" value={proposalId} />
+        <input type="hidden" name="revision" value={revision} />
         {hunks.length > 0 ? (
           <Accordion defaultValue="suggestions" variant="contained">
             <Accordion.Item value="suggestions">
@@ -75,6 +90,6 @@ export function ProposalReview({
         <TextInput id="edit-reason" name="reason" label="Reviewer notes (optional)" />
         <Button type="submit">Save edits</Button>
       </Stack>
-    </form>
+    </FreshForm>
   );
 }

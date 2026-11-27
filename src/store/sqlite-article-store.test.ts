@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import Database from "better-sqlite3";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { archivedArticleBody } from "../proposals/archive";
-import { ChangeSource, GapKind, GapStatus, ProposalAction, ReviewOutcome } from "../terms";
+import { ChangeSource, DraftStatus, GapKind, GapStatus, ProposalAction, ProposalListState, ReviewOutcome } from "../terms";
 import { createArticleStore, loadProvidedArticles } from "./sqlite-article-store";
 
 function seededStore() {
@@ -179,6 +180,12 @@ test("a rejected suggestion stays readable with its outcome", () => {
   assert.equal(opened.proposals.some((item) => item.id === proposal.id), false);
   const forChange = store.listReviewProposals({ productChangeId: "CHG-read" });
   assert.equal(forChange.proposals.some((item) => item.id === proposal.id && item.outcome === "reject"), true);
+  const rejected = store.listReviewProposals({ state: [ReviewOutcome.Reject, ProposalListState.Open] });
+  assert.equal(rejected.proposals.some((item) => item.id === proposal.id), true);
+  const openOnly = store.listReviewProposals({ state: [ProposalListState.Open] });
+  assert.equal(openOnly.proposals.some((item) => item.id === proposal.id), false);
+  const updates = store.listReviewProposals({ action: [ProposalAction.Update, ProposalAction.New] });
+  assert.equal(updates.proposals.some((item) => item.id === proposal.id), true);
 });
 
 test("product changes are listed newest published first and can be filtered by source", () => {
@@ -217,6 +224,10 @@ test("product changes are listed newest published first and can be filtered by s
   assert.equal(listed.changes[1]?.id, "CHG-old");
   const manual = store.listProductChangePage({ source: "manual" });
   assert.deepEqual(manual.changes.map((change) => change.id), ["manual-1"]);
+  const queued = store.listProductChangePage({ status: [DraftStatus.Received, DraftStatus.Failed] });
+  assert.equal(queued.changes.some((change) => change.id === "manual-1"), true);
+  const saved = store.listProductChangePage({ status: [DraftStatus.Proposed] });
+  assert.equal(saved.changes.some((change) => change.id === "manual-1"), false);
   const plans = store.listProductChangePage({ plans: "Pro" });
   assert.equal(plans.changes.some((change) => change.id === "CHG-new"), true);
   assert.equal(plans.changes.some((change) => change.id === "CHG-old"), false);
@@ -226,20 +237,54 @@ test("product changes are listed newest published first and can be filtered by s
 test("a question with no matching section can be acknowledged and resolved", () => {
   const { store } = seededStore();
   store.recordGap("How do I export a board to stone?", GapKind.Missing);
-  store.recordGap("Which sentence was not in the article?", GapKind.Unsupported);
+  store.recordGap("Which sentence was not in the article?", GapKind.Missing);
   const open = store.listGaps();
   assert.equal(open.length, 2);
-  assert.equal(open.find((gap) => gap.kind === GapKind.Missing)?.question, "How do I export a board to stone?");
-  assert.equal(open.find((gap) => gap.kind === GapKind.Unsupported)?.question, "Which sentence was not in the article?");
-  assert.equal(open[0]?.status, GapStatus.Open);
-  store.acknowledgeGap(open[0]!.id);
-  assert.equal(store.listGaps()[0]?.status, GapStatus.Acknowledged);
-  store.acknowledgeGap(open[0]!.id);
-  assert.equal(store.listGaps()[0]?.status, GapStatus.Acknowledged);
-  store.resolveGap(open[0]!.id);
-  assert.equal(store.listGaps()[0]?.status, GapStatus.Resolved);
-  store.resolveGap(open[0]!.id);
-  assert.equal(store.listGaps()[0]?.status, GapStatus.Resolved);
+  assert.equal(open.every((gap) => gap.kind === GapKind.Missing), true);
+  assert.equal(open.some((gap) => gap.question === "How do I export a board to stone?"), true);
+  assert.equal(open.some((gap) => gap.question === "Which sentence was not in the article?"), true);
+  const first = open[0]!;
+  assert.equal(first.status, GapStatus.Open);
+  assert.equal(store.setGapStatus(first.id, GapStatus.Open, GapStatus.Acknowledged).ok, true);
+  assert.equal(store.listGaps().find((gap) => gap.id === first.id)?.status, GapStatus.Acknowledged);
+  assert.equal(store.setGapStatus(first.id, GapStatus.Open, GapStatus.Resolved).ok, false);
+  assert.equal(store.listGaps().find((gap) => gap.id === first.id)?.status, GapStatus.Acknowledged);
+  assert.equal(store.setGapStatus(first.id, GapStatus.Acknowledged, GapStatus.Open).ok, true);
+  assert.equal(store.listGaps().find((gap) => gap.id === first.id)?.status, GapStatus.Open);
+  assert.equal(store.setGapStatus(first.id, GapStatus.Open, GapStatus.Resolved).ok, true);
+  assert.equal(store.listGaps().find((gap) => gap.id === first.id)?.status, GapStatus.Resolved);
+  assert.equal(store.setGapStatus(first.id, GapStatus.Resolved, GapStatus.Acknowledged).ok, true);
+  assert.equal(store.listGaps().find((gap) => gap.id === first.id)?.status, GapStatus.Acknowledged);
+});
+
+test("an older unsupported gap is stored as missing knowledge", () => {
+  const directory = mkdtempSync(join(tmpdir(), "knowledge-brain-"));
+  const path = join(directory, "test.db");
+  createArticleStore(path).applySchema();
+  const sqlite = new Database(path);
+  sqlite.prepare("INSERT INTO knowledge_gaps (id, question, created_at, status, kind) VALUES (?, ?, ?, ?, ?)").run(
+    "gap-old",
+    "How do I export a board?",
+    new Date().toISOString(),
+    GapStatus.Open,
+    "unsupported",
+  );
+  sqlite.close();
+  const store = createArticleStore(path);
+  store.applySchema();
+  const listed = store.listGaps();
+  assert.equal(listed.find((gap) => gap.id === "gap-old")?.kind, GapKind.Missing);
+});
+
+test("learning save refuses a revision the screen no longer has", () => {
+  const { store } = seededStore();
+  assert.equal(store.learningRevision(), 0);
+  assert.equal(store.saveLearning([], "note", 0).ok, true);
+  assert.equal(store.learningRevision(), 1);
+  assert.equal(store.learningNote(), "note");
+  assert.equal(store.saveLearning([], "later", 0).ok, false);
+  assert.equal(store.learningNote(), "note");
+  assert.equal(store.learningRevision(), 1);
 });
 
 test("a new article is saved and can be found by its text", () => {

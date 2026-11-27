@@ -2,6 +2,10 @@ import { Alert, Anchor, Button, Group, Stack, Text, TextInput } from "@mantine/c
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table";
 import Link from "next/link";
 import { AskForm } from "./ask-form";
+import { KeepFresh } from "./keep-fresh";
+import { readArticleListRevision, readCustomerHomeRevision } from "./reads";
+import { articleListRevision, customerRevision } from "./revisions";
+import { staleTime } from "./stale-time";
 import { CategoryFilter } from "./category-filter";
 import { LiveFilters } from "./live-filters";
 import { PageTitle } from "./site-frame";
@@ -21,15 +25,24 @@ export default async function Home({
   if (config.mode === "customer") {
     const alert = customerAlert(params.error) ?? customerAlert(params.unavailable === "1" ? "unavailable" : undefined);
     const store = getArticleStore();
+    const categories = store.listCategories();
+    const top = store.topVisitedArticles();
     return (
       <>
+        <KeepFresh
+          queryKey={["customer-home"]}
+          staleTime={staleTime.customer}
+          read={readCustomerHomeRevision}
+          readArg=""
+          initialData={{ revision: customerRevision(categories, top) }}
+        />
         <PageTitle title="Support chat" />
         {alert ? <Alert mb="md">{alert}</Alert> : null}
         <Group align="flex-start" gap="xl" wrap="nowrap">
-          <AskForm maxLength={config.questionMaxChars} categories={store.listCategories()} />
+          <AskForm maxLength={config.questionMaxChars} categories={categories} />
           <Stack gap="xs" style={{ flex: "0 0 18rem" }}>
             <Text fw={600}>Top visited articles</Text>
-            {store.topVisitedArticles().map((article) => (
+            {top.map((article) => (
               <Anchor key={article.id} href={article.url} target="_blank" rel="noreferrer">
                 {article.title}
               </Anchor>
@@ -51,6 +64,13 @@ export default async function Home({
   const listed = store.listArticles({ id, title, category, tags });
   return (
     <>
+      <KeepFresh
+        queryKey={["articles", id, title, category, tags]}
+        staleTime={staleTime.article}
+        read={readArticleListRevision}
+        readArg={{ id, title, category, tags }}
+        initialData={{ revision: articleListRevision(listed.articles) }}
+      />
       <PageTitle title="Articles" />
       {alert ? <Alert mb="md">{alert}</Alert> : null}
       <Group mb="md">

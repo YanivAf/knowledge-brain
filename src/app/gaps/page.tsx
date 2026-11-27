@@ -1,40 +1,62 @@
-import { Alert, Anchor, Button, Group, Stack, Text } from "@mantine/core";
+import { Alert, Button, Checkbox, Group, Stack, Text } from "@mantine/core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readConfig } from "../../config";
 import { getArticleStore } from "../../store/runtime";
-import { GapStatus, gapKindLabels, gapStatusLabels, gapStatusTones } from "../../terms";
+import { GapStatus, gapKindLabels } from "../../terms";
+import { LiveFilters } from "../live-filters";
 import { PageTitle } from "../site-frame";
-import { StatusPill } from "../status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../table";
-import { acknowledgeGap, resolveGap } from "./actions";
+import { KeepFresh } from "../keep-fresh";
+import { readGapRevisions } from "../reads";
+import { gapRevision } from "../revisions";
+import { staleTime } from "../stale-time";
+import { GapStatusField } from "./status-field";
 
 export const dynamic = "force-dynamic";
 
-export default async function GapsPage() {
+export default async function GapsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ hideResolved?: string; error?: string }>;
+}) {
   if (readConfig().mode !== "admin") {
     notFound();
   }
-  const gaps = getArticleStore().listGaps();
+  const params = await searchParams;
+  const hideResolved = params.hideResolved === "1";
+  const stored = getArticleStore().listGaps();
+  const revision = gapRevision(stored);
+  const gaps = stored.filter((gap) => !hideResolved || gap.status !== GapStatus.Resolved);
   return (
     <Stack gap="md">
+      <KeepFresh
+        queryKey={["gaps"]}
+        staleTime={staleTime.gaps}
+        read={readGapRevisions}
+        readArg=""
+        initialData={{ revision }}
+      />
       <PageTitle title="Gaps" />
+      {params.error === "conflict" ? <Alert>This gap status changed. The list shows the current status.</Alert> : null}
       <Text>
-        These questions were declined. No section means search found nothing. Did not answer means sections were found and still did not support an answer. Write the missing article, or open an existing one and add the text or tags a later answer should use.
+        These gaps are missing knowledge. A single word is not listed. Write the missing article, or open an existing one and add the text or tags a later answer should use.
       </Text>
       <Group>
         <Button component={Link} href="/articles/new">New article</Button>
         <Button component={Link} href="/" variant="default">Edit an article</Button>
       </Group>
-      {gaps.length === 0 ? <Alert>No questions are waiting on missing information.</Alert> : (
+      <LiveFilters action="/gaps">
+        <Checkbox name="hideResolved" value="1" label="Hide resolved" defaultChecked={hideResolved} />
+      </LiveFilters>
+      {gaps.length === 0 ? <Alert>No gaps to show.</Alert> : (
         <Table withTableBorder>
           <TableHead>
             <TableRow>
-              <TableHeader>Question</TableHeader>
               <TableHeader>Gap</TableHeader>
+              <TableHeader>Kind</TableHeader>
               <TableHeader>Asked</TableHeader>
               <TableHeader>Status</TableHeader>
-              <TableHeader>Handling</TableHeader>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -43,23 +65,7 @@ export default async function GapsPage() {
                 <TableCell>{gap.question}</TableCell>
                 <TableCell>{gapKindLabels[gap.kind]}</TableCell>
                 <TableCell>{gap.createdAt}</TableCell>
-                <TableCell><StatusPill tone={gapStatusTones[gap.status]}>{gapStatusLabels[gap.status]}</StatusPill></TableCell>
-                <TableCell>
-                  <Group gap="xs">
-                    {gap.status === GapStatus.Open ? (
-                      <form action={acknowledgeGap}>
-                        <input type="hidden" name="id" value={gap.id} />
-                        <Button type="submit" size="xs">Acknowledge</Button>
-                      </form>
-                    ) : null}
-                    {gap.status !== GapStatus.Resolved ? (
-                      <form action={resolveGap}>
-                        <input type="hidden" name="id" value={gap.id} />
-                        <Button type="submit" size="xs" variant="default">Resolve</Button>
-                      </form>
-                    ) : null}
-                  </Group>
-                </TableCell>
+                <TableCell><GapStatusField id={gap.id} status={gap.status} hideResolved={hideResolved} gapRevision={revision} /></TableCell>
               </TableRow>
             ))}
           </TableBody>

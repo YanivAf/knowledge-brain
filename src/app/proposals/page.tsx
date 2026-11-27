@@ -1,8 +1,8 @@
 import { Alert, Anchor, Stack, Text, TextInput } from "@mantine/core";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../table";
 import Link from "next/link";
-import { ClosedFilter } from "../closed-filter";
-import { actionLabel, actionTone, proposalActionFromLabel, proposalActionOptions, proposalStateFromLabel, proposalStateLabel, proposalStateOptions, proposalTone } from "../change-status";
+import { actionLabel, actionTone, proposalActionChoices, proposalActionFromLabel, proposalStateChoices, proposalStateFromLabel, proposalStateLabel, proposalTone, queryList } from "../change-status";
+import { StatusFilter } from "../status-filter";
 import { StatusPill } from "../status-pill";
 import { readConfig } from "../../config";
 import { PageTitle } from "../site-frame";
@@ -10,13 +10,17 @@ import { LiveFilters } from "../live-filters";
 import { ProposalOpenState, ShowOnlyOpen, StateFilter } from "../proposal-open-state";
 import { ProposalListState, proposalStateLabels } from "../../terms";
 import { getArticleStore } from "../../store/runtime";
+import { KeepFresh } from "../keep-fresh";
+import { readProposalListRevision } from "../reads";
+import { proposalListRevision } from "../revisions";
+import { staleTime } from "../stale-time";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProposalsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; title?: string; kind?: string; changeId?: string; state?: string }>;
+  searchParams: Promise<{ view?: string; title?: string; kind?: string | string[]; changeId?: string; state?: string | string[] }>;
 }) {
   const config = readConfig();
   if (config.mode !== "admin") {
@@ -24,22 +28,30 @@ export default async function ProposalsPage({
   }
   const params = await searchParams;
   const title = params.title?.trim() ?? "";
-  const kind = params.kind?.trim() ?? "";
+  const kind = queryList(params.kind);
   const changeId = params.changeId?.trim() ?? "";
-  const requested = params.state?.trim() ?? "";
+  const requested = queryList(params.state);
   const fromProductChange = changeId.length > 0 && params.view !== "1" && requested.length === 0;
   const state = requested.length > 0 || params.view === "1" || fromProductChange
     ? requested
-    : proposalStateLabels[ProposalListState.Open];
-  const filtered = Boolean(title || kind || changeId || requested || params.view === "1");
-  const listed = getArticleStore().listReviewProposals({
+    : [proposalStateLabels[ProposalListState.Open]];
+  const filtered = Boolean(title || kind.length > 0 || changeId || requested.length > 0 || params.view === "1");
+  const proposalFilter = {
     title,
-    action: kind ? proposalActionFromLabel(kind) : "",
+    action: kind.map(proposalActionFromLabel),
     productChangeId: changeId,
-    state: state ? proposalStateFromLabel(state) : "",
-  });
+    state: state.map(proposalStateFromLabel),
+  };
+  const listed = getArticleStore().listReviewProposals(proposalFilter);
   return (
     <>
+      <KeepFresh
+        queryKey={["proposals", title, kind.join(","), changeId, state.join(",")]}
+        staleTime={staleTime.proposal}
+        read={readProposalListRevision}
+        readArg={proposalFilter}
+        initialData={{ revision: proposalListRevision(listed.proposals) }}
+      />
       <PageTitle title="Review proposals" />
       <LiveFilters action="/proposals">
         <input type="hidden" name="view" value="1" />
@@ -50,15 +62,15 @@ export default async function ProposalsPage({
             <TableHead>
               <TableRow>
                 <TableHeader>Proposal</TableHeader>
-                <TableHeader>Kind</TableHeader>
+                <TableHeader>Proposal kind</TableHeader>
                 <TableHeader>Change id</TableHeader>
                 <TableHeader>State</TableHeader>
               </TableRow>
               <TableRow>
                 <TableHeader><TextInput name="title" aria-label="Proposal" defaultValue={title} /></TableHeader>
-                <TableHeader><ClosedFilter name="kind" label="Kind" options={proposalActionOptions} defaultValue={kind} /></TableHeader>
+                <TableHeader><StatusFilter name="kind" label="Proposal kind" options={proposalActionChoices} defaultValue={kind} /></TableHeader>
                 <TableHeader><TextInput name="changeId" aria-label="Change id" defaultValue={changeId} /></TableHeader>
-                <TableHeader><StateFilter options={proposalStateOptions} /></TableHeader>
+                <TableHeader><StateFilter options={proposalStateChoices} /></TableHeader>
               </TableRow>
             </TableHead>
             <TableBody>

@@ -12,6 +12,9 @@ import type { StoredVersion } from "../../../store/article-store";
 import { publishedAgainstProposal, suggestionHunks } from "../../suggestion";
 import { DiffView } from "../../diff-view";
 import { ReviewOutcome } from "../../../terms";
+import { FreshForm } from "../../fresh-form";
+import { readProposalRevision } from "../../reads";
+import { staleTime } from "../../stale-time";
 import { decideProposal } from "./actions";
 import { ProposalReview } from "./proposal-review";
 
@@ -96,7 +99,7 @@ export default async function ProposalPage({
       <Table withTableBorder>
         <TableBody>
           <TableRow>
-            <TableHeader>Kind</TableHeader>
+            <TableHeader>Proposal kind</TableHeader>
             <TableCell>
               <StatusPill tone={actionTone(proposal.action)}>{actionLabel(proposal.action)}</StatusPill>
             </TableCell>
@@ -161,13 +164,31 @@ export default async function ProposalPage({
           {error === "already_decided" ? <Alert>This suggestion was already decided.</Alert> : null}
           {error === "invalid" ? <Alert>The suggested article text is empty.</Alert> : null}
           {hunks.length === 0 ? <Alert>No rows differ from the current article.</Alert> : null}
-          {outdated ? null : <ProposalReview proposalId={proposal.id} before={before} after={after} hunks={hunks} />}
+          {outdated ? null : (
+            <ProposalReview
+              proposalId={proposal.id}
+              revision={`${proposal.baseVersionId ?? ""}:0`}
+              before={before}
+              after={after}
+              hunks={hunks}
+            />
+          )}
           {outdated || hunks.length === 0 ? (
-            <form action={decideProposal}>
+            <FreshForm
+              action={decideProposal}
+              queryKey={["proposal", proposal.id]}
+              staleTime={staleTime.proposal}
+              read={readProposalRevision}
+              readArg={proposal.id}
+              initialData={{ revision: `${proposal.baseVersionId ?? ""}:${proposal.decision ? "1" : "0"}` }}
+              field="revision"
+              conflictHref={`/proposals/${proposal.id}?error=conflict`}
+            >
               <input type="hidden" name="proposalId" value={proposal.id} />
               <input type="hidden" name="decision" value="reject" />
+              <input type="hidden" name="revision" value={`${proposal.baseVersionId ?? ""}:${proposal.decision ? "1" : "0"}`} />
               <Button type="submit" variant="default">Reject suggestion</Button>
-            </form>
+            </FreshForm>
           ) : null}
         </>
       )}

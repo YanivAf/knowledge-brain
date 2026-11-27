@@ -15,11 +15,27 @@ import {
   StatusTone,
   valueForLabel,
 } from "../terms";
+import type { StatusOption } from "./status-select";
 
 export const changeSourceOptions = optionLabels(changeSourceLabels);
-export const draftStatusOptions = optionLabels(draftStatusLabels);
-export const proposalActionOptions = optionLabels(proposalActionLabels);
-export const proposalStateOptions = optionLabels(proposalStateLabels);
+
+export const draftStatusChoices: StatusOption[] = Object.values(DraftStatus).map((status) => ({
+  value: draftStatusLabels[status],
+  label: draftStatusLabels[status],
+  tone: draftStatusTones[status],
+}));
+
+export const proposalActionChoices: StatusOption[] = Object.values(ProposalAction).map((action) => ({
+  value: proposalActionLabels[action],
+  label: proposalActionLabels[action],
+  tone: proposalActionTones[action],
+}));
+
+export const proposalStateChoices: StatusOption[] = (Object.keys(proposalStateLabels) as Array<ProposalListState | ReviewOutcome>).map((state) => ({
+  value: proposalStateLabels[state],
+  label: proposalStateLabels[state],
+  tone: proposalStateTones[state],
+}));
 
 export function draftLabel(status: string): string {
   return draftStatusLabels[status as DraftStatus] ?? status;
@@ -60,6 +76,11 @@ export function actionLabel(action: string): string {
 
 export function actionTone(action: string): StatusTone {
   return proposalActionTones[action as ProposalAction] ?? StatusTone.Neutral;
+}
+
+export function queryList(value: string | string[] | undefined): string[] {
+  const values = Array.isArray(value) ? value : value ? [value] : [];
+  return values.map((item) => item.trim()).filter((item) => item.length > 0);
 }
 
 export function draftStatusFromLabel(label: string): string {

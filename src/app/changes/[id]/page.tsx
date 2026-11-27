@@ -9,16 +9,26 @@ import { DraftStatus } from "../../../terms";
 import { PageTitle } from "../../site-frame";
 import { readConfig } from "../../../config";
 import { getArticleStore } from "../../../store/runtime";
+import { FreshForm } from "../../fresh-form";
+import { readChangeRevision } from "../../reads";
+import { staleTime } from "../../stale-time";
 import { retryChange } from "../actions";
 import { plansText } from "../plans";
 
 export const dynamic = "force-dynamic";
 
-export default async function ChangePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ChangePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
   if (readConfig().mode !== "admin") {
     notFound();
   }
   const { id } = await params;
+  const { error } = await searchParams;
   const store = getArticleStore();
   const change = store.getProductChange(id);
   const proposals = store.proposalCount(id);
@@ -28,6 +38,7 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
   return (
     <Stack gap="md">
       <PageTitle title={change.title} />
+      {error === "conflict" ? <Alert>This product change is no longer failed, so it was not retried.</Alert> : null}
       <Table withTableBorder>
         <TableBody>
           <TableRow>
@@ -51,19 +62,29 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
             <TableCell>{sourceLabel(change.source)}</TableCell>
           </TableRow>
           <TableRow>
-            <TableHeader>Type</TableHeader>
+            <TableHeader>Change type</TableHeader>
             <TableCell>{changeTypeLabel(change.changeType)}</TableCell>
           </TableRow>
           <TableRow>
-            <TableHeader>Draft</TableHeader>
+            <TableHeader>Drafting status</TableHeader>
             <TableCell>
               <Stack gap={6}>
                 <StatusPill tone={draftTone(change.status)}>{draftLabel(change.status)}</StatusPill>
                 {change.status === DraftStatus.Failed ? (
-                  <form action={retryChange}>
+                  <FreshForm
+                    action={retryChange}
+                    queryKey={["change", change.id]}
+                    staleTime={staleTime.changes}
+                    read={readChangeRevision}
+                    readArg={change.id}
+                    initialData={{ revision: change.status }}
+                    field="status"
+                    conflictHref={`/changes/${change.id}?error=conflict`}
+                  >
                     <input type="hidden" name="id" value={change.id} />
+                    <input type="hidden" name="status" value={change.status} />
                     <Button type="submit" variant="default" size="xs">Retry</Button>
-                  </form>
+                  </FreshForm>
                 ) : null}
               </Stack>
             </TableCell>

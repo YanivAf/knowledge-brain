@@ -15,4 +15,4 @@ The system behavior is in [the system spec](knowledge-brain.md). This page is on
 
 - A quote that is not in the latest version of the cited article fails, including a quote that matches only an older version.
 - A decline on a question whose latest text contains the asked words fails. An answer that states a fact present in no latest article fails.
-- A decline whose recorded kind does not follow retrieval fails. No sections is a missing gap. Sections that do not answer the question is an unsupported gap.
+- A decline that is not recorded as missing knowledge fails. The recorded kind does not depend on whether retrieval found sections.

@@ -5,6 +5,11 @@ import { readConfig } from "../../config";
 import { countsFromOutcomes, calculatedSignal, changeTypeLabel, actionName, learningNoteLimit } from "../../proposals/learning";
 import { getArticleStore } from "../../store/runtime";
 import { ChangeType, ProposalAction } from "../../terms";
+import { actionLabel, actionTone } from "../change-status";
+import { StatusPill } from "../status-pill";
+import { FreshForm } from "../fresh-form";
+import { readLearningRevision } from "../reads";
+import { staleTime } from "../stale-time";
 import { saveLearningGuidance } from "./actions";
 import { SignalChoice } from "./signal-choice";
 
@@ -23,21 +28,32 @@ export default async function LearningPage({
   const counts = countsFromOutcomes(store.learningOutcomes());
   const overrides = new Map(store.learningOverrides().map((override) => [`${override.changeType}:${override.action}`, override.signal]));
   const note = store.learningNote();
+  const revision = String(store.learningRevision());
   const pairs = Object.values(ChangeType).flatMap((changeType) => Object.values(ProposalAction).map((action) => ({ changeType, action })));
   return (
     <>
       <PageTitle title="Learning" />
       <Stack gap="md">
         {params.saved ? <Alert>The learning guidance is saved. The next proposal uses it.</Alert> : null}
-        {params.error === "conflict" ? <Alert>A change type can have only one instruction. Propose and do not propose are instructions.</Alert> : null}
         {params.error === "note" ? <Alert>{`The note must be ${learningNoteLimit} characters or fewer.`}</Alert> : null}
-        <form action={saveLearningGuidance}>
+        {params.error === "conflict" ? <Alert>The learning guidance changed. Nothing was written.</Alert> : null}
+        <FreshForm
+          action={saveLearningGuidance}
+          queryKey={["learning"]}
+          staleTime={staleTime.learning}
+          read={readLearningRevision}
+          readArg=""
+          initialData={{ revision }}
+          field="revision"
+          conflictHref="/learning?error=conflict"
+        >
           <Stack gap="md">
+            <input type="hidden" name="revision" value={revision} />
             <Table withTableBorder>
               <TableHead>
                 <TableRow>
                   <TableHeader>Change type</TableHeader>
-                  <TableHeader>Kind</TableHeader>
+                  <TableHeader>Proposal kind</TableHeader>
                   <TableHeader>Kept</TableHeader>
                   <TableHeader>Rejected</TableHeader>
                   <TableHeader>Signal</TableHeader>
@@ -46,12 +62,12 @@ export default async function LearningPage({
               <TableBody>
                 {pairs.map(({ changeType, action }) => {
                   const count = counts.find((item) => item.changeType === changeType && item.action === action);
-                  const calculated = calculatedSignal(count, counts);
+                  const calculated = calculatedSignal(count);
                   const enforced = overrides.get(`${changeType}:${action}`) ?? calculated;
                   return (
                     <TableRow key={`${changeType}:${action}`}>
                       <TableCell>{changeTypeLabel(changeType)}</TableCell>
-                      <TableCell>{actionName(action)}</TableCell>
+                      <TableCell><StatusPill tone={actionTone(action)}>{actionLabel(action)}</StatusPill></TableCell>
                       <TableCell>{count?.kept ?? 0}</TableCell>
                       <TableCell>{count?.rejected ?? 0}</TableCell>
                       <TableCell>
@@ -67,13 +83,10 @@ export default async function LearningPage({
                 })}
               </TableBody>
             </Table>
-            <Text c="dimmed" size="sm">
-              Gray is none, blue is information, and red is an instruction. The signal starts as the system recommendation. Choosing another one names the recommended signal beside it. A change type can have several information or none signals, and only one instruction.
-            </Text>
             <Textarea
               name="note"
               label="Reviewer note"
-              description={`Used only where a change type and kind have no instruction. ${learningNoteLimit} characters at most.`}
+              description={`Used only where a change type and proposal kind have no instruction. ${learningNoteLimit} characters at most.`}
               defaultValue={note}
               maxLength={learningNoteLimit}
               minRows={3}
@@ -81,7 +94,7 @@ export default async function LearningPage({
             />
             <Button type="submit" w="fit-content">Save learning</Button>
           </Stack>
-        </form>
+        </FreshForm>
         <Text c="dimmed" size="sm">Saving does not call the model. The next product change uses this table.</Text>
       </Stack>
     </>

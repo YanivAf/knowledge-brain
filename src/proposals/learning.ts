@@ -43,27 +43,17 @@ export function isInstruction(signal: LearningSignal): boolean {
   return signal === LearningSignal.Propose || signal === LearningSignal.DoNotPropose;
 }
 
-export function calculatedSignal(count: OutcomeCount | undefined, counts: OutcomeCount[]): LearningSignal {
+export function calculatedSignal(count: OutcomeCount | undefined): LearningSignal {
   if (!count || count.kept + count.rejected === 0) {
     return LearningSignal.None;
   }
-  const leads = counts.filter((item) => item.changeType === count.changeType && strongLead(item));
-  if (strongLead(count) && leads.length === 1) {
+  if (strongLead(count)) {
     return count.kept > count.rejected ? LearningSignal.Propose : LearningSignal.DoNotPropose;
   }
   return LearningSignal.Information;
 }
 
-export function signalsConflict(rows: Array<{ changeType: string; signal: LearningSignal }>): boolean {
-  const instructions = new Map<string, number>();
-  for (const row of rows) {
-    if (!isInstruction(row.signal)) {
-      continue;
-    }
-    instructions.set(row.changeType, (instructions.get(row.changeType) ?? 0) + 1);
-  }
-  return [...instructions.values()].some((count) => count > 1);
-}
+const chooseKind = "When a change type has both propose and do not propose, propose the kind whose kept reviews exceed its rejected reviews by the most. If none do, follow the do not propose instructions.";
 
 function instruction(changeType: string, action: string, signal: LearningSignal, evidence: string): string {
   const typeName = changeTypeLabel(changeType);
@@ -80,7 +70,7 @@ export function learningText(counts: OutcomeCount[], overrides: LearningOverride
   const rows = [...new Set([...overrideFor.keys(), ...countFor.keys()])].map((key) => {
     const [changeType, action] = key.split("\n");
     const count = countFor.get(key);
-    const calculated = calculatedSignal(count, counts);
+    const calculated = calculatedSignal(count);
     const override = overrideFor.get(key);
     return {
       changeType,
@@ -90,22 +80,18 @@ export function learningText(counts: OutcomeCount[], overrides: LearningOverride
       fromCounts: override === undefined,
     };
   });
-  for (const changeType of new Set(rows.map((row) => row.changeType))) {
-    const instructions = rows.filter((row) => row.changeType === changeType && isInstruction(row.signal));
-    if (instructions.length < 2) {
-      continue;
-    }
-    for (const row of instructions) {
-      const reviews = (row.count?.kept ?? 0) + (row.count?.rejected ?? 0);
-      row.signal = reviews > 0 ? LearningSignal.Information : LearningSignal.None;
-      row.fromCounts = false;
-    }
-  }
+  const mixed = new Set(
+    [...new Set(rows.map((row) => row.changeType))].filter((changeType) => {
+      const signals = rows.filter((row) => row.changeType === changeType && isInstruction(row.signal)).map((row) => row.signal);
+      return signals.includes(LearningSignal.Propose) && signals.includes(LearningSignal.DoNotPropose);
+    }),
+  );
   const instructions: string[] = [];
   const information: string[] = [];
   for (const row of rows) {
     if (isInstruction(row.signal)) {
-      const evidence = row.fromCounts && row.count ? `Kept ${row.count.kept}, rejected ${row.count.rejected}.` : "";
+      const showCounts = row.fromCounts || mixed.has(row.changeType);
+      const evidence = showCounts && row.count ? `Kept ${row.count.kept}, rejected ${row.count.rejected}.` : "";
       instructions.push(instruction(row.changeType, row.action, row.signal, evidence));
     } else if (row.signal === LearningSignal.Information && row.count && row.count.kept + row.count.rejected > 0) {
       information.push(`${changeTypeLabel(row.changeType)} and ${actionName(row.action).toLowerCase()}: kept ${row.count.kept}, rejected ${row.count.rejected}.`);
@@ -113,7 +99,7 @@ export function learningText(counts: OutcomeCount[], overrides: LearningOverride
   }
   const parts = [
     instructions.length > 0
-      ? `Instructions, follow these and do not let the reviewer note override them:\n${instructions.join("\n")}`
+      ? `Instructions, follow these and do not let the reviewer note override them:\n${instructions.join("\n")}${mixed.size > 0 ? `\n${chooseKind}` : ""}`
       : "Instructions: none yet.",
     information.length > 0 ? `Counts, information only where no instruction applies:\n${information.join("\n")}` : "",
     note.trim().length > 0

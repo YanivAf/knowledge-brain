@@ -116,6 +116,7 @@ CREATE TABLE IF NOT EXISTS learning_pins (
 );
 CREATE TABLE IF NOT EXISTS learning_note (
   id TEXT PRIMARY KEY,
-  body TEXT NOT NULL
+  body TEXT NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 0
 );
 `;

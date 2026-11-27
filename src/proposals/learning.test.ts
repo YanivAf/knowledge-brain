@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculatedSignal, countsFromOutcomes, learningText, signalsConflict, strongLead } from "./learning";
+import { calculatedSignal, countsFromOutcomes, learningText, strongLead } from "./learning";
 import { LearningSignal, ReviewOutcome } from "../terms";
 
 test("kept and rejected reviews are counted by change type and proposal kind", () => {
@@ -16,9 +16,9 @@ test("kept and rejected reviews are counted by change type and proposal kind", (
   assert.equal(archive?.rejected, 3);
   assert.equal(archive?.kept, 0);
   assert.equal(strongLead(archive!), true);
-  assert.equal(calculatedSignal(archive, counts), LearningSignal.DoNotPropose);
+  assert.equal(calculatedSignal(archive), LearningSignal.DoNotPropose);
   assert.equal(update?.kept, 2);
-  assert.equal(calculatedSignal(update, counts), LearningSignal.Information);
+  assert.equal(calculatedSignal(update), LearningSignal.Information);
 });
 
 test("a strong count is an instruction and a thin count stays information", () => {
@@ -32,21 +32,20 @@ test("a strong count is an instruction and a thin count stays information", () =
   assert.match(text, /Prefer an update/);
 });
 
-test("two strong counts for one change type stay information", () => {
+test("both instruction types stay, and the counts name the more probable kind", () => {
   const counts = [
     { changeType: "deprecation", action: "archive", kept: 0, rejected: 4 },
     { changeType: "deprecation", action: "update", kept: 5, rejected: 0 },
   ];
-  assert.equal(calculatedSignal(counts[0], counts), LearningSignal.Information);
-  assert.equal(calculatedSignal(counts[1], counts), LearningSignal.Information);
+  assert.equal(calculatedSignal(counts[0]), LearningSignal.DoNotPropose);
+  assert.equal(calculatedSignal(counts[1]), LearningSignal.Propose);
   const text = learningText(counts, [], "");
-  assert.match(text, /Instructions: none yet/);
-  assert.match(text, /kept 0, rejected 4/);
-  assert.match(text, /kept 5, rejected 0/);
-  assert.doesNotMatch(text, /do not propose|propose update/);
+  assert.match(text, /do not propose archive\. Kept 0, rejected 4\./);
+  assert.match(text, /propose update\. Kept 5, rejected 0\./);
+  assert.match(text, /propose the kind whose kept reviews exceed its rejected reviews by the most/);
 });
 
-test("an adjusted signal replaces the calculated one, and two instructions for one change type conflict", () => {
+test("an adjusted signal replaces the calculated one", () => {
   const text = learningText(
     [{ changeType: "deprecation", action: "archive", kept: 5, rejected: 0 }],
     [{ changeType: "deprecation", action: "archive", signal: LearningSignal.DoNotPropose }],
@@ -54,17 +53,4 @@ test("an adjusted signal replaces the calculated one, and two instructions for o
   );
   assert.match(text, /do not propose archive/);
   assert.doesNotMatch(text, /Kept 5, rejected 0/);
-  assert.equal(signalsConflict([
-    { changeType: "update", signal: LearningSignal.Propose },
-    { changeType: "update", signal: LearningSignal.Propose },
-  ]), true);
-  assert.equal(signalsConflict([
-    { changeType: "deprecation", signal: LearningSignal.Propose },
-    { changeType: "deprecation", signal: LearningSignal.DoNotPropose },
-  ]), true);
-  assert.equal(signalsConflict([
-    { changeType: "deprecation", signal: LearningSignal.Propose },
-    { changeType: "deprecation", signal: LearningSignal.Information },
-    { changeType: "update", signal: LearningSignal.DoNotPropose },
-  ]), false);
 });

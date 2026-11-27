@@ -109,7 +109,7 @@ export type ProductChangeListFilter = {
   publishedAt?: string;
   plans?: string;
   source?: string;
-  status?: string;
+  status?: string[];
 };
 
 export type ProductChangeList = {
@@ -119,9 +119,9 @@ export type ProductChangeList = {
 
 export type ProposalListFilter = {
   title?: string;
-  action?: string;
+  action?: string[];
   productChangeId?: string;
-  state?: string;
+  state?: string[];
   openedOnly?: boolean;
 };
 
@@ -196,11 +196,11 @@ export interface ArticleStore {
   learningOutcomes(): LearningOutcome[];
   learningOverrides(): LearningOverride[];
   learningNote(): string;
-  saveLearning(overrides: LearningOverride[], note: string): void;
+  learningRevision(): number;
+  saveLearning(overrides: LearningOverride[], note: string, revision: number): SaveResult;
   recordGap(question: string, kind: GapKind): void;
   listGaps(): KnowledgeGapRecord[];
-  acknowledgeGap(id: string): void;
-  resolveGap(id: string): void;
+  setGapStatus(id: string, shown: GapStatus, status: GapStatus): SaveResult;
   createArticle(input: { title: string; category: string; tags: string[]; body: string }): string;
   listTags(): string[];
 }

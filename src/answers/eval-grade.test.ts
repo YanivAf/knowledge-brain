@@ -57,7 +57,7 @@ test("a quote in the latest version passes, and a quote only in an older version
   }) ?? "", /older version/);
 });
 
-test("a decline records the kind that retrieval produced", () => {
+test("a decline is recorded as missing knowledge", () => {
   const item = articleCase("kbxevaltoken", false);
   assert.equal(grade({
     item,
@@ -68,7 +68,7 @@ test("a decline records the kind that retrieval produced", () => {
     recordedKind: GapKind.Missing,
     articlesById: new Map(),
   }), null);
-  assert.match(grade({
+  assert.equal(grade({
     item,
     outcome: "gap",
     answer: "",
@@ -76,7 +76,16 @@ test("a decline records the kind that retrieval produced", () => {
     sectionsFound: true,
     recordedKind: GapKind.Missing,
     articlesById: new Map(),
-  }) ?? "", /unsupported|found sections/);
+  }), null);
+  assert.match(grade({
+    item,
+    outcome: "gap",
+    answer: "",
+    citations: [],
+    sectionsFound: true,
+    recordedKind: null,
+    articlesById: new Map(),
+  }) ?? "", /not recorded/);
 });
 
 test("an answer cannot introduce a fact that is in no latest article", () => {

@@ -8,6 +8,9 @@ import { PageTitle } from "../../site-frame";
 import { getArticleStore } from "../../../store/runtime";
 import { archivedArticleBody } from "../../../proposals/archive";
 import { earlierArticleBody } from "../earlier-body";
+import { FreshForm } from "../../fresh-form";
+import { readArticleRevision } from "../../reads";
+import { staleTime } from "../../stale-time";
 import { archiveArticle, restoreArticle, saveArticle } from "./actions";
 import { VersionChoice } from "./version-choice";
 
@@ -77,21 +80,50 @@ export default async function ArticlePage({
       </Group>
       {latest ? (
         <Paper withBorder p="md" radius="md">
-          <form action={saveArticle}>
+          <FreshForm
+            action={saveArticle}
+            queryKey={["article", article.id]}
+            staleTime={staleTime.article}
+            read={readArticleRevision}
+            readArg={article.id}
+            initialData={{ revision: article.versionId }}
+            field="baseVersionId"
+            conflictHref={`/articles/${article.id}?error=conflict`}
+          >
             <input type="hidden" name="articleId" value={article.id} />
             <input type="hidden" name="baseVersionId" value={article.versionId} />
             {fields}
-          </form>
+          </FreshForm>
           {article.body === archivedArticleBody ? (
-            <form id="restore-article" action={restoreArticle}>
+            <FreshForm
+              id="restore-article"
+              action={restoreArticle}
+              queryKey={["article", article.id]}
+              staleTime={staleTime.article}
+              read={readArticleRevision}
+            readArg={article.id}
+              initialData={{ revision: article.versionId }}
+              field="baseVersionId"
+              conflictHref={`/articles/${article.id}?error=conflict`}
+            >
               <input type="hidden" name="articleId" value={article.id} />
               <input type="hidden" name="baseVersionId" value={article.versionId} />
-            </form>
+            </FreshForm>
           ) : (
-            <form id="archive-article" action={archiveArticle}>
+            <FreshForm
+              id="archive-article"
+              action={archiveArticle}
+              queryKey={["article", article.id]}
+              staleTime={staleTime.article}
+              read={readArticleRevision}
+            readArg={article.id}
+              initialData={{ revision: article.versionId }}
+              field="baseVersionId"
+              conflictHref={`/articles/${article.id}?error=conflict`}
+            >
               <input type="hidden" name="articleId" value={article.id} />
               <input type="hidden" name="baseVersionId" value={article.versionId} />
-            </form>
+            </FreshForm>
           )}
         </Paper>
       ) : <Paper withBorder p="md" radius="md">{fields}</Paper>}

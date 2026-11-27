@@ -117,7 +117,7 @@ export function AskForm({ maxLength, categories }: { maxLength: number; categori
       <ScrollArea h="calc(100vh - 16rem)" viewportRef={threadRef} offsetScrollbars aria-live="polite">
         <Stack gap="sm">
           <Paper withBorder p="sm" radius="md" maw={560}>
-            <Text>Hi! I am TaskFlow's AI assistant. What do you need help with today?</Text>
+            <Text>Hi! I am the TaskFlow assistant. What do you need help with today?</Text>
             {messages.length === 0 ? (
               <Group mt="sm" gap="xs">
                 {categories.map((item) => (

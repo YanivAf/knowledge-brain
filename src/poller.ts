@@ -3,13 +3,13 @@ import { log } from "./log";
 import { pollChangelog } from "./runtime/changes";
 import { getArticleStore } from "./store/runtime";
 
-let started = false;
+const pollerGlobal = globalThis as typeof globalThis & { __knowledgeBrainPoller?: true };
 
 export function startChangelogPoller(): void {
-  if (started || process.env.KNOWLEDGE_BRAIN_MODE !== "admin") {
+  if (pollerGlobal.__knowledgeBrainPoller || process.env.KNOWLEDGE_BRAIN_MODE !== "admin") {
     return;
   }
-  started = true;
+  pollerGlobal.__knowledgeBrainPoller = true;
   const config = readConfig();
   let running = false;
   const tick = () => {

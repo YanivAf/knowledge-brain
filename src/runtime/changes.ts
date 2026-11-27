@@ -57,21 +57,12 @@ export async function proposeStoredChange(store: ArticleStore, change: ProductCh
   }
 }
 
-async function readFeed(): Promise<string> {
-  const port = process.env.PORT ?? "3001";
-  try {
-    const response = await fetch(`http://127.0.0.1:${port}/feed/changes`);
-    if (response.ok) {
-      return await response.text();
-    }
-  } catch {
-    // The server may still be starting. The file is the same feed.
-  }
+function readFeed(): string {
   return readFileSync(join(process.cwd(), "data/taskflow-product-changes.csv"), "utf8");
 }
 
 export async function pollChangelog(store: ArticleStore): Promise<void> {
-  const inserted = loadFeedChanges(store, await readFeed());
+  const inserted = loadFeedChanges(store, readFeed());
   if (inserted > 0) {
     log.info({ inserted }, "product changes stored");
   }

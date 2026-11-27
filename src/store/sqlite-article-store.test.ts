@@ -112,8 +112,28 @@ test("accepting a proposal writes the version, the sections, and the review deci
   const current = store.getArticle("kb-008");
   assert.ok(current);
   const proposed = "Guests can comment. They cannot edit.";
+  store.insertProductChange({
+    id: "CHG-accept",
+    source: ChangeSource.Manual,
+    title: "Guests",
+    changeType: "update",
+    plansAffected: "",
+    description: "Guests can comment.",
+    publishedAt: null,
+  });
+  assert.equal(store.saveProposals([{
+    productChangeId: "CHG-accept",
+    articleId: "kb-008",
+    title: current.title,
+    action: ProposalAction.Update,
+    why: "Because.",
+    proposedBody: proposed,
+    baseVersionId: current.versionId,
+  }]), 1);
+  const proposalId = store.listReviewProposals({ productChangeId: "CHG-accept" }).proposals[0]?.id;
+  assert.ok(proposalId);
   const accepted = store.publishAcceptedProposal({
-    proposalId: "proposal-1",
+    proposalId,
     articleId: "kb-008",
     baseVersionId: current.versionId,
     body: proposed,
@@ -125,7 +145,7 @@ test("accepting a proposal writes the version, the sections, and the review deci
   assert.equal(store.getArticle("kb-008")?.body, proposed);
 
   const again = store.publishAcceptedProposal({
-    proposalId: "proposal-1",
+    proposalId,
     articleId: "kb-008",
     baseVersionId: store.getArticle("kb-008")!.versionId,
     body: "A second accept.",
@@ -275,25 +295,6 @@ test("a question with no matching section can be acknowledged and resolved", () 
   assert.equal(store.listGaps().find((gap) => gap.id === first.id)?.status, GapStatus.Resolved);
   assert.equal(store.setGapStatus(first.id, GapStatus.Resolved, GapStatus.Acknowledged).ok, true);
   assert.equal(store.listGaps().find((gap) => gap.id === first.id)?.status, GapStatus.Acknowledged);
-});
-
-test("an older unsupported gap is stored as missing knowledge", () => {
-  const directory = mkdtempSync(join(tmpdir(), "knowledge-brain-"));
-  const path = join(directory, "test.db");
-  createArticleStore(path).applySchema();
-  const sqlite = new Database(path);
-  sqlite.prepare("INSERT INTO knowledge_gaps (id, question, created_at, status, kind) VALUES (?, ?, ?, ?, ?)").run(
-    "gap-old",
-    "How do I export a board?",
-    new Date().toISOString(),
-    GapStatus.Open,
-    "unsupported",
-  );
-  sqlite.close();
-  const store = createArticleStore(path);
-  store.applySchema();
-  const listed = store.listGaps();
-  assert.equal(listed.find((gap) => gap.id === "gap-old")?.kind, GapKind.Missing);
 });
 
 test("learning save refuses a revision the screen no longer has", () => {

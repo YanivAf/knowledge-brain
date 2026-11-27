@@ -1,11 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { and, eq } from "drizzle-orm";
 import { log } from "../log";
 import { archivedArticleBody } from "../proposals/archive";
 import { sectionsFromBody } from "../sections";
 import { schemaSql } from "../db/schema";
-import { articleVersions, articles, reviewDecisions, sections } from "../db/schema";
 import { openDatabase, type OpenedDatabase } from "../db/open";
 import { ChangeSource, DraftStatus, GapKind, GapStatus, LearningSignal, ProposalAction, ProposalListState, ReviewOutcome } from "../terms";
 import type {
@@ -79,29 +77,6 @@ class SqliteArticleStore implements ArticleStore {
 
   applySchema(): void {
     this.opened.sqlite.exec(schemaSql);
-    for (const statement of [
-      "ALTER TABLE knowledge_gaps ADD COLUMN status TEXT NOT NULL DEFAULT 'open'",
-      "ALTER TABLE knowledge_gaps ADD COLUMN kind TEXT NOT NULL DEFAULT 'unspecified'",
-      "ALTER TABLE articles ADD COLUMN visit_count INTEGER NOT NULL DEFAULT 0",
-      "ALTER TABLE learning_note ADD COLUMN revision INTEGER NOT NULL DEFAULT 0",
-      "ALTER TABLE learning_note ADD COLUMN user_id INTEGER",
-      "ALTER TABLE article_versions ADD COLUMN user_id INTEGER",
-      "ALTER TABLE review_decisions ADD COLUMN user_id INTEGER",
-      "ALTER TABLE knowledge_gaps ADD COLUMN user_id INTEGER",
-      "ALTER TABLE knowledge_gaps ADD COLUMN status_user_id INTEGER",
-      "ALTER TABLE product_changes ADD COLUMN user_id INTEGER",
-      "ALTER TABLE product_changes ADD COLUMN retry_user_id INTEGER",
-    ]) {
-      try {
-        this.opened.sqlite.exec(statement);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "";
-        if (!message.includes("duplicate column name")) {
-          throw error;
-        }
-      }
-    }
-    this.opened.sqlite.prepare("UPDATE knowledge_gaps SET kind = ? WHERE kind = 'unsupported'").run(GapKind.Missing);
   }
 
   seedIfEmpty(provided: ProvidedArticle[]): number {
@@ -169,20 +144,15 @@ class SqliteArticleStore implements ArticleStore {
   }
 
   getArticle(id: string): ArticleDetail | null {
-    const row = this.opened.db
-      .select({
-        id: articles.id,
-        title: articles.title,
-        category: articles.category,
-        tags: articles.tags,
-        url: articles.url,
-        versionId: articles.currentVersionId,
-        body: articleVersions.body,
-      })
-      .from(articles)
-      .innerJoin(articleVersions, eq(articleVersions.id, articles.currentVersionId))
-      .where(eq(articles.id, id))
-      .get();
+    const row = this.opened.sqlite
+      .prepare(
+        `SELECT articles.id AS id, articles.title AS title, articles.category AS category, articles.tags AS tags,
+                articles.url AS url, articles.current_version_id AS versionId, article_versions.body AS body
+         FROM articles
+         INNER JOIN article_versions ON article_versions.id = articles.current_version_id
+         WHERE articles.id = ?`,
+      )
+      .get(id) as (Omit<ArticleDetail, "tags"> & { tags: string }) | undefined;
     if (!row) {
       return null;
     }
@@ -261,11 +231,9 @@ class SqliteArticleStore implements ArticleStore {
     userId: number | null;
   }): SaveResult {
     const run = this.opened.sqlite.transaction((): SaveResult => {
-      const current = this.opened.db
-        .select()
-        .from(articles)
-        .where(eq(articles.id, input.articleId))
-        .get();
+      const current = this.opened.sqlite
+        .prepare("SELECT title, category, tags, current_version_id AS currentVersionId FROM articles WHERE id = ?")
+        .get(input.articleId) as { title: string; category: string; tags: string; currentVersionId: string } | undefined;
       if (!current) {
         return { ok: false, reason: "missing" };
       }
@@ -273,46 +241,40 @@ class SqliteArticleStore implements ArticleStore {
         return { ok: false, reason: "conflict" };
       }
       if (input.decision) {
-        const existing = this.opened.db
-          .select({ id: reviewDecisions.id })
-          .from(reviewDecisions)
-          .where(eq(reviewDecisions.proposalId, input.decision.proposalId))
-          .get();
+        const existing = this.opened.sqlite
+          .prepare("SELECT id FROM review_decisions WHERE proposal_id = ?")
+          .get(input.decision.proposalId);
         if (existing) {
           return { ok: false, reason: "already_decided" };
         }
       }
       const versionId = randomUUID();
-      this.opened.db.insert(articleVersions).values({
-        id: versionId,
-        articleId: input.articleId,
-        body: input.body,
-        createdAt: new Date().toISOString(),
-        previousVersionId: current.currentVersionId,
-        userId: input.userId,
-      }).run();
+      this.opened.sqlite
+        .prepare(
+          `INSERT INTO article_versions (id, article_id, body, created_at, previous_version_id, user_id)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+        )
+        .run(versionId, input.articleId, input.body, new Date().toISOString(), current.currentVersionId, input.userId);
       const title = input.title ?? current.title;
       const category = input.category ?? current.category;
       const tags = input.tags ?? current.tags;
-      const updated = this.opened.db
-        .update(articles)
-        .set({ currentVersionId: versionId, title, category, tags })
-        .where(and(eq(articles.id, input.articleId), eq(articles.currentVersionId, input.baseVersionId)))
-        .run();
+      const updated = this.opened.sqlite
+        .prepare(
+          `UPDATE articles SET current_version_id = ?, title = ?, category = ?, tags = ?
+           WHERE id = ? AND current_version_id = ?`,
+        )
+        .run(versionId, title, category, tags, input.articleId, input.baseVersionId);
       if (updated.changes !== 1) {
         throw new VersionConflict();
       }
       this.replaceSections(input.articleId, versionId, title, category, tags, input.body);
       if (input.decision) {
-        this.opened.db.insert(reviewDecisions).values({
-          id: randomUUID(),
-          proposalId: input.decision.proposalId,
-          outcome: input.decision.outcome,
-          reason: input.decision.reason,
-          keptBody: input.body,
-          proposedBody: input.decision.proposedBody,
-          userId: input.userId,
-        }).run();
+        this.opened.sqlite
+          .prepare(
+            `INSERT INTO review_decisions (id, proposal_id, outcome, reason, kept_body, proposed_body, user_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .run(randomUUID(), input.decision.proposalId, input.decision.outcome, input.decision.reason, input.body, input.decision.proposedBody, input.userId);
       }
       return { ok: true, versionId };
     });
@@ -336,25 +298,24 @@ class SqliteArticleStore implements ArticleStore {
     previousVersionId: string | null,
     userId: number | null = null,
   ): void {
-    const versionId = randomUUID();
-    const tagText = JSON.stringify(tags);
-    this.opened.db.insert(articleVersions).values({
-      id: versionId,
-      articleId: id,
-      body,
-      createdAt: new Date().toISOString(),
-      previousVersionId,
-      userId,
-    }).run();
-    this.opened.db.insert(articles).values({
-      id,
-      title,
-      category,
-      tags: tagText,
-      url,
-      currentVersionId: versionId,
-    }).run();
-    this.replaceSections(id, versionId, title, category, tagText, body);
+    const write = this.opened.sqlite.transaction(() => {
+      const versionId = randomUUID();
+      const tagText = JSON.stringify(tags);
+      this.opened.sqlite
+        .prepare(
+          `INSERT INTO article_versions (id, article_id, body, created_at, previous_version_id, user_id)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+        )
+        .run(versionId, id, body, new Date().toISOString(), previousVersionId, userId);
+      this.opened.sqlite
+        .prepare(
+          `INSERT INTO articles (id, title, category, tags, url, current_version_id)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+        )
+        .run(id, title, category, tagText, url, versionId);
+      this.replaceSections(id, versionId, title, category, tagText, body);
+    });
+    write.immediate();
   }
 
   private replaceSections(
@@ -365,26 +326,15 @@ class SqliteArticleStore implements ArticleStore {
     tags: string,
     body: string,
   ): void {
-    this.opened.db.delete(sections).where(eq(sections.articleId, articleId)).run();
     this.opened.sqlite.prepare("DELETE FROM sections_fts WHERE article_id = ?").run(articleId);
-    const drafts = sectionsFromBody(title, body);
-    drafts.forEach((draft, position) => {
-      const sectionId = randomUUID();
-      this.opened.db.insert(sections).values({
-        id: sectionId,
-        articleId,
-        versionId,
-        heading: draft.heading,
-        text: draft.text,
-        position,
-      }).run();
+    for (const draft of sectionsFromBody(title, body)) {
       this.opened.sqlite
         .prepare(
           `INSERT INTO sections_fts (section_id, article_id, version_id, heading, text, title, category, tags)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(sectionId, articleId, versionId, draft.heading, draft.text, title, category, tags);
-    });
+        .run(randomUUID(), articleId, versionId, draft.heading, draft.text, title, category, tags);
+    }
   }
 
   searchSections(query: string, limit: number, category?: string): RetrievedSection[] {
@@ -773,15 +723,12 @@ class SqliteArticleStore implements ArticleStore {
         input.userId ?? null,
       );
       const article = this.getArticle(articleId);
-      this.opened.db.insert(reviewDecisions).values({
-        id: randomUUID(),
-        proposalId: input.proposalId,
-        outcome: input.outcome,
-        reason: input.reason,
-        keptBody: input.body,
-        proposedBody: input.proposedBody,
-        userId: input.userId ?? null,
-      }).run();
+      this.opened.sqlite
+        .prepare(
+          `INSERT INTO review_decisions (id, proposal_id, outcome, reason, kept_body, proposed_body, user_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(randomUUID(), input.proposalId, input.outcome, input.reason, input.body, input.proposedBody, input.userId ?? null);
       return { ok: true, versionId: article?.versionId ?? "" };
     });
     return run.immediate();

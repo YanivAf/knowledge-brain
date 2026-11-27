@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, Stack, Text, Title } from "@mantine/core";
+import { Alert, Anchor, Button, Stack, Text, TextInput, Title } from "@mantine/core";
 import Link from "next/link";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "../../../../components/table";
 import { notFound } from "next/navigation";
@@ -174,23 +174,22 @@ export default async function ProposalPage({
               hunks={hunks}
             />
           )}
-          {outdated || hunks.length === 0 ? (
-            <FreshForm
-              action={decideProposal}
-              queryKey={["proposal", proposal.id]}
-              staleTime={staleTime.proposal}
-              read={readProposalRevision}
-              readArg={proposal.id}
-              initialData={{ revision: `${proposal.baseVersionId ?? ""}:${proposal.decision ? "1" : "0"}` }}
-              field="revision"
-              conflictHref={`/proposals/${proposal.id}?error=conflict`}
-            >
-              <input type="hidden" name="proposalId" value={proposal.id} />
-              <input type="hidden" name="decision" value="reject" />
-              <input type="hidden" name="revision" value={`${proposal.baseVersionId ?? ""}:${proposal.decision ? "1" : "0"}`} />
-              <Button type="submit" variant="default">Reject suggestion</Button>
-            </FreshForm>
-          ) : null}
+          <FreshForm
+            action={decideProposal}
+            queryKey={["proposal", proposal.id]}
+            staleTime={staleTime.proposal}
+            read={readProposalRevision}
+            readArg={proposal.id}
+            initialData={{ revision: `${proposal.baseVersionId ?? ""}:${proposal.decision ? "1" : "0"}` }}
+            field="revision"
+            conflictHref={`/proposals/${proposal.id}?error=conflict`}
+          >
+            <input type="hidden" name="proposalId" value={proposal.id} />
+            <input type="hidden" name="decision" value="reject" />
+            <input type="hidden" name="revision" value={`${proposal.baseVersionId ?? ""}:${proposal.decision ? "1" : "0"}`} />
+            <TextInput name="reason" label="Reason for rejecting (optional)" />
+            <Button type="submit" variant="default" mt="sm">Reject suggestion</Button>
+          </FreshForm>
         </>
       )}
     </Stack>

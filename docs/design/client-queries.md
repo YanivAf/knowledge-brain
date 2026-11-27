@@ -1,6 +1,6 @@
 # Client queries
 
-This page is how an open screen notices that its data is old, and how a write refuses that data. It follows [the application runtime](application-runtime.md) and does not replace [ADR 0002](../decisions/0002-local-typescript-process-sqlite-and-langgraph.md). Words stay in [the glossary](../glossary.md). Outdated stays the proposal state it already is. This design does not add a second status called stale.
+This page is how an open screen notices that its data is old, and how a write refuses that data. It follows [the application runtime](application-runtime.md) and does not replace [ADR 0005](../decisions/0005-async-drafts-and-one-sql-script.md). Words stay in [the glossary](../glossary.md). Outdated stays the proposal state it already is. This design does not add a second status called stale.
 
 The choice adds [TanStack Query](https://tanstack.com/query) on the client. [ADR 0004](../decisions/0004-client-queries-by-use-case.md) binds the screens to it.
 

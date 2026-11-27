@@ -1,5 +1,5 @@
 import { Stack, Text, Title } from "@mantine/core";
-import { PageTitle } from "./site-frame";
+import { PageTitle } from "../components/site-frame";
 
 export default function NotFound() {
   return (

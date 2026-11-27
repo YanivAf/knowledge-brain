@@ -10,7 +10,7 @@ Accepted
 
 The screens are styled by hand. The library is a table with a filter on each column. Review is a wizard: one suggestion at a time, adopt or ignore, then a full-document edit, and a new article version only when that document is saved. Customer mode is a short chat. Those patterns already exist in a component library. Hand-built CSS does not keep the same keyboard, focus, and layout behavior.
 
-Next.js, SQLite, and LangGraph stay as recorded in [decision 2](0002-local-typescript-process-sqlite-and-langgraph.md). This record does not replace that one. Mantine draws the screens. It does not store articles, call the model, or order a graph.
+Next.js and SQLite stay. Draft order is recorded in [decision 5](0005-async-drafts-and-one-sql-script.md). This record does not replace that one. Mantine draws the screens. It does not store articles or call the model.
 
 ## Decision
 

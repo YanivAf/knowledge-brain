@@ -1,6 +1,6 @@
 # Interface
 
-Behavior of each screen stays in its spec. Words are in [the glossary](../glossary.md). The choice of Mantine is proposed in [decision 3](../decisions/0003-use-mantine-for-the-interface.md). Next.js, SQLite, and LangGraph stay in [decision 2](../decisions/0002-local-typescript-process-sqlite-and-langgraph.md).
+Behavior of each screen stays in its spec. Words are in [the glossary](../glossary.md). The choice of Mantine is proposed in [decision 3](../decisions/0003-use-mantine-for-the-interface.md). Next.js, SQLite, and the draft functions stay in [decision 5](../decisions/0005-async-drafts-and-one-sql-script.md).
 
 ## Place in the system
 

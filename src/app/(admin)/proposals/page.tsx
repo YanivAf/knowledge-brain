@@ -1,0 +1,104 @@
+import { Alert, Anchor, Stack, Text, TextInput } from "@mantine/core";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../components/table";
+import Link from "next/link";
+import { actionLabel, actionTone, proposalActionChoices, proposalActionFromLabel, proposalStateChoices, proposalStateFromLabel, proposalStateLabel, proposalTone, queryList } from "../../../proposals/change-status";
+import { StatusFilter } from "../../../components/status-filter";
+import { StatusPill } from "../../../components/status-pill";
+import { PageTitle } from "../../../components/site-frame";
+import { LiveFilters } from "../../../components/live-filters";
+import { ProposalOpenState, ShowOnlyOpen, StateFilter } from "../../../components/proposal-open-state";
+import { ProposalListState, proposalStateLabels } from "../../../terms";
+import { getArticleStore } from "../../../store/runtime";
+import { KeepFresh } from "../../../components/keep-fresh";
+import { readProposalListRevision } from "../../reads";
+import { proposalListRevision } from "../../revisions";
+import { staleTime } from "../../stale-time";
+
+export const dynamic = "force-dynamic";
+
+export default async function ProposalsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string; title?: string; kind?: string | string[]; changeId?: string; state?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const title = params.title?.trim() ?? "";
+  const kind = queryList(params.kind);
+  const changeId = params.changeId?.trim() ?? "";
+  const requested = queryList(params.state);
+  const fromProductChange = changeId.length > 0 && params.view !== "1" && requested.length === 0;
+  const state = requested.length > 0 || params.view === "1" || fromProductChange
+    ? requested
+    : [proposalStateLabels[ProposalListState.Open]];
+  const filtered = Boolean(title || kind.length > 0 || changeId || requested.length > 0 || params.view === "1");
+  const proposalFilter = {
+    title,
+    action: kind.map(proposalActionFromLabel),
+    productChangeId: changeId,
+    state: state.map(proposalStateFromLabel),
+  };
+  const listed = getArticleStore().listReviewProposals(proposalFilter);
+  return (
+    <>
+      <KeepFresh
+        queryKey={["proposals", title, kind.join(","), changeId, state.join(",")]}
+        staleTime={staleTime.proposal}
+        read={readProposalListRevision}
+        readArg={proposalFilter}
+        initialData={{ revision: proposalListRevision(listed.proposals) }}
+      />
+      <PageTitle title="Review proposals" />
+      <LiveFilters action="/proposals">
+        <input type="hidden" name="view" value="1" />
+        <ProposalOpenState initial={state}>
+        <Stack gap="md">
+          <ShowOnlyOpen />
+          <Table withTableBorder>
+            <TableHead>
+              <TableRow>
+                <TableHeader>Proposal</TableHeader>
+                <TableHeader>Proposal kind</TableHeader>
+                <TableHeader>Change id</TableHeader>
+                <TableHeader>State</TableHeader>
+              </TableRow>
+              <TableRow>
+                <TableHeader><TextInput name="title" aria-label="Proposal" defaultValue={title} /></TableHeader>
+                <TableHeader><StatusFilter name="kind" label="Proposal kind" options={proposalActionChoices} defaultValue={kind} /></TableHeader>
+                <TableHeader><TextInput name="changeId" aria-label="Change id" defaultValue={changeId} /></TableHeader>
+                <TableHeader><StateFilter options={proposalStateChoices} /></TableHeader>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {listed.proposals.map((proposal) => {
+                const outdated = proposal.outcome === null && proposal.articleId !== null && proposal.baseVersionId !== proposal.currentVersionId;
+                return (
+                  <TableRow key={proposal.id}>
+                    <TableCell>
+                      <Anchor component={Link} href={`/proposals/${proposal.id}`}>{proposal.title || proposal.articleId}</Anchor>
+                    </TableCell>
+                    <TableCell>
+                      <StatusPill tone={actionTone(proposal.action)}>{actionLabel(proposal.action)}</StatusPill>
+                    </TableCell>
+                    <TableCell>{proposal.productChangeId}</TableCell>
+                    <TableCell>
+                      <StatusPill tone={proposalTone(proposal.outcome, outdated)}>{proposalStateLabel(proposal.outcome, outdated)}</StatusPill>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          <Text>
+            {listed.proposals.length === listed.total
+              ? `${listed.total} proposals`
+              : `Showing ${listed.proposals.length} of ${listed.total}. Narrow a column.`}
+          </Text>
+        </Stack>
+        </ProposalOpenState>
+      </LiveFilters>
+      {listed.total === 0 ? (
+        <Alert mt="md">{filtered ? "No proposals match those columns." : "No proposals yet."}</Alert>
+      ) : null}
+    </>
+  );
+}

@@ -10,7 +10,7 @@ Accepted
 
 An admin tab stays on the rows it rendered. A later write in another tab does not move those rows until the next navigation. Saving an article and accepting a proposal already return conflict when the article version moved. Gap status, learning, and a product-change retry did not send the value the screen showed, so a second tab could overwrite them.
 
-[Decision 2](0002-local-typescript-process-sqlite-and-langgraph.md) stays. This record does not add a process, a database, or a graph. [Decision 3](0003-use-mantine-for-the-interface.md) stays. TanStack Query only decides when a screen reads again.
+[Decision 5](0005-async-drafts-and-one-sql-script.md) stays. This record does not add a process or a database. [Decision 3](0003-use-mantine-for-the-interface.md) stays. TanStack Query only decides when a screen reads again.
 
 ## Decision
 

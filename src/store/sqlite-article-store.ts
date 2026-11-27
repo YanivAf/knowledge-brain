@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { log } from "../log";
 import { archivedArticleBody } from "../proposals/archive";
-import { sectionsFromBody } from "../sections";
+import { sectionsFromBody } from "../articles/sections";
 import { schemaSql } from "../db/schema";
 import { openDatabase, type OpenedDatabase } from "../db/open";
 import { ChangeSource, DraftStatus, GapKind, GapStatus, LearningSignal, ProposalAction, ProposalListState, ReviewOutcome } from "../terms";
@@ -36,12 +36,6 @@ import type {
 const libraryLimit = 1000;
 
 function storedSignal(effect: string): LearningSignal | null {
-  if (effect === "require") {
-    return LearningSignal.Propose;
-  }
-  if (effect === "forbid") {
-    return LearningSignal.DoNotPropose;
-  }
   return Object.values(LearningSignal).find((signal) => signal === effect) ?? null;
 }
 
@@ -112,23 +106,18 @@ class SqliteArticleStore implements ArticleStore {
   listArticles(filter: ArticleListFilter = {}): ArticleList {
     const clauses: string[] = [];
     const values: string[] = [];
-    for (const column of ["id", "title"] as const) {
+    for (const column of ["id", "title", "tags"] as const) {
       const term = filter[column]?.trim();
       if (!term) {
         continue;
       }
       clauses.push(`${column} LIKE ? ESCAPE '\\'`);
-      values.push(`%${term.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`);
+      values.push(likeTerm(term));
     }
     const category = filter.category?.trim();
     if (category) {
       clauses.push("category = ? COLLATE NOCASE");
       values.push(category);
-    }
-    const tags = filter.tags?.trim();
-    if (tags) {
-      clauses.push("tags LIKE ? ESCAPE '\\'");
-      values.push(`%${tags.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`);
     }
     const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
     const total = this.opened.sqlite
@@ -406,15 +395,7 @@ class SqliteArticleStore implements ArticleStore {
   }
 
   listProductChanges(): ProductChange[] {
-    return this.opened.sqlite
-      .prepare(
-        `SELECT id, source, title, change_type AS changeType, plans_affected AS plansAffected,
-                description, published_at AS publishedAt, status,
-                (SELECT username FROM users WHERE users.id = product_changes.user_id) AS username,
-                (SELECT username FROM users WHERE users.id = product_changes.retry_user_id) AS retryUsername
-         FROM product_changes ORDER BY id`,
-      )
-      .all() as ProductChange[];
+    return this.productChangeRows("", [], "id").map((row) => productChangeOnly(row));
   }
 
   proposalCount(productChangeId: string): number {
@@ -425,16 +406,8 @@ class SqliteArticleStore implements ArticleStore {
   }
 
   getProductChange(id: string): ProductChange | null {
-    const row = this.opened.sqlite
-      .prepare(
-        `SELECT id, source, title, change_type AS changeType, plans_affected AS plansAffected,
-                description, published_at AS publishedAt, status,
-                (SELECT username FROM users WHERE users.id = product_changes.user_id) AS username,
-                (SELECT username FROM users WHERE users.id = product_changes.retry_user_id) AS retryUsername
-         FROM product_changes WHERE id = ?`,
-      )
-      .get(id) as ProductChange | undefined;
-    return row ?? null;
+    const row = this.productChangeRows("WHERE id = ?", [id], "id")[0];
+    return row ? productChangeOnly(row) : null;
   }
 
   listProductChangePage(filter: ProductChangeListFilter = {}): ProductChangeList {
@@ -481,19 +454,19 @@ class SqliteArticleStore implements ArticleStore {
     const total = this.opened.sqlite
       .prepare(`SELECT count(*) AS count FROM product_changes ${where}`)
       .get(...values) as { count: number };
-    const changes = this.opened.sqlite
-      .prepare(
-        `SELECT id, source, title, change_type AS changeType, plans_affected AS plansAffected,
-                description, published_at AS publishedAt, status,
-                (SELECT count(*) FROM proposals WHERE proposals.product_change_id = product_changes.id) AS proposalCount,
-                (SELECT username FROM users WHERE users.id = product_changes.user_id) AS username,
-                (SELECT username FROM users WHERE users.id = product_changes.retry_user_id) AS retryUsername
-         FROM product_changes ${where}
-         ORDER BY published_at DESC, id DESC
-         LIMIT ?`,
-      )
-      .all(...values, libraryLimit) as Array<ProductChange & { proposalCount: number }>;
+    const changes = this.productChangeRows(where, values, "published_at DESC, id DESC", libraryLimit);
     return { changes, total: total.count };
+  }
+
+  private productChangeRows(where: string, values: Array<string | number>, orderBy: string, limit?: number): Array<ProductChange & { proposalCount: number }> {
+    const sql = `SELECT id, source, title, change_type AS changeType, plans_affected AS plansAffected,
+              description, published_at AS publishedAt, status,
+              (SELECT count(*) FROM proposals WHERE proposals.product_change_id = product_changes.id) AS proposalCount,
+              (SELECT username FROM users WHERE users.id = product_changes.user_id) AS username,
+              (SELECT username FROM users WHERE users.id = product_changes.retry_user_id) AS retryUsername
+       FROM product_changes ${where}
+       ORDER BY ${orderBy}${limit === undefined ? "" : " LIMIT ?"}`;
+    return this.opened.sqlite.prepare(sql).all(...(limit === undefined ? values : [...values, limit])) as Array<ProductChange & { proposalCount: number }>;
   }
 
   claimProductChange(id: string): boolean {
@@ -540,24 +513,6 @@ class SqliteArticleStore implements ArticleStore {
     });
     run.immediate();
     return saved;
-  }
-
-  listWaitingProposals(): Array<ProposalRecord & { currentVersionId: string | null; currentBody: string | null }> {
-    return this.opened.sqlite
-      .prepare(
-        `SELECT proposals.id AS id, proposals.product_change_id AS productChangeId,
-                proposals.article_id AS articleId, proposals.title AS title, proposals.action AS action,
-                proposals.why AS why, proposals.proposed_body AS proposedBody,
-                proposals.base_version_id AS baseVersionId,
-                articles.current_version_id AS currentVersionId, article_versions.body AS currentBody
-         FROM proposals
-         LEFT JOIN review_decisions ON review_decisions.proposal_id = proposals.id
-         LEFT JOIN articles ON articles.id = proposals.article_id
-         LEFT JOIN article_versions ON article_versions.id = articles.current_version_id
-         WHERE review_decisions.id IS NULL
-         ORDER BY proposals.product_change_id, proposals.action`,
-      )
-      .all() as Array<ProposalRecord & { currentVersionId: string | null; currentBody: string | null }>;
   }
 
   listReviewProposals(filter: ProposalListFilter = {}): ProposalList {
@@ -921,6 +876,21 @@ function categoryForNewArticle(title: string, body: string): string {
 function helpArticleUrl(id: string, title: string): string {
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return `https://help.taskflow.example/articles/${id}${slug.length > 0 ? `-${slug}` : ""}`;
+}
+
+function productChangeOnly(row: ProductChange & { proposalCount: number }): ProductChange {
+  return {
+    id: row.id,
+    source: row.source,
+    title: row.title,
+    changeType: row.changeType,
+    plansAffected: row.plansAffected,
+    description: row.description,
+    publishedAt: row.publishedAt,
+    status: row.status,
+    username: row.username,
+    retryUsername: row.retryUsername,
+  };
 }
 
 function likeTerm(term: string): string {

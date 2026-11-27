@@ -210,9 +210,9 @@ test("a rejected suggestion stays readable with its outcome", () => {
     proposedBody: "Submitted text.",
     baseVersionId: current.versionId,
   }]), 1);
-  const proposal = store.listWaitingProposals().find((item) => item.productChangeId === "CHG-read");
+  const proposal = store.listReviewProposals({ productChangeId: "CHG-read", openedOnly: true }).proposals[0];
   assert.ok(proposal);
-  assert.equal(store.rejectProposal(proposal.id, "Not now", proposal.proposedBody).ok, true);
+  assert.equal(store.rejectProposal(proposal.id, "Not now", "Submitted text.").ok, true);
   const read = store.getProposal(proposal.id);
   assert.equal(read?.decision?.outcome, "reject");
   assert.equal(read?.decision?.proposedBody, "Submitted text.");

@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import "@mantine/core/styles.css";
-import { currentUser } from "../identity";
-import { AppMantineProvider } from "./mantine-provider";
-import { AppQueryProvider } from "./query-provider";
-import { SignIn } from "./sign-in";
-import { SiteFrame } from "./site-frame";
-import { WrongSide } from "./wrong-side";
+import { currentUser } from "../identity/session";
+import { AppMantineProvider } from "../components/mantine-provider";
+import { AppQueryProvider } from "../components/query-provider";
+import { SignIn } from "../components/sign-in";
+import { SiteFrame } from "../components/site-frame";
+import { WrongSide } from "../components/wrong-side";
 
 export const metadata = {
   title: "TaskFlow Knowledge Brain",

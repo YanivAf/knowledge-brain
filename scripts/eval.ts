@@ -3,12 +3,12 @@ import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
-import { buildCases, grade, type CorpusArticle } from "../src/answers/eval-grade.ts";
-import { readConfig } from "../src/config.ts";
-import { compileAnswerGraph } from "../src/graphs/answer-graph.ts";
-import { getLanguageModel } from "../src/runtime/model.ts";
-import { getArticleStore } from "../src/store/runtime.ts";
-import type { ArticleStore } from "../src/store/article-store.ts";
+import { buildCases, grade, type CorpusArticle } from "../src/answers/eval-grade";
+import { readConfig } from "../src/config";
+import { draftAnswer } from "../src/answers/draft";
+import { getLanguageModel } from "../src/runtime/model";
+import { getArticleStore } from "../src/store/runtime";
+import type { ArticleStore } from "../src/store/article-store";
 
 loadEnv();
 if (!process.env.KNOWLEDGE_BRAIN_MODE) process.env.KNOWLEDGE_BRAIN_MODE = "admin";
@@ -67,21 +67,15 @@ async function main(): Promise<void> {
   try {
     const store = getArticleStore();
     const config = readConfig();
-    const graph = compileAnswerGraph({
+    const ask = async (question: string, category?: string): Promise<Answer> => draftAnswer({
       store,
       model: getLanguageModel(),
       modelId: config.answerDraftModel,
       retrievalLimit: config.retrievalLimit,
+      question,
+      category: category ?? "",
+      actorId: null,
     });
-    const ask = async (question: string, category?: string): Promise<Answer> => {
-      const state = await graph.invoke({
-        question,
-        category: category ?? "",
-        sections: [],
-        result: null,
-      });
-      return state.result ?? { outcome: "gap" };
-    };
     const cases = buildCases(corpus(store), config.questionMaxChars, `kbx${randomBytes(4).toString("hex")}`);
     let passed = 0;
     for (const [index, item] of cases.entries()) {

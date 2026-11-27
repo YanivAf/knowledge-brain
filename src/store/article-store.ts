@@ -190,7 +190,6 @@ export interface ArticleStore {
   failProposingChanges(): void;
   markProductChange(id: string, status: DraftStatus.Proposed | DraftStatus.Failed | DraftStatus.NoProposal): void;
   saveProposals(records: Array<Omit<ProposalRecord, "id">>): number;
-  listWaitingProposals(): Array<ProposalRecord & { currentVersionId: string | null; currentBody: string | null }>;
   listReviewProposals(filter?: ProposalListFilter): ProposalList;
   getProposal(id: string): ReviewedProposal | null;
   rejectProposal(proposalId: string, reason: string | null, proposedBody: string, userId?: number): SaveResult;

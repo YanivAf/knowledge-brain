@@ -1,0 +1,198 @@
+import { Alert, Anchor, Button, Stack, Text, Title } from "@mantine/core";
+import Link from "next/link";
+import { Table, TableBody, TableCell, TableHeader, TableRow } from "../../../../components/table";
+import { notFound } from "next/navigation";
+import { actionLabel, actionTone, proposalStateLabel, proposalTone } from "../../../../proposals/change-status";
+import { StatusPill } from "../../../../components/status-pill";
+import { archivedArticleBody } from "../../../../proposals/archive";
+import { PageTitle } from "../../../../components/site-frame";
+import { getArticleStore } from "../../../../store/runtime";
+import type { StoredVersion } from "../../../../store/article-store";
+import { publishedAgainstProposal, suggestionHunks } from "../../../../articles/suggestion";
+import { DiffView } from "../../../../components/diff-view";
+import { ReviewOutcome } from "../../../../terms";
+import { FreshForm } from "../../../../components/fresh-form";
+import { readProposalRevision } from "../../../reads";
+import { staleTime } from "../../../stale-time";
+import { decideProposal } from "./actions";
+import { ProposalReview } from "./proposal-review";
+
+export const dynamic = "force-dynamic";
+
+function versionHref(articleId: string, versionId: string, latestId: string | null): string {
+  if (versionId === latestId) {
+    return `/articles/${articleId}`;
+  }
+  return `/articles/${articleId}?version=${versionId}`;
+}
+
+function VersionRef({
+  articleId,
+  versionId,
+  versions,
+  latestId,
+}: {
+  articleId: string | null;
+  versionId: string | null;
+  versions: StoredVersion[];
+  latestId: string | null;
+}) {
+  const number = versionNumber(versions, versionId);
+  if (!articleId || !versionId || number === null) {
+    return "No article";
+  }
+  return <Anchor component={Link} href={versionHref(articleId, versionId, latestId)}>{`Version ${number}`}</Anchor>;
+}
+
+function versionNumber(versions: StoredVersion[], versionId: string | null): number | null {
+  if (!versionId) {
+    return null;
+  }
+  const index = versions.findIndex((version) => version.id === versionId);
+  return index < 0 ? null : index + 1;
+}
+
+export default async function ProposalPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { id } = await params;
+  const proposal = getArticleStore().getProposal(id);
+  if (!proposal) {
+    notFound();
+  }
+  const { error } = await searchParams;
+  const decision = proposal.decision;
+  const outdated = decision === null && proposal.articleId !== null && proposal.baseVersionId !== proposal.currentVersionId;
+  const before = proposal.action === "new" ? "" : proposal.currentBody ?? "";
+  const after = proposal.action === "archive" ? archivedArticleBody : proposal.proposedBody;
+  const hunks = decision ? [] : suggestionHunks(before, after);
+  const store = getArticleStore();
+  const proposalText = decision?.proposedBody ?? proposal.proposedBody;
+  const rejected = decision?.outcome === ReviewOutcome.Reject;
+  const publishedText = rejected
+    ? (proposal.baseVersionId ? store.versionBody(proposal.baseVersionId) ?? "" : "")
+    : decision?.keptBody ?? proposalText;
+  const articleLines = decision ? publishedAgainstProposal(proposalText, publishedText) : [];
+  const versionBefore = proposal.baseVersionId;
+  const versionAfter = !decision
+    ? null
+    : rejected
+      ? versionBefore
+      : store.publishedVersionId(versionBefore, decision.keptBody ?? "");
+  const articleId = proposal.articleId ?? (versionAfter ? store.articleIdForVersion(versionAfter) : null);
+  const versions = articleId ? store.listVersions(articleId) : [];
+  const liveVersionId = articleId ? store.getArticle(articleId)?.versionId ?? null : null;
+  const liveNumber = versionNumber(versions, liveVersionId);
+  const marked = articleLines.some((line) => line.kind !== "same");
+  return (
+    <Stack gap="md">
+      <PageTitle title={proposal.title || proposal.articleId || "Review proposals"} />
+      <Table withTableBorder>
+        <TableBody>
+          <TableRow>
+            <TableHeader>Proposal kind</TableHeader>
+            <TableCell>
+              <StatusPill tone={actionTone(proposal.action)}>{actionLabel(proposal.action)}</StatusPill>
+            </TableCell>
+          </TableRow>
+          <TableRow>
+            <TableHeader>Change id</TableHeader>
+            <TableCell>{proposal.productChangeId}</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableHeader>State</TableHeader>
+            <TableCell>
+              <StatusPill tone={proposalTone(decision?.outcome ?? null, outdated)}>{proposalStateLabel(decision?.outcome ?? null, outdated)}</StatusPill>
+            </TableCell>
+          </TableRow>
+          <TableRow>
+            <TableHeader>Why</TableHeader>
+            <TableCell>{proposal.why}</TableCell>
+          </TableRow>
+          {articleId && versionBefore ? (
+            <TableRow>
+              <TableHeader>Version before</TableHeader>
+              <TableCell><VersionRef articleId={articleId} versionId={versionBefore} versions={versions} latestId={liveVersionId} /></TableCell>
+            </TableRow>
+          ) : decision ? (
+            <TableRow>
+              <TableHeader>Version before</TableHeader>
+              <TableCell>No article</TableCell>
+            </TableRow>
+          ) : null}
+          {decision ? (
+            <TableRow>
+              <TableHeader>Version after</TableHeader>
+              <TableCell><VersionRef articleId={articleId} versionId={versionAfter} versions={versions} latestId={liveVersionId} /></TableCell>
+            </TableRow>
+          ) : null}
+          {articleId && liveNumber !== null ? (
+            <TableRow>
+              <TableHeader>Live version</TableHeader>
+              <TableCell>
+                <Anchor component={Link} href={`/articles/${articleId}`}>Version {liveNumber}</Anchor>
+              </TableCell>
+            </TableRow>
+          ) : null}
+          {decision?.username ? (
+            <TableRow>
+              <TableHeader>Reviewed by</TableHeader>
+              <TableCell>{decision.username}</TableCell>
+            </TableRow>
+          ) : null}
+          {decision?.reason ? (
+            <TableRow>
+              <TableHeader>Reviewer notes</TableHeader>
+              <TableCell>{decision.reason}</TableCell>
+            </TableRow>
+          ) : null}
+        </TableBody>
+      </Table>
+      {decision ? (
+        <Stack gap="xs">
+          <Title order={3}>Article after review</Title>
+          {marked ? <Text size="sm">Red is proposal text that was not kept. Green is text the article has after review.</Text> : null}
+          <DiffView lines={articleLines} />
+        </Stack>
+      ) : (
+        <>
+          {outdated ? <Alert>This suggestion is outdated. The article changed after it was drafted, so it cannot be approved.</Alert> : null}
+          {error === "conflict" ? <Alert>Nothing was written. The article is no longer the version this suggestion used.</Alert> : null}
+          {error === "already_decided" ? <Alert>This suggestion was already decided.</Alert> : null}
+          {error === "invalid" ? <Alert>The suggested article text is empty.</Alert> : null}
+          {hunks.length === 0 ? <Alert>No rows differ from the current article.</Alert> : null}
+          {outdated ? null : (
+            <ProposalReview
+              proposalId={proposal.id}
+              revision={`${proposal.baseVersionId ?? ""}:0`}
+              before={before}
+              after={after}
+              hunks={hunks}
+            />
+          )}
+          {outdated || hunks.length === 0 ? (
+            <FreshForm
+              action={decideProposal}
+              queryKey={["proposal", proposal.id]}
+              staleTime={staleTime.proposal}
+              read={readProposalRevision}
+              readArg={proposal.id}
+              initialData={{ revision: `${proposal.baseVersionId ?? ""}:${proposal.decision ? "1" : "0"}` }}
+              field="revision"
+              conflictHref={`/proposals/${proposal.id}?error=conflict`}
+            >
+              <input type="hidden" name="proposalId" value={proposal.id} />
+              <input type="hidden" name="decision" value="reject" />
+              <input type="hidden" name="revision" value={`${proposal.baseVersionId ?? ""}:${proposal.decision ? "1" : "0"}`} />
+              <Button type="submit" variant="default">Reject suggestion</Button>
+            </FreshForm>
+          ) : null}
+        </>
+      )}
+    </Stack>
+  );
+}

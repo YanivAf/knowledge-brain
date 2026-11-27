@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Stack, Text, Title } from "@mantine/core";
-import { PageTitle } from "./site-frame";
+import { PageTitle } from "../components/site-frame";
 
 export default function AppError({ reset }: { error: Error; reset: () => void }) {
   return (

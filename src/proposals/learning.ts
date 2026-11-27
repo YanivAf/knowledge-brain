@@ -1,4 +1,5 @@
-import { ChangeType, LearningSignal, ProposalAction, ReviewOutcome, changeTypeLabels, proposalActionLabels } from "../terms";
+import { actionLabel, changeTypeLabel } from "./change-status";
+import { LearningSignal, ReviewOutcome } from "../terms";
 import type { LearningOutcome, LearningOverride } from "../store/article-store";
 
 export const learningNoteLimit = 500;
@@ -11,14 +12,6 @@ export type OutcomeCount = {
 };
 
 const pairKey = (changeType: string, action: string): string => `${changeType}\n${action}`;
-
-export function changeTypeLabel(value: string): string {
-  return changeTypeLabels[value as ChangeType] ?? value;
-}
-
-export function actionName(value: string): string {
-  return proposalActionLabels[value as ProposalAction] ?? value;
-}
 
 export function countsFromOutcomes(rows: LearningOutcome[]): OutcomeCount[] {
   const counts = new Map<string, OutcomeCount>();
@@ -57,7 +50,7 @@ const chooseKind = "When a change type has both propose and do not propose, prop
 
 function instruction(changeType: string, action: string, signal: LearningSignal, evidence: string): string {
   const typeName = changeTypeLabel(changeType);
-  const kind = actionName(action).toLowerCase();
+  const kind = actionLabel(action).toLowerCase();
   const verb = signal === LearningSignal.Propose ? `propose ${kind}` : `do not propose ${kind}`;
   return evidence.length > 0
     ? `When the change type is ${typeName}, ${verb}. ${evidence}`
@@ -94,7 +87,7 @@ export function learningText(counts: OutcomeCount[], overrides: LearningOverride
       const evidence = showCounts && row.count ? `Kept ${row.count.kept}, rejected ${row.count.rejected}.` : "";
       instructions.push(instruction(row.changeType, row.action, row.signal, evidence));
     } else if (row.signal === LearningSignal.Information && row.count && row.count.kept + row.count.rejected > 0) {
-      information.push(`${changeTypeLabel(row.changeType)} and ${actionName(row.action).toLowerCase()}: kept ${row.count.kept}, rejected ${row.count.rejected}.`);
+      information.push(`${changeTypeLabel(row.changeType)} and ${actionLabel(row.action).toLowerCase()}: kept ${row.count.kept}, rejected ${row.count.rejected}.`);
     }
   }
   const parts = [

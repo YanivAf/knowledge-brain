@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { log } from "../log";
 import { parseModelJson } from "../model/language-model";
+import type { Citation, AskResult } from "./result";
 import type { RetrievedSection } from "../store/article-store";
+
+export type { Citation, AskResult } from "./result";
 
 const draftSchema = z.object({
   supported: z.boolean(),
@@ -11,17 +14,6 @@ const draftSchema = z.object({
     quote: z.string(),
   })),
 });
-
-export type Citation = {
-  articleId: string;
-  title: string;
-  url: string;
-  quote: string;
-};
-
-export type AskResult =
-  | { outcome: "answer"; answer: string; citations: Citation[] }
-  | { outcome: "gap" };
 
 export function acceptDraft(modelText: string, sections: RetrievedSection[]): AskResult {
   let parsed: z.infer<typeof draftSchema>;

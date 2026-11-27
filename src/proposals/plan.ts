@@ -2,7 +2,7 @@ import { z } from "zod";
 import { parseModelJson } from "../model/language-model";
 import type { ProductChange, RetrievedSection } from "../store/article-store";
 import { ProposalAction } from "../terms";
-import { changeTypeLabel } from "./learning";
+import { changeTypeLabel } from "./change-status";
 
 const planSchema = z.object({
   proposals: z.array(z.object({

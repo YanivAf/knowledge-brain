@@ -4,7 +4,7 @@ Date: 2026-11-26
 
 ## Status
 
-Accepted
+Superseded by [decision 5](0005-async-drafts-and-one-sql-script.md)
 
 ## Context
 

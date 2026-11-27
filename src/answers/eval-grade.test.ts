@@ -114,20 +114,14 @@ test("the model is asked to decline a fact the retrieved sections do not contain
   }) ?? "", /expected a gap/);
 });
 
-test("evals ask the questions the latest articles support", () => {
-  const faq = {
-    ...limits,
-    body: `${limits.body}\nWhich plans include automations?\n**Archive a board**`,
-  };
-  const first = buildCases([guest, faq, marked], 140, "kbxevaltoken");
-  assert.equal(first.some((item) => item.question === "Which plans include automations?"), true);
-  assert.equal(first.some((item) => item.question === "How do I archive a board?"), true);
-  assert.equal(first.every((item) => item.requireAnswer || item.requireGap), true);
-  assert.equal(first.some((item) => item.requireGap), true);
-  const edited = buildCases([{
-    ...faq,
-    body: faq.body.replace("Which plans include automations?", "Which plans include guests?"),
-  }], 140, "kbxevaltoken");
-  assert.equal(edited.some((item) => item.question === "Which plans include automations?"), false);
-  assert.equal(edited.some((item) => item.question === "Which plans include guests?"), true);
+test("the fifteen questions cover different kinds and stay within the length limit", () => {
+  const cases = buildCases([guest, limits, marked], 140, "kbxevaltoken");
+  assert.equal(cases.length, 15);
+  assert.equal(cases.every((item) => item.question.length <= 140), true);
+  assert.equal(cases.some((item) => item.name === "Supported answer"), true);
+  assert.equal(cases.some((item) => item.name === "Decline" && item.requireGap), true);
+  assert.equal(cases.some((item) => item.name === "Latest version"), true);
+  assert.equal(cases.some((item) => item.name === "Chosen category" && item.category === "Views"), true);
+  assert.equal(cases.some((item) => item.name === "Change note" || item.name === "Overlap"), true);
+  assert.equal(cases.every((item) => item.requireAnswer || item.requireGap), true);
 });

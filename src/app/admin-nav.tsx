@@ -1,6 +1,6 @@
 "use client";
 
-import { Anchor, Badge, Group } from "@mantine/core";
+import { Anchor, Group } from "@mantine/core";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -31,7 +31,6 @@ export function AdminNav() {
           </Anchor>
         );
       })}
-      <Badge variant="light">Admin</Badge>
     </Group>
   );
 }

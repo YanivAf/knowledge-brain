@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseCsv } from "../csv";
-import { log } from "../log";
+import { log, logRejected } from "../log";
 import { readConfig } from "../config";
 import { compileProposalGraph } from "../graphs/proposal-graph";
 import type { ArticleStore, ProductChange } from "../store/article-store";
@@ -34,8 +34,10 @@ export async function proposeStoredChange(store: ArticleStore, change: ProductCh
   const config = readConfig();
   const claimed = store.claimProductChange(change.id);
   if (!claimed) {
+    logRejected("propose-change", "already-claimed", { changeId: change.id, status: change.status });
     return;
   }
+  log.info({ action: "propose-change", changeId: change.id, model: config.proposalDraftModel }, "proposing");
   try {
     const graph = compileProposalGraph({
       store,

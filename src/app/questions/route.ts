@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { readConfig } from "../../config";
 import { compileAnswerGraph } from "../../graphs/answer-graph";
-import { log } from "../../log";
+import { log, logRejected } from "../../log";
 import { questionFailure } from "../../notices";
+import { currentUser } from "../../identity";
 import { getLanguageModel } from "../../runtime/model";
 import { getArticleStore } from "../../store/runtime";
 
@@ -25,7 +26,14 @@ export async function POST(request: Request) {
 
   const failure = questionFailure(question, config.questionMaxChars);
   if (failure) {
+    logRejected("ask", failure, { questionLength: question.trim().length });
     return NextResponse.json({ outcome: "error", error: failure }, { status: 400 });
+  }
+
+  const user = await currentUser();
+  if (!user || user.side !== "customer") {
+    logRejected("ask", "no-customer", { userId: user?.id ?? null, side: user?.side ?? null });
+    return NextResponse.json({ outcome: "error", error: "empty", message: "Enter a username first." }, { status: 401 });
   }
 
   try {
@@ -35,7 +43,7 @@ export async function POST(request: Request) {
       modelId: config.answerDraftModel,
       retrievalLimit: config.retrievalLimit,
     });
-    const result = await graph.invoke({ question: question.trim(), category, sections: [], result: null });
+    const result = await graph.invoke({ question: question.trim(), category, actorId: user.id, sections: [], result: null });
     return NextResponse.json(result.result ?? { outcome: "gap" });
   } catch (error) {
     log.error({

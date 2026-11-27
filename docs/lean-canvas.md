@@ -8,7 +8,7 @@ TaskFlow support relies on a knowledge base of help-center articles. The product
 
 ## Customer segments
 
-The assignment names two groups who use the system: support, who ask questions, and enablement, who maintain the articles. In the interface those groups are Customer and Admin. No market segment was researched. There is no account for either.
+The assignment names two groups who use the system: support, who ask questions, and enablement, who maintain the articles. In the interface those groups are Customer and Admin. No market segment was researched. A person enters a unique username on one of those apps.
 
 ## Unique value proposition
 

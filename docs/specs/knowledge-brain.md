@@ -10,7 +10,7 @@ The provided starting point is 30 articles (`data/taskflow-kb-articles.json`) an
 
 ## Functional requirements
 
-- Customer mode and Admin mode are two processes of the same application, started together, sharing one store. Customer mode is support: ask a question and see a cited answer or a knowledge gap. That process does not publish, edit, or poll. Admin mode is enablement: browse, search, read, and edit articles, submit a free-text product change, review proposals, and poll the changelog. There is no account. Opening the admin process is what reaches those features.
+- Customer mode and Admin mode are two processes of the same application, started together, sharing one store. Customer mode is support: ask a question and see a cited answer or a knowledge gap. That process does not publish, edit, or poll. Admin mode is enablement: browse, search, read, and edit articles, submit a free-text product change, review proposals, and poll the changelog. A username entered on one process is that person's side, and the other process refuses it. Opening the admin process is what reaches those features.
 - Answer a support question only from the knowledge base, cite the articles used, and use the latest approved version only.
 - When the knowledge base lacks the information needed, decline and flag the knowledge gap.
 - Load the provided articles into this system’s store.

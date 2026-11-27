@@ -14,6 +14,7 @@ export function startChangelogPoller(): void {
   let running = false;
   const tick = () => {
     if (running) {
+      log.warn({ action: "poll-changelog", reason: "still-running" }, "rejected");
       return;
     }
     running = true;

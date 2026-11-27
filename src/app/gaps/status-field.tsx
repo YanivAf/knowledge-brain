@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Stack, Text } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import { GapStatus, gapStatusLabels, gapStatusTones } from "../../terms";
@@ -21,11 +22,13 @@ export function GapStatusField({
   status,
   hideResolved,
   gapRevision,
+  statusBy,
 }: {
   id: string;
   status: GapStatus;
   hideResolved: boolean;
   gapRevision: string;
+  statusBy: string | null;
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -44,7 +47,8 @@ export function GapStatusField({
       <input type="hidden" name="shown" value={status} />
       <input ref={statusRef} type="hidden" name="status" value={status} />
       {hideResolved ? <input type="hidden" name="hideResolved" value="1" /> : null}
-      <StatusChoice
+      <Stack gap={4}>
+        <StatusChoice
         label="Status"
         value={status}
         options={options}
@@ -72,6 +76,8 @@ export function GapStatusField({
           })();
         }}
       />
+        {statusBy ? <Text size="xs" c="dimmed">{statusBy}</Text> : null}
+      </Stack>
     </form>
   );
 }

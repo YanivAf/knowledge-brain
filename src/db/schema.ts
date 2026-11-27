@@ -16,6 +16,7 @@ export const articleVersions = sqliteTable("article_versions", {
   body: text("body").notNull(),
   createdAt: text("created_at").notNull(),
   previousVersionId: text("previous_version_id"),
+  userId: integer("user_id"),
 });
 
 export const sections = sqliteTable("sections", {
@@ -34,6 +35,7 @@ export const reviewDecisions = sqliteTable("review_decisions", {
   reason: text("reason"),
   keptBody: text("kept_body"),
   proposedBody: text("proposed_body"),
+  userId: integer("user_id"),
 });
 
 export const schemaSql = `
@@ -46,12 +48,19 @@ CREATE TABLE IF NOT EXISTS articles (
   current_version_id TEXT NOT NULL,
   visit_count INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  side TEXT NOT NULL,
+  token TEXT NOT NULL UNIQUE
+);
 CREATE TABLE IF NOT EXISTS article_versions (
   id TEXT PRIMARY KEY,
   article_id TEXT NOT NULL,
   body TEXT NOT NULL,
   created_at TEXT NOT NULL,
-  previous_version_id TEXT
+  previous_version_id TEXT,
+  user_id INTEGER
 );
 CREATE TABLE IF NOT EXISTS sections (
   id TEXT PRIMARY KEY,
@@ -79,7 +88,9 @@ CREATE TABLE IF NOT EXISTS product_changes (
   plans_affected TEXT NOT NULL DEFAULT '',
   description TEXT NOT NULL,
   published_at TEXT,
-  status TEXT NOT NULL
+  status TEXT NOT NULL,
+  user_id INTEGER,
+  retry_user_id INTEGER
 );
 CREATE TABLE IF NOT EXISTS proposals (
   id TEXT PRIMARY KEY,
@@ -99,14 +110,17 @@ CREATE TABLE IF NOT EXISTS review_decisions (
   outcome TEXT NOT NULL,
   reason TEXT,
   kept_body TEXT,
-  proposed_body TEXT
+  proposed_body TEXT,
+  user_id INTEGER
 );
 CREATE TABLE IF NOT EXISTS knowledge_gaps (
   id TEXT PRIMARY KEY,
   question TEXT NOT NULL,
   created_at TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'open',
-  kind TEXT NOT NULL DEFAULT 'unspecified'
+  kind TEXT NOT NULL DEFAULT 'unspecified',
+  user_id INTEGER,
+  status_user_id INTEGER
 );
 CREATE TABLE IF NOT EXISTS learning_pins (
   change_type TEXT NOT NULL,
@@ -117,6 +131,7 @@ CREATE TABLE IF NOT EXISTS learning_pins (
 CREATE TABLE IF NOT EXISTS learning_note (
   id TEXT PRIMARY KEY,
   body TEXT NOT NULL,
-  revision INTEGER NOT NULL DEFAULT 0
+  revision INTEGER NOT NULL DEFAULT 0,
+  user_id INTEGER
 );
 `;

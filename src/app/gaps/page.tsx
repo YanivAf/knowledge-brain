@@ -11,6 +11,7 @@ import { KeepFresh } from "../keep-fresh";
 import { readGapRevisions } from "../reads";
 import { gapRevision } from "../revisions";
 import { staleTime } from "../stale-time";
+import { LocalTime } from "../local-time";
 import { GapStatusField } from "./status-field";
 
 export const dynamic = "force-dynamic";
@@ -64,8 +65,13 @@ export default async function GapsPage({
               <TableRow key={gap.id}>
                 <TableCell>{gap.question}</TableCell>
                 <TableCell>{gapKindLabels[gap.kind]}</TableCell>
-                <TableCell>{gap.createdAt}</TableCell>
-                <TableCell><GapStatusField id={gap.id} status={gap.status} hideResolved={hideResolved} gapRevision={revision} /></TableCell>
+                <TableCell>
+                  <Stack gap={2}>
+                    <LocalTime value={gap.createdAt} />
+                    {gap.username ? <Text size="xs" c="dimmed">{gap.username}</Text> : null}
+                  </Stack>
+                </TableCell>
+                <TableCell><GapStatusField id={gap.id} status={gap.status} hideResolved={hideResolved} gapRevision={revision} statusBy={gap.statusUsername} /></TableCell>
               </TableRow>
             ))}
           </TableBody>

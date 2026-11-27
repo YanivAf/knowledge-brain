@@ -55,11 +55,11 @@ Proposing and reviewing:
 
 ## Modes
 
-Customer mode and Admin mode are two processes started by one command, on two ports. Customer is support. Admin is enablement. The customer process mounts the ask route only. The admin process mounts the article, proposal, and manual-change routes, and it runs the poller. Neither process has a mode switch. A request to publish does not exist on the customer port. There is still no account: anyone who can open the admin port can review. A later sign-in, on an internal address, would be what limits who can publish.
+Customer mode and Admin mode are two processes started by one command, on two ports. Customer is support. Admin is enablement. The customer process mounts the ask route only. The admin process mounts the article, proposal, and manual-change routes, and it runs the poller. Neither process has a mode switch. A request to publish does not exist on the customer port. A username entered on one process is that side, and the other process refuses it. The screen shows who did each action.
 
 ## API
 
-REST. Writes do not take a user id. There is no account. The mode is which process is listening, not a field in the request.
+REST. Writes store the username's id. The mode is which process is listening, not a field in the request.
 
 - `POST /questions` streams status, then a cited answer or a knowledge gap.
 - `GET /articles`, `GET /articles/:id`, `PUT /articles/:id` with the article version the editor had open.
@@ -107,7 +107,7 @@ Each item is the choice, what it gives up, why this task is built that way, and 
 - **Sections for an answer, the full article for an edit.** Gives up putting every article in the prompt, and gives up drafting an edit from one paragraph. Answers must not wander. An edit must not leave the rest of the article false. Improvement: hybrid keyword and vector search behind `SectionRetriever`, in this same file, once questions are paraphrased across a thousand articles.
 - **Code accepts the answer.** Gives up showing tokens as they are generated, and gives up a confidence number as the gate. Models sound sure when they are wrong. A search-only tool still lets the model add a sentence the article never said. Status can stream immediately. The answer waits for the quote check. Improvement: a stronger verify model through configuration if the free model misses supported questions or lets a weak quote through. The check stays in code.
 - **A key the reviewer supplies.** Gives up calling a model that exists only inside one person’s editor subscription. Those models are not an endpoint for someone who clones the repository. Default is a Gemini Flash model on the free tier. Groq’s free tier is the failover. Improvement: any stronger model on the same base URL and key.
-- **No login.** Gives up knowing who accepted an article. One reviewer runs one laptop, with both ports open. The customer process cannot publish because those routes are not mounted. Anyone who can open the admin port still can. A Google sign-in would add an OAuth project and break the local start. Improvement: the company identity provider on the admin process, support allowed to ask, enablement allowed to publish, the person taken from the session.
+- **Username, not a company identity provider.** A person types a unique username on one app. That username is refused on the other app, and actions show it. Anyone who can open the port can still choose a new username. A company identity provider would replace that.
 - **Repository security, not a compliance program.** Gives up a control program, residency rules, and retention paperwork. The articles are fictional, and that program would not make an answer more true. Improvement: an audit of who approved which article version, next to sign-in, if the text were real customer content.
 - **Keyword search first.** Gives up embeddings on the first build. For these short articles, title, category, tags, and full text are the right index. Improvement: the hybrid index above. The store stays.
 - **Logs to the terminal.** Gives up a metrics product. A collector would be a second process and an account. The spans are already the shape those tools take. Improvement: export the same spans.

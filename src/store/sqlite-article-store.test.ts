@@ -351,3 +351,24 @@ test("an archived article leaves search and can be restored from the previous te
   assert.equal(restored.ok, true);
   assert.equal(store.searchSections("Free plan you can create up to 3 boards", 8).some((section) => section.articleId === "kb-001"), true);
 });
+
+test("a username keeps the side of the app it was entered on", () => {
+  const { store } = seededStore();
+  const ada = store.createUser("Ada", "admin");
+  assert.equal(ada.id, 1);
+  assert.equal(store.userByUsername("ada")?.id, ada.id);
+  assert.equal(store.userByToken(ada.token)?.side, "admin");
+  const bo = store.createUser("Bo", "customer");
+  assert.equal(bo.id, 2);
+  const articleId = store.createArticle({ title: "Guests", category: "Boards", tags: [], body: "Guests can comment.", userId: ada.id });
+  assert.equal(store.listVersions(articleId).at(-1)?.username, "Ada");
+  store.recordGap("How do guests comment?", GapKind.Missing, bo.id);
+  assert.equal(store.listGaps()[0]?.username, "Bo");
+  const gap = store.listGaps()[0]!;
+  assert.equal(store.setGapStatus(gap.id, GapStatus.Open, GapStatus.Acknowledged, ada.id).ok, true);
+  assert.equal(store.listGaps().find((item) => item.id === gap.id)?.statusUsername, "Ada");
+  assert.equal(store.setGapStatus(gap.id, GapStatus.Acknowledged, GapStatus.Open, ada.id).ok, true);
+  const reopened = store.listGaps().find((item) => item.id === gap.id);
+  assert.equal(reopened?.status, GapStatus.Open);
+  assert.equal(reopened?.statusUsername, null);
+});

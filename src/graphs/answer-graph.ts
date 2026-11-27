@@ -12,6 +12,10 @@ const AnswerState = Annotation.Root({
     reducer: (_left, right) => right,
     default: () => "",
   }),
+  actorId: Annotation<number | null>({
+    reducer: (_left, right) => right,
+    default: () => null,
+  }),
   sections: Annotation<RetrievedSection[]>({
     reducer: (_left, right) => right,
     default: () => [],
@@ -36,9 +40,11 @@ export function compileAnswerGraph(input: {
         articles: [...new Set(sections.map((section) => section.articleId))],
       }, "sections retrieved");
       if (sections.length === 0) {
-        if (gapIsInformative(state.question)) {
-          input.store.recordGap(state.question, GapKind.Missing);
+        const recorded = gapIsInformative(state.question);
+        if (recorded) {
+          input.store.recordGap(state.question, GapKind.Missing, state.actorId ?? undefined);
         }
+        log.info({ question: state.question, outcome: "gap", recorded, actorId: state.actorId }, "answer ready");
         return { sections, result: { outcome: "gap" as const } };
       }
       return { sections, result: null };
@@ -53,10 +59,11 @@ export function compileAnswerGraph(input: {
       log.info({
         question: state.question,
         outcome: result.outcome,
+        actorId: state.actorId,
         articles: result.outcome === "answer" ? result.citations.map((citation) => citation.articleId) : [],
       }, "answer ready");
       if (result.outcome === "gap" && gapIsInformative(state.question)) {
-        input.store.recordGap(state.question, GapKind.Missing);
+        input.store.recordGap(state.question, GapKind.Missing, state.actorId ?? undefined);
       }
       if (result.outcome === "answer") {
         input.store.recordVisits(result.citations.map((citation) => citation.articleId));

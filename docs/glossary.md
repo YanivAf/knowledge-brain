@@ -102,22 +102,26 @@ Do not call it a click, a page view, or a popularity score.
 
 The people who write and maintain the articles, and who review proposals.
 
-In the interface they are Admin. That name is the mode, not an account.
+In the interface they are Admin. A person enters a unique username on the admin app. That username cannot be used on the customer app.
 
 ## Customer
 
-The interface name for support, the person who asks a support question.
+The interface name for support, the person who asks a support question. A person enters a unique username on the customer app. That username cannot be used on the admin app.
 
-Do not use Customer to mean a paid TaskFlow seat, and do not store it as an account.
+Do not use Customer to mean a paid TaskFlow seat.
 
 ## Admin
 
-The interface name for enablement.
+The interface name for enablement. A person with a username entered on the admin app. The database assigns the next integer id.
 
-Do not use Admin to mean a permission, a role check, or an account. This record has no accounts.
+Do not use Admin to mean a permission check inside one process. The side is the app the username was entered on.
 
 ## Mode
 
 Which process is running. Customer mode is a process that only answers support questions. Admin mode is a process for the articles, the editor, the review queue, free-text product changes, and the changelog poll.
 
-Both processes can run at the same time. They share one article store. There is no account, and there is no switch inside the page.
+Both processes can run at the same time. They share one article store. There is no switch inside the page. A username entered on one process is refused on the other.
+
+## User
+
+A username stored with the next integer id. The username is unique. The app it was entered on is its side, admin or customer. Actions store that id, and the screen shows the username.

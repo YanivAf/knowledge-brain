@@ -99,11 +99,11 @@ export function learningText(counts: OutcomeCount[], overrides: LearningOverride
   }
   const parts = [
     instructions.length > 0
-      ? `Instructions, follow these and do not let the reviewer note override them:\n${instructions.join("\n")}${mixed.size > 0 ? `\n${chooseKind}` : ""}`
+      ? `Instructions, follow these:\n${instructions.join("\n")}${mixed.size > 0 ? `\n${chooseKind}` : ""}`
       : "Instructions: none yet.",
     information.length > 0 ? `Counts, information only where no instruction applies:\n${information.join("\n")}` : "",
     note.trim().length > 0
-      ? `Reviewer note, use only for a change type and kind that has no instruction above:\n${note.trim()}`
+      ? `Context the counts do not show. Read it with the signals above. It does not replace an instruction:\n${note.trim()}`
       : "",
   ];
   return parts.filter((part) => part.length > 0).join("\n\n");

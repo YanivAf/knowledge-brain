@@ -1,4 +1,5 @@
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
+import { log } from "../log";
 import type { LanguageModel } from "../model/language-model";
 import { proposalPrompt, readPlan } from "../proposals/plan";
 import { countsFromOutcomes, learningText } from "../proposals/learning";
@@ -23,9 +24,15 @@ export function compileProposalGraph(input: {
   retrievalLimit: number;
 }) {
   return new StateGraph(ProposalState)
-    .addNode("retrieve", (state) => ({
-      sections: input.store.searchSections(`${state.change.title} ${state.change.description}`, input.retrievalLimit),
-    }))
+    .addNode("retrieve", (state) => {
+      const sections = input.store.searchSections(`${state.change.title} ${state.change.description}`, input.retrievalLimit);
+      log.info({
+        changeId: state.change.id,
+        sections: sections.length,
+        articles: [...new Set(sections.map((section) => section.articleId))],
+      }, "proposal sections retrieved");
+      return { sections };
+    })
     .addNode("draft", async (state) => {
       const articleIds = [...new Set(state.sections.map((section) => section.articleId))];
       const articles = articleIds.flatMap((id) => {
@@ -40,6 +47,12 @@ export function compileProposalGraph(input: {
       const prompt = proposalPrompt(state.change, state.sections, articles, learning);
       const text = await input.model.complete({ model: input.modelId, ...prompt });
       const planned = readPlan(text, new Set(articleIds));
+      log.info({
+        changeId: state.change.id,
+        model: input.modelId,
+        planned: planned.length,
+        actions: planned.map((proposal) => proposal.action),
+      }, "proposal plan read");
       const saved = input.store.saveProposals(planned.map((proposal) => ({
         productChangeId: state.change.id,
         articleId: proposal.articleId,

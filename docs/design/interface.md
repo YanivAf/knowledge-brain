@@ -28,7 +28,7 @@ The product-change table lists what changed in TaskFlow. A column that shows an 
 
 ## Learning
 
-Learning lists every change type and proposal kind. Proposal kind uses the same pills as Review proposals. Kept and rejected are the review counts. The signal is a segmented control. None is gray, information is blue, propose is green, and do not propose is red. The selected segment is filled with that color. Beside the field, a green check and the words system recommendation show while the selected value is the calculated signal. After a different value is selected, a yellow warning and the word recommended name the calculated signal. When a change type has both propose and do not propose, the next proposal uses the kind the kept and rejected counts make more probable. The reviewer note is separate and does not replace an instruction.
+Learning lists every change type and proposal kind. Proposal kind uses the same pills as Review proposals. Kept and rejected are the review counts. The signal is a segmented control. None is gray, information is blue, propose is green, and do not propose is red. The selected segment is filled with that color. Beside the field, a green check and the words system recommendation show while the selected value is the calculated signal. After a different value is selected, a yellow warning and the word recommended name the calculated signal. When a change type has both propose and do not propose, the next proposal uses the kind the kept and rejected counts make more probable. Context is optional text the counts do not show. The next proposal reads it with the signals. It does not replace Propose or Do not propose.
 
 ## Review proposals
 

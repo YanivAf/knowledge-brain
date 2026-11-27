@@ -12,6 +12,7 @@ import { getArticleStore } from "../../../store/runtime";
 import { FreshForm } from "../../fresh-form";
 import { readChangeRevision } from "../../reads";
 import { staleTime } from "../../stale-time";
+import { LocalTime } from "../../local-time";
 import { retryChange } from "../actions";
 import { plansText } from "../plans";
 
@@ -51,7 +52,7 @@ export default async function ChangePage({
           </TableRow>
           <TableRow>
             <TableHeader>Published at</TableHeader>
-            <TableCell>{change.publishedAt ?? ""}</TableCell>
+            <TableCell>{change.publishedAt ? <LocalTime value={change.publishedAt} /> : ""}</TableCell>
           </TableRow>
           <TableRow>
             <TableHeader>Plans affected</TableHeader>
@@ -86,6 +87,15 @@ export default async function ChangePage({
                     <Button type="submit" variant="default" size="xs">Retry</Button>
                   </FreshForm>
                 ) : null}
+              </Stack>
+            </TableCell>
+          </TableRow>
+          <TableRow>
+            <TableHeader>By</TableHeader>
+            <TableCell>
+              <Stack gap={2}>
+                {change.username ? <Text size="sm">{change.username}</Text> : null}
+                {change.retryUsername ? <Text size="sm">{`Retry ${change.retryUsername}`}</Text> : null}
               </Stack>
             </TableCell>
           </TableRow>

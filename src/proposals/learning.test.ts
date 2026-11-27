@@ -28,7 +28,8 @@ test("a strong count is an instruction and a thin count stays information", () =
   ], [], "Prefer an update when only part of the feature is going away.");
   assert.match(text, /When the change type is Deprecation, do not propose archive\. Kept 0, rejected 4\./);
   assert.match(text, /Deprecation and update: kept 1, rejected 1\./);
-  assert.match(text, /use only for a change type and kind that has no instruction above/);
+  assert.match(text, /Context the counts do not show/);
+  assert.match(text, /It does not replace an instruction/);
   assert.match(text, /Prefer an update/);
 });
 

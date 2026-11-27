@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { log } from "../log";
 import { archivedArticleBody } from "../proposals/archive";
 import { sectionsFromBody } from "../sections";
@@ -10,6 +10,7 @@ import { openDatabase, type OpenedDatabase } from "../db/open";
 import { ChangeSource, DraftStatus, GapKind, GapStatus, LearningSignal, ProposalAction, ProposalListState, ReviewOutcome } from "../terms";
 import type {
   AcceptedProposal,
+  AppUser,
   ArticleDetail,
   ArticleList,
   ArticleListFilter,
@@ -83,6 +84,13 @@ class SqliteArticleStore implements ArticleStore {
       "ALTER TABLE knowledge_gaps ADD COLUMN kind TEXT NOT NULL DEFAULT 'unspecified'",
       "ALTER TABLE articles ADD COLUMN visit_count INTEGER NOT NULL DEFAULT 0",
       "ALTER TABLE learning_note ADD COLUMN revision INTEGER NOT NULL DEFAULT 0",
+      "ALTER TABLE learning_note ADD COLUMN user_id INTEGER",
+      "ALTER TABLE article_versions ADD COLUMN user_id INTEGER",
+      "ALTER TABLE review_decisions ADD COLUMN user_id INTEGER",
+      "ALTER TABLE knowledge_gaps ADD COLUMN user_id INTEGER",
+      "ALTER TABLE knowledge_gaps ADD COLUMN status_user_id INTEGER",
+      "ALTER TABLE product_changes ADD COLUMN user_id INTEGER",
+      "ALTER TABLE product_changes ADD COLUMN retry_user_id INTEGER",
     ]) {
       try {
         this.opened.sqlite.exec(statement);
@@ -207,16 +215,16 @@ class SqliteArticleStore implements ArticleStore {
   }
 
   listVersions(articleId: string): StoredVersion[] {
-    return this.opened.db
-      .select({
-        id: articleVersions.id,
-        createdAt: articleVersions.createdAt,
-        previousVersionId: articleVersions.previousVersionId,
-      })
-      .from(articleVersions)
-      .where(eq(articleVersions.articleId, articleId))
-      .orderBy(asc(articleVersions.createdAt))
-      .all();
+    return this.opened.sqlite
+      .prepare(
+        `SELECT article_versions.id AS id, article_versions.created_at AS createdAt,
+                article_versions.previous_version_id AS previousVersionId, users.username AS username
+         FROM article_versions
+         LEFT JOIN users ON users.id = article_versions.user_id
+         WHERE article_versions.article_id = ?
+         ORDER BY article_versions.created_at`,
+      )
+      .all(articleId) as StoredVersion[];
   }
 
   saveManualEdit(edit: ManualEdit): SaveResult {
@@ -228,6 +236,7 @@ class SqliteArticleStore implements ArticleStore {
       category: edit.category,
       tags: JSON.stringify(edit.tags),
       decision: null,
+      userId: edit.userId ?? null,
     });
   }
 
@@ -237,6 +246,7 @@ class SqliteArticleStore implements ArticleStore {
       baseVersionId: proposal.baseVersionId,
       body: proposal.body,
       decision: proposal,
+      userId: proposal.userId ?? null,
     });
   }
 
@@ -248,6 +258,7 @@ class SqliteArticleStore implements ArticleStore {
     category?: string;
     tags?: string;
     decision: AcceptedProposal | null;
+    userId: number | null;
   }): SaveResult {
     const run = this.opened.sqlite.transaction((): SaveResult => {
       const current = this.opened.db
@@ -278,6 +289,7 @@ class SqliteArticleStore implements ArticleStore {
         body: input.body,
         createdAt: new Date().toISOString(),
         previousVersionId: current.currentVersionId,
+        userId: input.userId,
       }).run();
       const title = input.title ?? current.title;
       const category = input.category ?? current.category;
@@ -299,6 +311,7 @@ class SqliteArticleStore implements ArticleStore {
           reason: input.decision.reason,
           keptBody: input.body,
           proposedBody: input.decision.proposedBody,
+          userId: input.userId,
         }).run();
       }
       return { ok: true, versionId };
@@ -321,6 +334,7 @@ class SqliteArticleStore implements ArticleStore {
     url: string,
     body: string,
     previousVersionId: string | null,
+    userId: number | null = null,
   ): void {
     const versionId = randomUUID();
     const tagText = JSON.stringify(tags);
@@ -330,6 +344,7 @@ class SqliteArticleStore implements ArticleStore {
       body,
       createdAt: new Date().toISOString(),
       previousVersionId,
+      userId,
     }).run();
     this.opened.db.insert(articles).values({
       id,
@@ -418,12 +433,12 @@ class SqliteArticleStore implements ArticleStore {
       .all() as VisitedArticle[];
   }
 
-  insertProductChange(change: Omit<ProductChange, "status">): boolean {
+  insertProductChange(change: Omit<ProductChange, "status" | "username" | "retryUsername"> & { userId?: number }): boolean {
     const result = this.opened.sqlite
       .prepare(
         `INSERT OR IGNORE INTO product_changes
-         (id, source, title, change_type, plans_affected, description, published_at, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, source, title, change_type, plans_affected, description, published_at, status, user_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         change.id,
@@ -434,6 +449,7 @@ class SqliteArticleStore implements ArticleStore {
         change.description,
         change.publishedAt,
         DraftStatus.Received,
+        change.userId ?? null,
       );
     return result.changes === 1;
   }
@@ -442,7 +458,9 @@ class SqliteArticleStore implements ArticleStore {
     return this.opened.sqlite
       .prepare(
         `SELECT id, source, title, change_type AS changeType, plans_affected AS plansAffected,
-                description, published_at AS publishedAt, status
+                description, published_at AS publishedAt, status,
+                (SELECT username FROM users WHERE users.id = product_changes.user_id) AS username,
+                (SELECT username FROM users WHERE users.id = product_changes.retry_user_id) AS retryUsername
          FROM product_changes ORDER BY id`,
       )
       .all() as ProductChange[];
@@ -459,7 +477,9 @@ class SqliteArticleStore implements ArticleStore {
     const row = this.opened.sqlite
       .prepare(
         `SELECT id, source, title, change_type AS changeType, plans_affected AS plansAffected,
-                description, published_at AS publishedAt, status
+                description, published_at AS publishedAt, status,
+                (SELECT username FROM users WHERE users.id = product_changes.user_id) AS username,
+                (SELECT username FROM users WHERE users.id = product_changes.retry_user_id) AS retryUsername
          FROM product_changes WHERE id = ?`,
       )
       .get(id) as ProductChange | undefined;
@@ -514,7 +534,9 @@ class SqliteArticleStore implements ArticleStore {
       .prepare(
         `SELECT id, source, title, change_type AS changeType, plans_affected AS plansAffected,
                 description, published_at AS publishedAt, status,
-                (SELECT count(*) FROM proposals WHERE proposals.product_change_id = product_changes.id) AS proposalCount
+                (SELECT count(*) FROM proposals WHERE proposals.product_change_id = product_changes.id) AS proposalCount,
+                (SELECT username FROM users WHERE users.id = product_changes.user_id) AS username,
+                (SELECT username FROM users WHERE users.id = product_changes.retry_user_id) AS retryUsername
          FROM product_changes ${where}
          ORDER BY published_at DESC, id DESC
          LIMIT ?`,
@@ -657,7 +679,8 @@ class SqliteArticleStore implements ArticleStore {
                 proposals.base_version_id AS baseVersionId,
                 articles.current_version_id AS currentVersionId, article_versions.body AS currentBody,
                 review_decisions.outcome AS outcome, review_decisions.reason AS reason,
-                review_decisions.kept_body AS keptBody, review_decisions.proposed_body AS submittedBody
+                review_decisions.kept_body AS keptBody, review_decisions.proposed_body AS submittedBody,
+                (SELECT username FROM users WHERE users.id = review_decisions.user_id) AS username
          FROM proposals
          LEFT JOIN review_decisions ON review_decisions.proposal_id = proposals.id
          LEFT JOIN articles ON articles.id = proposals.article_id
@@ -669,6 +692,7 @@ class SqliteArticleStore implements ArticleStore {
         reason: string | null;
         keptBody: string | null;
         submittedBody: string | null;
+        username: string | null;
       }) | undefined;
     if (!row) {
       return null;
@@ -686,12 +710,12 @@ class SqliteArticleStore implements ArticleStore {
       currentVersionId: row.currentVersionId,
       currentBody: row.currentBody,
       decision: outcome
-        ? { outcome, reason: row.reason, keptBody: row.keptBody, proposedBody: row.submittedBody }
+        ? { outcome, reason: row.reason, keptBody: row.keptBody, proposedBody: row.submittedBody, username: row.username }
         : null,
     };
   }
 
-  rejectProposal(proposalId: string, reason: string | null, proposedBody: string): SaveResult {
+  rejectProposal(proposalId: string, reason: string | null, proposedBody: string, userId?: number): SaveResult {
     const run = this.opened.sqlite.transaction((): SaveResult => {
       const existing = this.opened.sqlite
         .prepare("SELECT id FROM review_decisions WHERE proposal_id = ?")
@@ -705,10 +729,10 @@ class SqliteArticleStore implements ArticleStore {
       }
       this.opened.sqlite
         .prepare(
-          `INSERT INTO review_decisions (id, proposal_id, outcome, reason, kept_body, proposed_body)
-           VALUES (?, ?, ?, ?, NULL, ?)`,
+          `INSERT INTO review_decisions (id, proposal_id, outcome, reason, kept_body, proposed_body, user_id)
+           VALUES (?, ?, ?, ?, NULL, ?, ?)`,
         )
-        .run(randomUUID(), proposalId, ReviewOutcome.Reject, reason, proposedBody);
+        .run(randomUUID(), proposalId, ReviewOutcome.Reject, reason, proposedBody, userId ?? null);
       return { ok: true, versionId: "" };
     });
     return run.immediate();
@@ -721,6 +745,7 @@ class SqliteArticleStore implements ArticleStore {
     reason: string | null;
     outcome: ReviewOutcome.Accept | ReviewOutcome.EditAndAccept;
     proposedBody: string;
+    userId?: number;
   }): SaveResult {
     const run = this.opened.sqlite.transaction((): SaveResult => {
       const existing = this.opened.sqlite
@@ -730,7 +755,7 @@ class SqliteArticleStore implements ArticleStore {
         return { ok: false, reason: "already_decided" };
       }
       const articleId = `kb-${randomUUID().slice(0, 8)}`;
-      this.insertCurrent(articleId, input.title, "Boards", [], `https://help.taskflow.example/articles/${articleId}`, input.body, null);
+      this.insertCurrent(articleId, input.title, "Boards", [], `https://help.taskflow.example/articles/${articleId}`, input.body, null, input.userId ?? null);
       const article = this.getArticle(articleId);
       this.opened.db.insert(reviewDecisions).values({
         id: randomUUID(),
@@ -739,6 +764,7 @@ class SqliteArticleStore implements ArticleStore {
         reason: input.reason,
         keptBody: input.body,
         proposedBody: input.proposedBody,
+        userId: input.userId ?? null,
       }).run();
       return { ok: true, versionId: article?.versionId ?? "" };
     });
@@ -780,7 +806,19 @@ class SqliteArticleStore implements ArticleStore {
     return row?.revision ?? 0;
   }
 
-  saveLearning(overrides: LearningOverride[], note: string, revision: number): SaveResult {
+  learningActor(): string | null {
+    const row = this.opened.sqlite
+      .prepare(
+        `SELECT users.username AS username
+         FROM learning_note
+         LEFT JOIN users ON users.id = learning_note.user_id
+         WHERE learning_note.id = 'note'`,
+      )
+      .get() as { username: string | null } | undefined;
+    return row?.username ?? null;
+  }
+
+  saveLearning(overrides: LearningOverride[], note: string, revision: number, userId?: number): SaveResult {
     const run = this.opened.sqlite.transaction((): SaveResult => {
       const current = this.learningRevision();
       if (current !== revision) {
@@ -794,11 +832,11 @@ class SqliteArticleStore implements ArticleStore {
       }
       const saved = this.opened.sqlite
         .prepare(
-          `INSERT INTO learning_note (id, body, revision) VALUES ('note', ?, ?)
-           ON CONFLICT(id) DO UPDATE SET body = excluded.body, revision = excluded.revision
+          `INSERT INTO learning_note (id, body, revision, user_id) VALUES ('note', ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET body = excluded.body, revision = excluded.revision, user_id = excluded.user_id
            WHERE learning_note.revision = ?`,
         )
-        .run(note, next, current);
+        .run(note, next, userId ?? null, current);
       if (saved.changes !== 1) {
         throw new Error("learning-conflict");
       }
@@ -814,29 +852,33 @@ class SqliteArticleStore implements ArticleStore {
     }
   }
 
-  recordGap(question: string, kind: GapKind): void {
+  recordGap(question: string, kind: GapKind, userId?: number): void {
     this.opened.sqlite
-      .prepare("INSERT INTO knowledge_gaps (id, question, created_at, status, kind) VALUES (?, ?, ?, ?, ?)")
-      .run(randomUUID(), question, new Date().toISOString(), GapStatus.Open, kind);
+      .prepare("INSERT INTO knowledge_gaps (id, question, created_at, status, kind, user_id) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(randomUUID(), question, new Date().toISOString(), GapStatus.Open, kind, userId ?? null);
   }
 
   listGaps(): KnowledgeGapRecord[] {
     return this.opened.sqlite
       .prepare(
-        `SELECT id, question, created_at AS createdAt, status, kind
-         FROM knowledge_gaps WHERE kind = ? ORDER BY created_at DESC`,
+        `SELECT knowledge_gaps.id AS id, question, created_at AS createdAt, status, kind,
+                asked.username AS username, changed.username AS statusUsername
+         FROM knowledge_gaps
+         LEFT JOIN users asked ON asked.id = knowledge_gaps.user_id
+         LEFT JOIN users changed ON changed.id = knowledge_gaps.status_user_id
+         WHERE kind = ? ORDER BY created_at DESC`,
       )
       .all(GapKind.Missing) as KnowledgeGapRecord[];
   }
 
-  setGapStatus(id: string, shown: GapStatus, status: GapStatus): SaveResult {
+  setGapStatus(id: string, shown: GapStatus, status: GapStatus, userId?: number): SaveResult {
     const saved = this.opened.sqlite
-      .prepare("UPDATE knowledge_gaps SET status = ? WHERE id = ? AND status = ?")
-      .run(status, id, shown);
+      .prepare("UPDATE knowledge_gaps SET status = ?, status_user_id = ? WHERE id = ? AND status = ?")
+      .run(status, status === GapStatus.Open ? null : userId ?? null, id, shown);
     return saved.changes === 1 ? { ok: true, versionId: id } : { ok: false, reason: "conflict" };
   }
 
-  createArticle(input: { title: string; category: string; tags: string[]; body: string }): string {
+  createArticle(input: { title: string; category: string; tags: string[]; body: string; userId?: number }): string {
     const articleId = `kb-${randomUUID().slice(0, 8)}`;
     this.insertCurrent(
       articleId,
@@ -846,6 +888,7 @@ class SqliteArticleStore implements ArticleStore {
       `https://help.taskflow.example/articles/${articleId}`,
       input.body,
       null,
+      input.userId ?? null,
     );
     return articleId;
   }
@@ -865,6 +908,32 @@ class SqliteArticleStore implements ArticleStore {
       }
     }
     return [...tags].sort((left, right) => left.localeCompare(right));
+  }
+
+  userByToken(token: string): AppUser | null {
+    const row = this.opened.sqlite
+      .prepare("SELECT id, username, side, token FROM users WHERE token = ?")
+      .get(token) as AppUser | undefined;
+    return row ?? null;
+  }
+
+  userByUsername(username: string): AppUser | null {
+    const row = this.opened.sqlite
+      .prepare("SELECT id, username, side, token FROM users WHERE username = ? COLLATE NOCASE")
+      .get(username) as AppUser | undefined;
+    return row ?? null;
+  }
+
+  createUser(username: string, side: "admin" | "customer"): AppUser {
+    const token = randomUUID();
+    const saved = this.opened.sqlite
+      .prepare("INSERT INTO users (username, side, token) VALUES (?, ?, ?)")
+      .run(username, side, token);
+    return { id: Number(saved.lastInsertRowid), username, side, token };
+  }
+
+  noteRetry(id: string, userId: number): void {
+    this.opened.sqlite.prepare("UPDATE product_changes SET retry_user_id = ? WHERE id = ?").run(userId, id);
   }
 }
 

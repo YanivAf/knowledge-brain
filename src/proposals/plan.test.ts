@@ -14,6 +14,8 @@ const change: ProductChange = {
   description: "Guests can now comment on boards on the Pro plan.",
   publishedAt: null,
   status: DraftStatus.Proposing,
+  username: null,
+  retryUsername: null,
 };
 
 test("a proposal sees the change type and the learning text", () => {

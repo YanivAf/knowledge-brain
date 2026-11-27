@@ -1,10 +1,11 @@
 "use client";
 
-import { Anchor, AppShell, Badge, Container, Group, Stack, Title } from "@mantine/core";
+import { Anchor, AppShell, Badge, Box, Button, Container, Group, Stack, Title } from "@mantine/core";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AdminNav } from "./admin-nav";
+import { signOut } from "./sign-in-action";
 
 const PageTitleContext = createContext<(title: string) => void>(() => {});
 
@@ -44,7 +45,7 @@ function fallbackTitle(pathname: string, admin: boolean): string {
   return "TaskFlow Knowledge Brain";
 }
 
-export function SiteFrame({ admin, children }: { admin: boolean; children: ReactNode }) {
+export function SiteFrame({ admin, username, children }: { admin: boolean; username: string | null; children: ReactNode }) {
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
@@ -68,7 +69,20 @@ export function SiteFrame({ admin, children }: { admin: boolean; children: React
               )}
               <Title order={2}>{shown}</Title>
             </Stack>
-            {admin ? <AdminNav /> : <Badge variant="light">Customer</Badge>}
+            {username ? (
+              <Group gap="lg" wrap="nowrap">
+                {admin ? <AdminNav /> : null}
+                <Box pl={admin ? "md" : 0} style={admin ? { borderLeft: "1px solid var(--mantine-color-default-border)" } : undefined}>
+                  <Group gap="xs" wrap="nowrap">
+                    <Badge variant="light">{admin ? "Admin" : "Customer"}</Badge>
+                    <Badge variant="light" style={{ textTransform: "none" }}>{username}</Badge>
+                    <form action={signOut}>
+                      <Button type="submit" variant="default" size="compact-sm">Switch user</Button>
+                    </form>
+                  </Group>
+                </Box>
+              </Group>
+            ) : null}
           </Group>
         </AppShell.Header>
         <AppShell.Main>

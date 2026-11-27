@@ -143,6 +143,12 @@ export default async function ProposalPage({
               </TableCell>
             </TableRow>
           ) : null}
+          {decision?.username ? (
+            <TableRow>
+              <TableHeader>Reviewed by</TableHeader>
+              <TableCell>{decision.username}</TableCell>
+            </TableRow>
+          ) : null}
           {decision?.reason ? (
             <TableRow>
               <TableHeader>Reviewer notes</TableHeader>

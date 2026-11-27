@@ -32,6 +32,7 @@ export type StoredVersion = {
   id: string;
   createdAt: string;
   previousVersionId: string | null;
+  username: string | null;
 };
 
 export type SaveResult =
@@ -45,6 +46,7 @@ export type ManualEdit = {
   category: string;
   tags: string[];
   body: string;
+  userId?: number;
 };
 
 export type AcceptedProposal = {
@@ -55,6 +57,7 @@ export type AcceptedProposal = {
   outcome: ReviewOutcome.Accept | ReviewOutcome.EditAndAccept;
   reason: string | null;
   proposedBody: string;
+  userId?: number;
 };
 
 export type ProductChange = {
@@ -66,6 +69,8 @@ export type ProductChange = {
   description: string;
   publishedAt: string | null;
   status: DraftStatus;
+  username: string | null;
+  retryUsername: string | null;
 };
 
 export type ProposalRecord = {
@@ -84,6 +89,7 @@ export type ProposalDecision = {
   reason: string | null;
   keptBody: string | null;
   proposedBody: string | null;
+  username: string | null;
 };
 
 export type ReviewedProposal = ProposalRecord & {
@@ -145,6 +151,8 @@ export type KnowledgeGapRecord = {
   createdAt: string;
   status: GapStatus;
   kind: GapKind;
+  username: string | null;
+  statusUsername: string | null;
 };
 
 export type LearningOutcome = {
@@ -173,7 +181,7 @@ export interface ArticleStore {
   searchSections(query: string, limit: number, category?: string): RetrievedSection[];
   recordVisits(articleIds: string[]): void;
   topVisitedArticles(): VisitedArticle[];
-  insertProductChange(change: Omit<ProductChange, "status">): boolean;
+  insertProductChange(change: Omit<ProductChange, "status" | "username" | "retryUsername"> & { userId?: number }): boolean;
   listProductChanges(): ProductChange[];
   getProductChange(id: string): ProductChange | null;
   proposalCount(productChangeId: string): number;
@@ -184,7 +192,7 @@ export interface ArticleStore {
   listWaitingProposals(): Array<ProposalRecord & { currentVersionId: string | null; currentBody: string | null }>;
   listReviewProposals(filter?: ProposalListFilter): ProposalList;
   getProposal(id: string): ReviewedProposal | null;
-  rejectProposal(proposalId: string, reason: string | null, proposedBody: string): SaveResult;
+  rejectProposal(proposalId: string, reason: string | null, proposedBody: string, userId?: number): SaveResult;
   publishNewArticle(input: {
     proposalId: string;
     title: string;
@@ -192,18 +200,31 @@ export interface ArticleStore {
     reason: string | null;
     outcome: ReviewOutcome.Accept | ReviewOutcome.EditAndAccept;
     proposedBody: string;
+    userId?: number;
   }): SaveResult;
   learningOutcomes(): LearningOutcome[];
   learningOverrides(): LearningOverride[];
   learningNote(): string;
+  learningActor(): string | null;
   learningRevision(): number;
-  saveLearning(overrides: LearningOverride[], note: string, revision: number): SaveResult;
-  recordGap(question: string, kind: GapKind): void;
+  saveLearning(overrides: LearningOverride[], note: string, revision: number, userId?: number): SaveResult;
+  recordGap(question: string, kind: GapKind, userId?: number): void;
   listGaps(): KnowledgeGapRecord[];
-  setGapStatus(id: string, shown: GapStatus, status: GapStatus): SaveResult;
-  createArticle(input: { title: string; category: string; tags: string[]; body: string }): string;
+  setGapStatus(id: string, shown: GapStatus, status: GapStatus, userId?: number): SaveResult;
+  createArticle(input: { title: string; category: string; tags: string[]; body: string; userId?: number }): string;
   listTags(): string[];
+  userByToken(token: string): AppUser | null;
+  userByUsername(username: string): AppUser | null;
+  createUser(username: string, side: "admin" | "customer"): AppUser;
+  noteRetry(id: string, userId: number): void;
 }
+
+export type AppUser = {
+  id: number;
+  username: string;
+  side: "admin" | "customer";
+  token: string;
+};
 
 export type VisitedArticle = {
   id: string;

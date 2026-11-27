@@ -13,6 +13,7 @@ import { KeepFresh } from "../keep-fresh";
 import { readChangeListRevision } from "../reads";
 import { changeListRevision } from "../revisions";
 import { staleTime } from "../stale-time";
+import { LocalTime } from "../local-time";
 import { saveChange } from "./actions";
 import { ChangeTypeField } from "./change-type-field";
 import { planOptions, plansText } from "./plans";
@@ -22,7 +23,7 @@ export const dynamic = "force-dynamic";
 export default async function ChangesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; error?: string; id?: string; title?: string; published?: string; plans?: string; source?: string; draft?: string | string[] }>;
+  searchParams: Promise<{ saved?: string; error?: string; need?: string; id?: string; title?: string; published?: string; plans?: string; source?: string; draft?: string | string[] }>;
 }) {
   const config = readConfig();
   if (config.mode !== "admin") {
@@ -57,7 +58,9 @@ export default async function ChangesPage({
       <PageTitle title="Product changes" />
       <Stack gap="md">
         {params.saved ? <Alert>The product change is stored. A proposal is drafted after that.</Alert> : null}
-        {params.error === "invalid" ? <Alert>Enter a title, a description, a change type, a published date, and at least one plan.</Alert> : null}
+        {params.error === "invalid" ? (
+          <Alert>{params.need ? `Still needed: ${params.need}.` : "Enter a title, a description, a change type, a published date, and at least one plan."}</Alert>
+        ) : null}
         <LiveFilters action="/changes">
           <Table withTableBorder>
             <TableHead>
@@ -69,6 +72,7 @@ export default async function ChangesPage({
                 <TableHeader>Source</TableHeader>
                 <TableHeader>Drafting status</TableHeader>
                 <TableHeader>Proposals</TableHeader>
+                <TableHeader>By</TableHeader>
               </TableRow>
               <TableRow>
                 <TableHeader><TextInput name="id" aria-label="Change id" defaultValue={id} /></TableHeader>
@@ -78,6 +82,7 @@ export default async function ChangesPage({
                 <TableHeader><ClosedFilter name="source" label="Source" options={changeSourceOptions} defaultValue={source} /></TableHeader>
                 <TableHeader><StatusFilter name="draft" label="Drafting status" options={draftStatusChoices} defaultValue={draft} /></TableHeader>
                 <TableHeader />
+                <TableHeader />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -85,7 +90,7 @@ export default async function ChangesPage({
                 <TableRow key={change.id}>
                   <TableCell>{change.id}</TableCell>
                   <TableCell><Anchor component={Link} href={`/changes/${change.id}`}>{change.title}</Anchor></TableCell>
-                  <TableCell>{change.publishedAt ?? ""}</TableCell>
+                  <TableCell>{change.publishedAt ? <LocalTime value={change.publishedAt} /> : ""}</TableCell>
                   <TableCell>{plansText(change.plansAffected)}</TableCell>
                   <TableCell>{sourceLabel(change.source)}</TableCell>
                   <TableCell>
@@ -95,6 +100,12 @@ export default async function ChangesPage({
                     {change.proposalCount > 0 ? (
                       <Anchor component={Link} href={`/proposals?changeId=${encodeURIComponent(change.id)}`}>Review proposals</Anchor>
                     ) : null}
+                  </TableCell>
+                  <TableCell>
+                    <Stack gap={2}>
+                      {change.username ? <Text size="sm">{change.username}</Text> : null}
+                      {change.retryUsername ? <Text size="xs" c="dimmed">{`Retry ${change.retryUsername}`}</Text> : null}
+                    </Stack>
                   </TableCell>
                 </TableRow>
               ))}
@@ -116,7 +127,7 @@ export default async function ChangesPage({
               <TextInput id="title" name="title" label="Title" required maxLength={200} />
               <TextInput id="publishedAt" name="publishedAt" type="date" label="Published at" required />
               <ChangeTypeField />
-              <Fieldset legend="Plans affected">
+              <Fieldset legend={<>Plans affected<span className="mantine-InputWrapper-required" aria-hidden> *</span></>}>
                 <Group>
                   {planOptions.map((plan) => (
                     <Checkbox key={plan} name="plans" value={plan} label={plan} />

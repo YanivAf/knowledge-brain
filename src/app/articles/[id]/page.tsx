@@ -44,7 +44,10 @@ export default async function ArticlePage({
   const alert = adminAlert(error);
   const options = versions.map((item, index) => ({
     value: item.id,
-    label: item.id === article.versionId ? `Version ${index + 1} · Latest · ${item.createdAt}` : `Version ${index + 1} · ${item.createdAt}`,
+    createdAt: item.createdAt,
+    number: index + 1,
+    latest: item.id === article.versionId,
+    username: item.username,
   }));
   const fields = (
     <Group align="flex-start" gap="lg">

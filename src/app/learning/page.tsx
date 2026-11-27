@@ -28,6 +28,7 @@ export default async function LearningPage({
   const counts = countsFromOutcomes(store.learningOutcomes());
   const overrides = new Map(store.learningOverrides().map((override) => [`${override.changeType}:${override.action}`, override.signal]));
   const note = store.learningNote();
+  const actor = store.learningActor();
   const revision = String(store.learningRevision());
   const pairs = Object.values(ChangeType).flatMap((changeType) => Object.values(ProposalAction).map((action) => ({ changeType, action })));
   return (
@@ -85,14 +86,15 @@ export default async function LearningPage({
             </Table>
             <Textarea
               name="note"
-              label="Reviewer note"
-              description={`Used only where a change type and proposal kind have no instruction. ${learningNoteLimit} characters at most.`}
+              label="Context"
+              description={`Context the counts do not show. The next proposal reads it with the signals. It does not replace Propose or Do not propose. ${learningNoteLimit} characters at most.`}
               defaultValue={note}
               maxLength={learningNoteLimit}
               minRows={3}
               autosize
             />
             <Button type="submit" w="fit-content">Save learning</Button>
+            {actor ? <Text size="sm" c="dimmed">{`Last saved by ${actor}`}</Text> : null}
           </Stack>
         </FreshForm>
         <Text c="dimmed" size="sm">Saving does not call the model. The next product change uses this table.</Text>

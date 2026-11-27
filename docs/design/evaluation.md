@@ -4,11 +4,11 @@ Behavior is in [the spec](../specs/evaluation.md). The answer rules it locks are
 
 ## How a question passes
 
-Each case names the question and the expected kind of result: a cited answer, or a knowledge gap. Where an answer is expected, the case names the article ids and a fact the text must contain. The quote check is already inside `POST /questions`. The script also fails a case whose returned quote is not in the article body it loaded from the store, so a broken check cannot hide behind a green script.
+Each case names the question and the expected kind of result: a cited answer, a decline, no stored gap, or an answer that follows an accepted proposal. Where an answer is expected, the case names the article ids when only one article can say it, and the facts a citation must contain when more than one article can. The quote check is already inside the ask flow. The script also fails a case whose returned quote is not in the latest body of the cited article.
 
-The guest articles kb-008 and kb-009 disagree. That case expects the answer to cite the articles it used and not to invent a single permission the text does not state. The case that must fail closed is a quote planted outside the retrieved section. The before-and-after case runs once against the starting knowledge base and once after the matching proposal is accepted.
+The questions are fixed. Each run loads the provided article file and changelog into a new database, so an edit in the app cannot make a later run fail. The script itself moves one fact into an older version and archives one article before those two questions. It asks the Classic Gantt question before any proposal is accepted, accepts that proposal, and asks it again.
 
-The script prints one line per case and a count. A failed case also writes a log line with the articles it expected, the articles that were cited, and, when a quote fails, whether that quote would still match after markdown and spacing are ignored. The ask path logs the retrieved articles, the citations it kept, the citations it dropped, and a model failure with the question and model id. The script does not call a judge model. There is no satisfaction table.
+The script prints one line per case and a count. The ask path logs the retrieved articles and the citations it kept. The script does not call a judge model. There is no satisfaction table.
 
 ## Bonus
 

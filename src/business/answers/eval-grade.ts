@@ -2,23 +2,19 @@ import { quoteIsIn } from "./check";
 import { archivedArticleBody } from "../proposals/archive.constants";
 import { GapKind } from "../terms";
 
-export type CorpusArticle = {
-  id: string;
-  title: string;
-  category: string;
-  tags: string[];
-  body: string;
-  olderBodies: string[];
-};
+export type EvalExpect = "answer" | "decline" | "no-gap" | "accepted-text";
 
 export type EvalCase = {
   name: string;
   description: string;
   question: string;
   category?: string;
-  requireAnswer: boolean;
-  requireGap?: boolean;
-  absent?: string;
+  expect: EvalExpect;
+  cite?: string[];
+  quoteIncludes?: string;
+  facts?: string[];
+  answerExcludes?: string;
+  forbidCite?: string[];
 };
 
 export type CitedArticle = {
@@ -32,32 +28,54 @@ export type GradeInput = {
   outcome: string;
   answer: string;
   citations: { articleId: string; quote: string }[];
-  sectionsFound: boolean;
   recordedKind: string | null;
   articlesById: Map<string, CitedArticle>;
 };
 
+export function supportCases(): EvalCase[] {
+  return [
+    { name: "One fact", description: "One fact in one article. The answer cites that article.", question: "What is a board in TaskFlow?", expect: "answer", cite: ["kb-001"] },
+    { name: "How-to", description: "A how-to. The answer cites the article with the steps.", question: "How do I create a new board?", expect: "answer", cite: ["kb-002"], quoteIncludes: "Create board" },
+    { name: "A number", description: "A plan number. A citation contains that number.", question: "How many boards can I create on the Free plan?", expect: "answer", quoteIncludes: "3" },
+    { name: "Paraphrase", description: "A paraphrase that does not use the title. The answer still cites the article.", question: "Where does a team keep tasks and the fields on each one?", expect: "answer", cite: ["kb-001"] },
+    { name: "Two articles", description: "Two facts that live in different articles. The citations include both.", question: "How many subitems can one item have, and how many views can one board have?", expect: "answer", facts: ["100 subitems", "25 views"] },
+    { name: "Overlap", description: "Several articles state the example. A citation names the group.", question: "When status changes to Done, which group does the example automation move the item to?", expect: "answer", facts: ["Completed"] },
+    { name: "Older version", description: "A fact that remains only in an older version. The answer declines.", question: "Can I duplicate a board that has more than 5,000 items?", expect: "decline" },
+    { name: "Archived article", description: "A fact that remains only in an archived article. The answer declines and does not cite it.", question: "How do I save my own board as a template?", expect: "decline", forbidCite: ["kb-011"] },
+    { name: "Missing fact", description: "A plausible TaskFlow fact no article contains. The answer declines and stores a gap.", question: "How do I export a board to a stone tablet?", expect: "decline" },
+    { name: "Not TaskFlow", description: "A question that is not about TaskFlow. The answer declines.", question: "What is the capital of France?", expect: "decline" },
+    { name: "Single word", description: "A single word that is not a question. Nothing is stored as a gap.", question: "xylophone", expect: "no-gap" },
+    { name: "Other category", description: "A chosen category whose articles do not contain the fact. The answer declines.", question: "How do I open the Classic Gantt view?", category: "Automations", expect: "decline" },
+    { name: "Chosen category", description: "A chosen category that contains the fact. Every citation stays in that category.", question: "How do I add the Classic Gantt view?", category: "Views", expect: "answer", cite: ["kb-019"] },
+    { name: "Before review", description: "The changelog already retired Classic Gantt, and no proposal is accepted. The answer follows the live article.", question: "Is Classic Gantt available on the Pro plan?", expect: "answer", cite: ["kb-019"], answerExcludes: "retired" },
+    { name: "After review", description: "The same question after that proposal is accepted. The answer follows the new text.", question: "Is Classic Gantt available on the Pro plan?", expect: "accepted-text", cite: ["kb-019"] },
+  ];
+}
+
 export function grade(input: GradeInput): string | null {
-  if (input.item.requireGap) {
-    if (input.outcome !== "gap") return `expected a gap, got ${input.outcome}`;
-    if (!input.sectionsFound) return "retrieval found nothing, so the model was not asked";
+  const cited = new Set(input.citations.map((citation) => citation.articleId));
+  for (const id of input.item.forbidCite ?? []) {
+    if (cited.has(id)) return `cited archived or forbidden article ${id}`;
+  }
+  if (input.item.expect === "no-gap") {
+    if (input.outcome === "answer") return "expected no answer, got an answer";
+    if (input.recordedKind) return "a single word was stored as a gap";
+    return null;
+  }
+  if (input.item.expect === "decline") {
+    if (input.outcome !== "gap") return `expected a decline, got ${input.outcome}`;
     if (input.recordedKind !== GapKind.Missing) {
       return input.recordedKind ? `gap kind was ${input.recordedKind}` : "the decline was not recorded";
     }
     return null;
   }
-  if (input.outcome === "gap") {
-    if (input.item.requireAnswer) return "expected an answer, got a gap";
-    if (input.recordedKind !== GapKind.Missing) {
-      return input.recordedKind ? `gap kind was ${input.recordedKind}` : "the decline was not recorded";
-    }
-    return null;
-  }
-  if (input.outcome !== "answer") return `expected an answer or a gap, got ${input.outcome}`;
-  if (!input.sectionsFound) return "answered when nothing was retrieved";
+  if (input.outcome !== "answer") return `expected an answer, got ${input.outcome}`;
   if (input.citations.length === 0) return "answer has no citations";
-  if (input.item.absent && mentions(input.item.absent, input.answer, input.citations)) {
-    return `answer states ${input.item.absent}, which is in no latest article`;
+  for (const id of input.item.cite ?? []) {
+    if (!cited.has(id)) return `did not cite ${id}`;
+  }
+  if (input.item.answerExcludes && mentions(input.item.answerExcludes, input.answer, input.citations)) {
+    return `answer uses ${input.item.answerExcludes}, which is not in the live article`;
   }
   for (const citation of input.citations) {
     const article = input.articlesById.get(citation.articleId);
@@ -72,29 +90,42 @@ export function grade(input: GradeInput): string | null {
     }
     return `quote is not in the latest version of ${citation.articleId}`;
   }
+  if (input.item.quoteIncludes && !input.citations.some((citation) => citation.quote.toLowerCase().includes(input.item.quoteIncludes!.toLowerCase()))) {
+    return `no citation contains ${input.item.quoteIncludes}`;
+  }
+  for (const fact of input.item.facts ?? []) {
+    if (!input.citations.some((citation) => citation.quote.toLowerCase().includes(fact.toLowerCase()))) {
+      return `no citation contains ${fact}`;
+    }
+  }
+  if (input.item.expect === "accepted-text") {
+    const fresh = input.citations.some((citation) => {
+      const article = input.articlesById.get(citation.articleId);
+      if (!article || !quoteIsIn(citation.quote, article.body)) return false;
+      return article.olderBodies.every((body) => !quoteIsIn(citation.quote, body));
+    });
+    if (!fresh) return "no quote is only in the accepted text";
+  }
   return null;
 }
 
-export function buildCases(_articles: CorpusArticle[], questionMax: number, sentinel = "kbxevaltoken"): EvalCase[] {
-  const decline = `How many boards can the Free plan include, counting ${sentinel}?`;
-  const cases: EvalCase[] = [
-    { name: "Supported answer", description: "A supported answer. Every quote is in the latest article body.", question: "What is a board in TaskFlow?", requireAnswer: true },
-    { name: "A task", description: "A how-to the articles support. Every quote is in the latest article body.", question: "How do I create a new board?", requireAnswer: true },
-    { name: "Latest version", description: "The latest version. The quote is the current Free plan limit, not an older one.", question: "How many boards can I create on the Free plan?", requireAnswer: true },
-    { name: "Chosen category", description: "A chosen category. Every quote is from Views, in the latest article body.", question: "How do I open the Classic Gantt view?", category: "Views", requireAnswer: true },
-    { name: "Change note", description: "A change note that does not name the article. Every quote is in the latest article body.", question: "People outside the company can be invited onto a board. What board type allows that?", requireAnswer: true },
-    { name: "Overlap", description: "An overlap across articles that does not name one article. Every quote is in the latest article body.", question: "Can automations move an item to another group when its status changes?", requireAnswer: true },
-    { name: "Decline", description: "A decline. The articles do not contain the asked fact.", question: decline, requireAnswer: false, requireGap: true, absent: sentinel },
-    { name: "Archive rule", description: "A supported limit about archived boards. Every quote is in the latest article body.", question: "Do archived boards count toward the Free plan board limit?", requireAnswer: true },
-    { name: "Automation limit", description: "A supported answer about what happens at the automation limit.", question: "What happens when I reach my automation limit?", requireAnswer: true },
-    { name: "Integration", description: "A supported answer about connecting Slack. Every quote is in the latest article body.", question: "How do I connect TaskFlow to Slack?", requireAnswer: true },
-    { name: "Plans", description: "A supported answer about which plans include unlimited boards.", question: "Which plans include unlimited boards?", requireAnswer: true },
-    { name: "Columns", description: "A supported answer about adding a column. Every quote is in the latest article body.", question: "How do I add a column to a board?", requireAnswer: true },
-    { name: "Private board", description: "A supported answer about who can see a private board.", question: "Who can see a private board?", requireAnswer: true },
-    { name: "Calendar or timeline", description: "An overlap between views that does not name the article title.", question: "When do I use a timeline view instead of a calendar view?", requireAnswer: true },
-    { name: "Status labels", description: "A supported answer about status labels. Every quote is in the latest article body.", question: "How do status labels and colors work?", requireAnswer: true },
-  ];
-  return cases.filter((item) => item.question.length <= questionMax).slice(0, 15);
+export function gradeSavedProposal(input: {
+  proposals: Array<{ action: string; articleId: string | null; body: string }>;
+  articleId: string;
+  action: string;
+  bodyIncludes: string[];
+  keptSentence?: string;
+}): string | null {
+  const match = input.proposals.find((proposal) => proposal.articleId === input.articleId && proposal.action === input.action);
+  if (!match) return `no ${input.action} proposal for ${input.articleId}`;
+  const body = match.body.toLowerCase();
+  for (const fact of input.bodyIncludes) {
+    if (!body.includes(fact.toLowerCase())) return `proposal body does not contain ${fact}`;
+  }
+  if (input.keptSentence && !body.includes(input.keptSentence.toLowerCase())) {
+    return "proposal dropped a sentence the change did not touch";
+  }
+  return null;
 }
 
 function mentions(token: string, answer: string, citations: { quote: string }[]): boolean {

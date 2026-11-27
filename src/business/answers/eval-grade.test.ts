@@ -1,127 +1,102 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildCases, grade, type CorpusArticle, type EvalCase } from "./eval-grade";
+import { grade, gradeSavedProposal, supportCases, type CitedArticle, type EvalCase } from "./eval-grade";
 import { GapKind } from "../terms";
 
-const guest: CorpusArticle = {
-  id: "kb-guest",
-  title: "Guests",
+const article: CitedArticle = {
+  body: "On the Free plan you can create up to 3 boards.",
+  olderBodies: ["On the Free plan you can create up to 10 boards."],
   category: "Boards",
-  tags: ["guests"],
-  body: "Guests can edit items assigned to them on a shareable board.",
-  olderBodies: ["Guests have view-only access and cannot edit items."],
 };
 
-const limits: CorpusArticle = {
-  id: "kb-limits",
-  title: "Limits",
-  category: "Automations",
-  tags: [],
-  body: "Automations and integrations share the same weekly limit on every plan.",
-  olderBodies: [],
-};
-
-const marked: CorpusArticle = {
-  id: "kb-marked",
-  title: "Views",
-  category: "Boards",
-  tags: [],
-  body: "Open the menu and choose **Classic Gantt** from the view list.",
-  olderBodies: [],
-};
-
-function articleCase(question: string, requireAnswer: boolean): EvalCase {
-  return { name: "case", description: "checks the live rule", question, requireAnswer };
+function input(item: Partial<EvalCase> & Pick<EvalCase, "expect">, extra: Partial<Parameters<typeof grade>[0]> = {}) {
+  const full: EvalCase = {
+    name: "case",
+    description: "check",
+    question: "How many boards?",
+    ...item,
+  };
+  return grade({
+    item: full,
+    outcome: "answer",
+    answer: "Up to 3 boards.",
+    citations: [{ articleId: "kb-001", quote: "up to 3 boards" }],
+    recordedKind: null,
+    articlesById: new Map([["kb-001", article]]),
+    ...extra,
+  });
 }
 
+test("the fifteen questions are fixed kinds and stay within the length limit", () => {
+  const cases = supportCases();
+  assert.equal(cases.length, 15);
+  assert.equal(new Set(cases.map((item) => item.name)).size, 15);
+  assert.equal(cases.every((item) => item.question.length <= 140), true);
+  assert.equal(cases.filter((item) => item.expect === "decline").length >= 4, true);
+  assert.equal(cases.some((item) => item.expect === "accepted-text"), true);
+});
+
 test("a quote in the latest version passes, and a quote only in an older version fails", () => {
-  const articlesById = new Map([[guest.id, { body: guest.body, olderBodies: guest.olderBodies, category: guest.category }]]);
-  const item = articleCase("Can a guest edit an item?", true);
-  assert.equal(grade({
-    item,
-    outcome: "answer",
-    answer: "Yes.",
-    citations: [{ articleId: guest.id, quote: "edit items assigned to them" }],
-    sectionsFound: true,
-    recordedKind: null,
-    articlesById,
-  }), null);
-  assert.match(grade({
-    item,
-    outcome: "answer",
-    answer: "No.",
-    citations: [{ articleId: guest.id, quote: "view-only access" }],
-    sectionsFound: true,
-    recordedKind: null,
-    articlesById,
+  assert.equal(input({ expect: "answer" }), null);
+  assert.match(input({ expect: "answer" }, {
+    citations: [{ articleId: "kb-001", quote: "up to 10 boards" }],
   }) ?? "", /older version/);
 });
 
-test("a decline is recorded as missing knowledge", () => {
-  const item = articleCase("kbxevaltoken", false);
-  assert.equal(grade({
-    item,
-    outcome: "gap",
-    answer: "",
-    citations: [],
-    sectionsFound: false,
-    recordedKind: GapKind.Missing,
-    articlesById: new Map(),
+test("facts that live in more than one article pass when the citations contain each fact", () => {
+  const articlesById = new Map([["kb-001", {
+    body: "Each item can have up to 100 subitems. Each board can have up to 25 views.",
+    olderBodies: [],
+    category: "Boards",
+  }]]);
+  assert.equal(input({ expect: "answer", facts: ["100 subitems", "25 views"] }, {
+    citations: [
+      { articleId: "kb-001", quote: "up to 100 subitems" },
+      { articleId: "kb-001", quote: "up to 25 views" },
+    ],
+    articlesById,
   }), null);
-  assert.equal(grade({
-    item,
-    outcome: "gap",
-    answer: "",
-    citations: [],
-    sectionsFound: true,
-    recordedKind: GapKind.Missing,
-    articlesById: new Map(),
+  assert.match(input({ expect: "answer", facts: ["100 subitems", "25 views"] }, {
+    citations: [{ articleId: "kb-001", quote: "up to 100 subitems" }],
+    articlesById,
+  }) ?? "", /25 views/);
+});
+
+test("a decline is recorded, and a single word is not a gap", () => {
+  assert.equal(input({ expect: "decline" }, { outcome: "gap", answer: "", citations: [], recordedKind: GapKind.Missing }), null);
+  assert.match(input({ expect: "decline" }, { outcome: "gap", answer: "", citations: [], recordedKind: null }) ?? "", /not recorded/);
+  assert.equal(input({ expect: "no-gap" }, { outcome: "gap", answer: "", citations: [], recordedKind: null }), null);
+  assert.match(input({ expect: "no-gap" }, { outcome: "gap", answer: "", citations: [], recordedKind: GapKind.Missing }) ?? "", /single word/);
+});
+
+test("an accepted proposal must contain the new fact and a sentence the change left alone", () => {
+  assert.equal(gradeSavedProposal({
+    proposals: [{ action: "update", articleId: "kb-024", body: "Standard: 1,500 actions per month. Triggers and conditions don't count, only actions." }],
+    articleId: "kb-024",
+    action: "update",
+    bodyIncludes: ["1,500"],
+    keptSentence: "Triggers and conditions don't count",
   }), null);
-  assert.match(grade({
-    item,
-    outcome: "gap",
-    answer: "",
-    citations: [],
-    sectionsFound: true,
-    recordedKind: null,
-    articlesById: new Map(),
-  }) ?? "", /not recorded/);
+  assert.match(gradeSavedProposal({
+    proposals: [{ action: "archive", articleId: "kb-024", body: "" }],
+    articleId: "kb-024",
+    action: "update",
+    bodyIncludes: ["1,500"],
+  }) ?? "", /no update proposal/);
 });
 
-test("an answer cannot introduce a fact that is in no latest article", () => {
-  const item = { ...articleCase("limit kbxevaltoken", false), absent: "kbxevaltoken" };
-  assert.match(grade({
-    item,
-    outcome: "answer",
-    answer: "The kbxevaltoken is 10.",
-    citations: [{ articleId: limits.id, quote: "share the same weekly limit" }],
-    sectionsFound: true,
-    recordedKind: null,
-    articlesById: new Map([[limits.id, { body: limits.body, olderBodies: [], category: limits.category }]]),
-  }) ?? "", /no latest article/);
-});
-
-test("the model is asked to decline a fact the retrieved sections do not contain", () => {
-  const item = { ...articleCase("What is limit kbxevaltoken?", false), requireGap: true };
-  assert.match(grade({
-    item,
-    outcome: "answer",
-    answer: "The limit is weekly.",
-    citations: [{ articleId: limits.id, quote: "share the same weekly limit" }],
-    sectionsFound: true,
-    recordedKind: null,
-    articlesById: new Map([[limits.id, { body: limits.body, olderBodies: [], category: limits.category }]]),
-  }) ?? "", /expected a gap/);
-});
-
-test("the fifteen questions cover different kinds and stay within the length limit", () => {
-  const cases = buildCases([guest, limits, marked], 140, "kbxevaltoken");
-  assert.equal(cases.length, 15);
-  assert.equal(cases.every((item) => item.question.length <= 140), true);
-  assert.equal(cases.some((item) => item.name === "Supported answer"), true);
-  assert.equal(cases.some((item) => item.name === "Decline" && item.requireGap), true);
-  assert.equal(cases.some((item) => item.name === "Latest version"), true);
-  assert.equal(cases.some((item) => item.name === "Chosen category" && item.category === "Views"), true);
-  assert.equal(cases.some((item) => item.name === "Change note" || item.name === "Overlap"), true);
-  assert.equal(cases.every((item) => item.requireAnswer || item.requireGap), true);
+test("the answer after a review must use a quote that the accepted text added", () => {
+  const fresh: CitedArticle = {
+    body: "Classic Gantt is available on the Pro and Enterprise plans. New boards cannot add that view.",
+    olderBodies: ["Classic Gantt is available on the Pro and Enterprise plans."],
+    category: "Views",
+  };
+  assert.equal(input({ expect: "accepted-text" }, {
+    citations: [{ articleId: "kb-001", quote: "New boards cannot add that view." }],
+    articlesById: new Map([["kb-001", fresh]]),
+  }), null);
+  assert.match(input({ expect: "accepted-text" }, {
+    citations: [{ articleId: "kb-001", quote: "Classic Gantt is available on the Pro and Enterprise plans" }],
+    articlesById: new Map([["kb-001", fresh]]),
+  }) ?? "", /accepted text/);
 });

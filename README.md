@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Customer is [http://127.0.0.1:3000](http://127.0.0.1:3000). Admin is [http://127.0.0.1:3001](http://127.0.0.1:3001). Both processes share `data/knowledge-brain.db`. An empty file loads the 30 articles. `npm run dev:dockerized` runs both processes in one container. `npm run eval` prints pass or fail for 15 questions. `npm run check` runs the typecheck, the linter, and the tests.
+Customer is [http://127.0.0.1:3000](http://127.0.0.1:3000). Admin is [http://127.0.0.1:3001](http://127.0.0.1:3001). Both processes share `data/knowledge-brain.db`. An empty file loads the 30 articles. `npm run dev:dockerized` runs both processes in one container. `npm run eval` prints pass or fail for 15 support questions, then a proposal bonus. `npm run check` runs the typecheck, the linter, and the tests.
 
 ## Architecture
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { Anchor, AppShell, Badge, Box, Button, Container, Group, Stack, Title } from "@mantine/core";
+import { Anchor, AppShell, Badge, Burger, Button, Container, Group, Stack, Text, Title } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -49,43 +50,47 @@ export function SiteFrame({ admin, username, children }: { admin: boolean; usern
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
+  const [opened, { toggle }] = useDisclosure();
   const [override, setOverride] = useState<{ path: string; title: string } | null>(null);
   const setTitle = useCallback((title: string) => {
     setOverride({ path: pathnameRef.current, title });
   }, []);
   const shown = override?.path === pathname ? override.title : fallbackTitle(pathname, admin);
+  const showNav = admin && username !== null;
+  const product = "TaskFlow Knowledge Brain";
   return (
     <PageTitleContext.Provider value={setTitle}>
-      <AppShell header={{ height: 72 }} padding="md">
-        <AppShell.Header>
+      <AppShell
+        header={{ height: 64 }}
+        navbar={showNav ? { width: 220, breakpoint: "sm", collapsed: { mobile: !opened } } : undefined}
+        padding="md"
+      >
+        <AppShell.Header bg="white">
           <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-            <Stack gap={0}>
-              {admin ? (
-                <Title order={4}>TaskFlow Knowledge Brain</Title>
-              ) : (
-                <Anchor component={Link} href="/" underline="never" c="inherit">
-                  <Title order={4}>TaskFlow Knowledge Brain</Title>
-                </Anchor>
-              )}
-              <Title order={2}>{shown}</Title>
-            </Stack>
+            <Group gap="sm" wrap="nowrap">
+              {showNav ? <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Open navigation" /> : null}
+              <Stack gap={0}>
+                {admin ? <Text size="xs" fw={600} c="dimmed">{product}</Text> : <Anchor component={Link} href="/" underline="never" size="xs" fw={600} c="dimmed">{product}</Anchor>}
+                <Title order={4}>{shown}</Title>
+              </Stack>
+            </Group>
             {username ? (
-              <Group gap="lg" wrap="nowrap">
-                {admin ? <AdminNav /> : null}
-                <Box pl={admin ? "md" : 0} style={admin ? { borderLeft: "1px solid var(--mantine-color-default-border)" } : undefined}>
-                  <Group gap="xs" wrap="nowrap">
-                    <Badge variant="light">{admin ? "Admin" : "Customer"}</Badge>
-                    <Badge variant="light" style={{ textTransform: "none" }}>{username}</Badge>
-                    <form action={signOut}>
-                      <Button type="submit" variant="default" size="compact-sm">Switch user</Button>
-                    </form>
-                  </Group>
-                </Box>
+              <Group gap="xs" wrap="nowrap">
+                <Badge variant="light">{admin ? "Admin" : "Customer"}</Badge>
+                <Badge variant="light" tt="none">{username}</Badge>
+                <form action={signOut}>
+                  <Button type="submit" variant="default" size="compact-sm">Switch user</Button>
+                </form>
               </Group>
             ) : null}
           </Group>
         </AppShell.Header>
-        <AppShell.Main>
+        {showNav ? (
+          <AppShell.Navbar p="sm" bg="white">
+            <AdminNav />
+          </AppShell.Navbar>
+        ) : null}
+        <AppShell.Main bg="gray.1">
           <Container size="xl" px={0}>{children}</Container>
         </AppShell.Main>
       </AppShell>

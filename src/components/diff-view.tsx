@@ -2,7 +2,7 @@ import { Box, Text } from "@mantine/core";
 
 export function DiffView({ lines }: { lines: Array<{ kind: string; text: string }> }) {
   return (
-    <Box ff="monospace" fz="sm" style={{ lineHeight: 1.45 }}>
+    <Box ff="monospace" fz="sm" lh={1.45}>
       {lines.map((line, index) => (
         <Box
           key={index}

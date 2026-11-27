@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, Checkbox, Fieldset, Group, Paper, Stack, Text, Textarea, TextInput, Title } from "@mantine/core";
+import { Anchor, Stack, Text, TextInput } from "@mantine/core";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../components/table";
 import Link from "next/link";
 import { ClosedFilter } from "../../../components/closed-filter";
@@ -14,9 +14,9 @@ import { readChangeListRevision } from "../../reads";
 import { changeListRevision } from "../../revisions";
 import { staleTime } from "../../stale-time.constants";
 import { LocalTime } from "../../../components/local-time";
-import { saveChange } from "./actions";
-import { ChangeTypeField } from "./change-type-field";
+import { ManualChange } from "./manual-change";
 import { planOptions, plansText } from "../../../business/changes/plans";
+import { Notice } from "../../../components/notice";
 
 export const dynamic = "force-dynamic";
 
@@ -54,10 +54,12 @@ export default async function ChangesPage({
       />
       <PageTitle title="Product changes" />
       <Stack gap="md">
-        {params.saved ? <Alert>The product change is stored. A proposal is drafted after that.</Alert> : null}
-        {params.error === "invalid" ? (
-          <Alert>{params.need ? `Still needed: ${params.need}.` : "Enter a title, a description, a change type, a published date, and at least one plan."}</Alert>
-        ) : null}
+        {params.saved ? <Notice tone="success">The product change is stored. A proposal is drafted after that.</Notice> : null}
+        <ManualChange
+          maxLength={config.maxInputChars}
+          plans={planOptions}
+          error={params.error === "invalid" ? (params.need ? `Still needed: ${params.need}.` : "Enter a title, a description, a change type, a published date, and at least one plan.") : null}
+        />
         <LiveFilters action="/changes">
           <Table withTableBorder>
             <TableHead>
@@ -115,27 +117,8 @@ export default async function ChangesPage({
           </Text>
         </LiveFilters>
         {listed.total === 0 ? (
-          <Alert>{filtered ? "No product changes match those columns." : "No product changes yet."}</Alert>
+          <Text size="sm" c="dimmed">{filtered ? "No product changes match those columns." : "No product changes yet."}</Text>
         ) : null}
-        <Title order={3}>Manual product change</Title>
-        <Paper withBorder p="md" radius="md">
-          <form action={saveChange}>
-            <Stack gap="sm">
-              <TextInput id="title" name="title" label="Title" required maxLength={200} />
-              <TextInput id="publishedAt" name="publishedAt" type="date" label="Published at" required />
-              <ChangeTypeField />
-              <Fieldset legend={<>Plans affected<span className="mantine-InputWrapper-required" aria-hidden> *</span></>}>
-                <Group>
-                  {planOptions.map((plan) => (
-                    <Checkbox key={plan} name="plans" value={plan} label={plan} />
-                  ))}
-                </Group>
-              </Fieldset>
-              <Textarea id="description" name="description" label="What changed" required rows={6} maxLength={config.maxInputChars} />
-              <Button type="submit" w="fit-content">Save product change</Button>
-            </Stack>
-          </form>
-        </Paper>
       </Stack>
     </>
   );

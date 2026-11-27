@@ -2,7 +2,8 @@
 
 import { MantineProvider } from "@mantine/core";
 import type { ReactNode } from "react";
+import { theme } from "./theme";
 
 export function AppMantineProvider({ children }: { children: ReactNode }) {
-  return <MantineProvider>{children}</MantineProvider>;
+  return <MantineProvider theme={theme}>{children}</MantineProvider>;
 }

@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Anchor, Button, Stack, Text, TextInput, Title } from "@mantine/core";
 import Link from "next/link";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "../../../../components/table";
 import { notFound } from "next/navigation";
@@ -16,6 +16,7 @@ import { readProposalRevision } from "../../../reads";
 import { staleTime } from "../../../stale-time.constants";
 import { decideProposal } from "./actions";
 import { ProposalReview } from "./proposal-review";
+import { Notice } from "../../../../components/notice";
 
 export const dynamic = "force-dynamic";
 
@@ -161,11 +162,11 @@ export default async function ProposalPage({
         </Stack>
       ) : (
         <>
-          {outdated ? <Alert>This suggestion is outdated. The article changed after it was drafted, so it cannot be approved.</Alert> : null}
-          {error === "conflict" ? <Alert>Nothing was written. The article is no longer the version this suggestion used.</Alert> : null}
-          {error === "already_decided" ? <Alert>This suggestion was already decided.</Alert> : null}
-          {error === "invalid" ? <Alert>The suggested article text is empty.</Alert> : null}
-          {hunks.length === 0 ? <Alert>No rows differ from the current article.</Alert> : null}
+          {outdated ? <Notice tone="warning">This suggestion is outdated. The article changed after it was drafted, so it cannot be approved.</Notice> : null}
+          {error === "conflict" ? <Notice tone="warning">Nothing was written. The article is no longer the version this suggestion used.</Notice> : null}
+          {error === "already_decided" ? <Notice tone="warning">This suggestion was already decided.</Notice> : null}
+          {error === "invalid" ? <Notice tone="danger">The suggested article text is empty.</Notice> : null}
+          {hunks.length === 0 ? <Notice tone="warning">No rows differ from the current article.</Notice> : null}
           {outdated ? (
             <FreshForm
               action={decideProposal}

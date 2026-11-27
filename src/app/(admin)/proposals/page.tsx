@@ -1,4 +1,4 @@
-import { Alert, Anchor, Stack, Text, TextInput } from "@mantine/core";
+import { Anchor, Stack, Text, TextInput } from "@mantine/core";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../components/table";
 import Link from "next/link";
 import { actionLabel, actionTone, proposalActionChoices, proposalActionFromLabel, proposalStateChoices, proposalStateFromLabel, proposalStateLabel, proposalTone, queryList } from "../../../business/proposals/change-status";
@@ -102,7 +102,7 @@ export default async function ProposalsPage({
         </ProposalOpenState>
       </LiveFilters>
       {listed.total === 0 ? (
-        <Alert mt="md">{filtered ? "No proposals match those columns." : "No proposals yet."}</Alert>
+        <Text mt="md" size="sm" c="dimmed">{filtered ? "No proposals match those columns." : "No proposals yet."}</Text>
       ) : null}
     </>
   );

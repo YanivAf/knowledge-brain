@@ -14,7 +14,7 @@ export function ChangeTypeField() {
       placeholder="Choose a change type"
       data={options}
       allowDeselect={false}
-      withAsterisk
+      required
     />
   );
 }

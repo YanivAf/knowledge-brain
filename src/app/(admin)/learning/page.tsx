@@ -1,4 +1,4 @@
-import { Alert, Button, Stack, Text, Textarea } from "@mantine/core";
+import { Button, Stack, Text, Textarea } from "@mantine/core";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../components/table";
 import { PageTitle } from "../../../components/site-frame";
 import { countsFromOutcomes, calculatedSignal, learningNoteLimit } from "../../../business/proposals/learning";
@@ -11,6 +11,7 @@ import { readLearningRevision } from "../../reads";
 import { staleTime } from "../../stale-time.constants";
 import { saveLearningGuidance } from "./actions";
 import { SignalChoice } from "./signal-choice";
+import { Notice } from "../../../components/notice";
 
 export const dynamic = "force-dynamic";
 
@@ -31,9 +32,9 @@ export default async function LearningPage({
     <>
       <PageTitle title="Learning" />
       <Stack gap="md">
-        {params.saved ? <Alert>The learning guidance is saved. The next proposal uses it.</Alert> : null}
-        {params.error === "note" ? <Alert>{`The note must be ${learningNoteLimit} characters or fewer.`}</Alert> : null}
-        {params.error === "conflict" ? <Alert>The learning guidance changed. Nothing was written.</Alert> : null}
+        {params.saved ? <Notice tone="success">The learning guidance is saved. The next proposal uses it.</Notice> : null}
+        {params.error === "note" ? <Notice tone="danger">{`The note must be ${learningNoteLimit} characters or fewer.`}</Notice> : null}
+        {params.error === "conflict" ? <Notice tone="warning">The learning guidance changed. Nothing was written.</Notice> : null}
         <FreshForm
           action={saveLearningGuidance}
           queryKey={["learning"]}

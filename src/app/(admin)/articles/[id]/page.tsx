@@ -1,4 +1,4 @@
-import { Alert, Button, Group, Paper, Stack, Text, Textarea, TextInput } from "@mantine/core";
+import { Button, Group, Paper, Stack, Text, Textarea, TextInput } from "@mantine/core";
 import { CategoryField } from "../category-field";
 import { TagField } from "../tag-field";
 import { notFound } from "next/navigation";
@@ -12,6 +12,7 @@ import { readArticleRevision } from "../../../reads";
 import { staleTime } from "../../../stale-time.constants";
 import { archiveArticle, restoreArticle, saveArticle } from "./actions";
 import { VersionChoice } from "./version-choice";
+import { Notice } from "../../../../components/notice";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export default async function ArticlePage({
   }));
   const fields = (
     <Group align="flex-start" gap="lg">
-      <Stack gap="sm" style={{ flex: "2 1 36rem" }}>
+      <Stack gap="sm" flex="2 1 36rem">
         <TextInput id="title" name="title" label="Title" defaultValue={article.title} required disabled={!latest} />
         <Textarea id="body" name="body" label="Article text" rows={24} defaultValue={body} required disabled={!latest} />
         {latest ? (
@@ -63,7 +64,7 @@ export default async function ArticlePage({
           </Group>
         ) : <Text c="dimmed" size="sm">Only the latest version can be edited.</Text>}
       </Stack>
-      <Stack gap="sm" style={{ flex: "1 1 16rem" }}>
+      <Stack gap="sm" flex="1 1 16rem">
         <CategoryField id="article-category" category={article.category} suggestions={store.listCategories()} disabled={!latest} />
         <TagField id="article-tags" tags={article.tags} suggestions={store.listTags()} disabled={!latest} />
       </Stack>
@@ -72,7 +73,7 @@ export default async function ArticlePage({
   return (
     <Stack gap="md">
       <PageTitle title={article.title} />
-      {alert ? <Alert>{alert}</Alert> : null}
+      {alert ? <Notice tone={error === "conflict" ? "warning" : "danger"}>{alert}</Notice> : null}
       <Group justify="space-between" align="flex-end">
         <Text>{article.id}</Text>
         <VersionChoice articleId={article.id} options={options} selectedId={selectedId} latestId={article.versionId} />

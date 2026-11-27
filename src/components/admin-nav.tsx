@@ -1,6 +1,6 @@
 "use client";
 
-import { Anchor, Group } from "@mantine/core";
+import { NavLink, Stack } from "@mantine/core";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -15,22 +15,20 @@ const links = [
 export function AdminNav() {
   const pathname = usePathname();
   return (
-    <Group gap="md">
+    <Stack gap={4}>
       {links.map((link) => {
         const current = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
         return (
-          <Anchor
+          <NavLink
             key={link.href}
             component={Link}
             href={link.href}
+            label={link.label}
+            active={current}
             aria-current={current ? "page" : undefined}
-            fw={current ? 700 : 500}
-            underline={current ? "always" : "hover"}
-          >
-            {link.label}
-          </Anchor>
+          />
         );
       })}
-    </Group>
+    </Stack>
   );
 }

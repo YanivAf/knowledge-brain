@@ -1,4 +1,4 @@
-import { Alert, Button, Checkbox, Group, Stack, Text } from "@mantine/core";
+import { Button, Checkbox, Group, Stack, Text } from "@mantine/core";
 import Link from "next/link";
 import { getArticleStore } from "../../../infra/store/get-article-store";
 import { GapStatus, gapKindLabels } from "../../../business/terms";
@@ -11,6 +11,7 @@ import { gapRevision } from "../../revisions";
 import { staleTime } from "../../stale-time.constants";
 import { LocalTime } from "../../../components/local-time";
 import { GapStatusField } from "./status-field";
+import { Notice } from "../../../components/notice";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export default async function GapsPage({
         initialData={{ revision }}
       />
       <PageTitle title="Gaps" />
-      {params.error === "conflict" ? <Alert>This gap status changed. The list shows the current status.</Alert> : null}
+      {params.error === "conflict" ? <Notice tone="warning">This gap status changed. The list shows the current status.</Notice> : null}
       <Text>
         These gaps are missing knowledge. A single word is not listed. Write the missing article, or open an existing one and add the text or tags a later answer should use.
       </Text>
@@ -45,7 +46,7 @@ export default async function GapsPage({
       <LiveFilters action="/gaps">
         <Checkbox name="hideResolved" value="1" label="Hide resolved" defaultChecked={hideResolved} />
       </LiveFilters>
-      {gaps.length === 0 ? <Alert>No gaps to show.</Alert> : (
+      {gaps.length === 0 ? <Text size="sm" c="dimmed">No gaps to show.</Text> : (
         <Table withTableBorder>
           <TableHead>
             <TableRow>

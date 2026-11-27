@@ -1,10 +1,11 @@
-import { Alert, Button, Paper, Stack, Textarea, TextInput } from "@mantine/core";
+import { Button, Paper, Stack, Textarea, TextInput } from "@mantine/core";
 import { adminAlert } from "../../../../business/answers/notices";
 import { getArticleStore } from "../../../../infra/store/get-article-store";
 import { PageTitle } from "../../../../components/site-frame";
 import { CategoryField } from "../category-field";
 import { TagField } from "../tag-field";
 import { createArticle } from "./actions";
+import { Notice } from "../../../../components/notice";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function NewArticlePage({
   return (
     <Stack gap="md">
       <PageTitle title="New article" />
-      {alert ? <Alert>{alert}</Alert> : null}
+      {alert ? <Notice tone="danger">{alert}</Notice> : null}
       <Paper withBorder p="md" radius="md">
         <form action={createArticle}>
           <Stack gap="sm">

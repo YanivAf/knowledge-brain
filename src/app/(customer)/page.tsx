@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, Group, Stack, Text, TextInput } from "@mantine/core";
+import { Anchor, Button, Group, Stack, Text, TextInput } from "@mantine/core";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/table";
 import Link from "next/link";
 import { AskForm } from "./ask-form";
@@ -12,6 +12,7 @@ import { PageTitle } from "../../components/site-frame";
 import { readConfig } from "../../infra/config";
 import { adminAlert, customerAlert } from "../../business/answers/notices";
 import { getArticleStore } from "../../infra/store/get-article-store";
+import { Notice } from "../../components/notice";
 
 export const dynamic = "force-dynamic";
 
@@ -37,10 +38,10 @@ export default async function Home({
           initialData={{ revision: customerRevision(categories, top) }}
         />
         <PageTitle title="Support chat" />
-        {alert ? <Alert mb="md">{alert}</Alert> : null}
-        <Group align="flex-start" gap="xl" wrap="nowrap">
+        {alert ? <Notice tone="warning">{alert}</Notice> : null}
+        <Group align="flex-start" gap="xl">
           <AskForm maxLength={config.questionMaxChars} categories={categories} />
-          <Stack gap="xs" style={{ flex: "0 0 18rem" }}>
+          <Stack gap="xs" flex="0 0 18rem">
             <Text fw={600}>Top visited articles</Text>
             {top.map((article) => (
               <Anchor key={article.id} href={article.url} target="_blank" rel="noreferrer">
@@ -72,7 +73,7 @@ export default async function Home({
         initialData={{ revision: articleListRevision(listed.articles) }}
       />
       <PageTitle title="Articles" />
-      {alert ? <Alert mb="md">{alert}</Alert> : null}
+      {alert ? <Notice tone="warning">{alert}</Notice> : null}
       <Group mb="md">
         <Button component={Link} href="/articles/new">New article</Button>
       </Group>
@@ -110,7 +111,7 @@ export default async function Home({
           </Text>
       </LiveFilters>
       {listed.total === 0 ? (
-        <Alert mt="md">{filtered ? "No articles match those columns." : "The knowledge base has no articles."}</Alert>
+        <Text mt="md" size="sm" c="dimmed">{filtered ? "No articles match those columns." : "The knowledge base has no articles."}</Text>
       ) : null}
     </>
   );

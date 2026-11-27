@@ -111,8 +111,9 @@ export function AskForm({ maxLength, categories }: { maxLength: number; categori
   }
 
   return (
-    <Stack gap="sm" maw={720}>
-      <ScrollArea h="calc(100vh - 16rem)" viewportRef={threadRef} offsetScrollbars aria-live="polite">
+    <Paper withBorder radius="md" bg="white" p="md" maw={720}>
+      <Stack gap="sm">
+        <ScrollArea h="calc(100vh - 18rem)" viewportRef={threadRef} offsetScrollbars aria-live="polite">
         <Stack gap="sm">
           <Paper withBorder p="sm" radius="md" maw={560}>
             <Text>Hi! I am the TaskFlow assistant. What do you need help with today?</Text>
@@ -175,7 +176,7 @@ export function AskForm({ maxLength, categories }: { maxLength: number; categori
         <Stack gap="sm">
           <Group align="flex-end" gap="sm" wrap="nowrap">
             <Textarea
-              style={{ flex: 1 }}
+              flex={1}
               name="question"
               aria-label="TaskFlow question"
               placeholder="type your TaskFlow related question here..."
@@ -194,6 +195,7 @@ export function AskForm({ maxLength, categories }: { maxLength: number; categori
           <Text size="sm" c="dimmed">Tip: ask one question at a time for the best answers.</Text>
         </Stack>
       </form>
-    </Stack>
+      </Stack>
+    </Paper>
   );
 }

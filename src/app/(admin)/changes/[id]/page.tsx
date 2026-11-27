@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, Stack, Text } from "@mantine/core";
+import { Anchor, Button, Stack, Text } from "@mantine/core";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "../../../../components/table";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,6 +13,7 @@ import { readChangeRevision } from "../../../reads";
 import { staleTime } from "../../../stale-time.constants";
 import { LocalTime } from "../../../../components/local-time";
 import { retryChange } from "../actions";
+import { Notice } from "../../../../components/notice";
 import { plansText } from "../../../../business/changes/plans";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export default async function ChangePage({
   return (
     <Stack gap="md">
       <PageTitle title={change.title} />
-      {error === "conflict" ? <Alert>This product change is no longer failed, so it was not retried.</Alert> : null}
+      {error === "conflict" ? <Notice tone="warning">This product change is no longer failed, so it was not retried.</Notice> : null}
       <Table withTableBorder>
         <TableBody>
           <TableRow>
@@ -106,7 +107,7 @@ export default async function ChangePage({
         </TableBody>
       </Table>
       <Text style={{ whiteSpace: "pre-wrap" }}>{change.description}</Text>
-      {change.description.length === 0 ? <Alert>This product change has no description.</Alert> : null}
+      {change.description.length === 0 ? <Notice tone="warning">This product change has no description.</Notice> : null}
     </Stack>
   );
 }

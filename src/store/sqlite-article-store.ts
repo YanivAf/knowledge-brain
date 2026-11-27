@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { log } from "../log";
-import { archivedArticleBody } from "../proposals/archive";
+import { archivedArticleBody } from "../proposals/archive.constants";
 import { sectionsFromBody } from "../articles/sections";
 import { schemaSql } from "../db/schema";
 import { openDatabase, type OpenedDatabase } from "../db/open";
@@ -31,7 +31,7 @@ import type {
   VisitedArticle,
   SaveResult,
   StoredVersion,
-} from "./article-store";
+} from "./article-store.types";
 
 const libraryLimit = 1000;
 

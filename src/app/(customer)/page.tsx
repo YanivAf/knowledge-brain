@@ -5,13 +5,13 @@ import { AskForm } from "./ask-form";
 import { KeepFresh } from "../../components/keep-fresh";
 import { readArticleListRevision, readCustomerHomeRevision } from "../reads";
 import { articleListRevision, customerRevision } from "../revisions";
-import { staleTime } from "../stale-time";
+import { staleTime } from "../stale-time.constants";
 import { CategoryFilter } from "../../components/category-filter";
 import { LiveFilters } from "../../components/live-filters";
 import { PageTitle } from "../../components/site-frame";
 import { readConfig } from "../../config";
 import { adminAlert, customerAlert } from "../../answers/notices";
-import { getArticleStore } from "../../store/runtime";
+import { getArticleStore } from "../../store/get-article-store";
 
 export const dynamic = "force-dynamic";
 

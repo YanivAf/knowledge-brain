@@ -4,8 +4,8 @@ import { draftAnswer } from "../../../answers/draft";
 import { log, logRejected } from "../../../log";
 import { questionFailure } from "../../../answers/notices";
 import { currentUser } from "../../../identity/session";
-import { getLanguageModel } from "../../../runtime/model";
-import { getArticleStore } from "../../../store/runtime";
+import { getLanguageModel } from "../../../runtime/get-language-model";
+import { getArticleStore } from "../../../store/get-article-store";
 
 export const dynamic = "force-dynamic";
 

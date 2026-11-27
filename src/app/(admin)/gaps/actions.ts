@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { actorId } from "../../../identity/session";
 import { logRejected, logSaved } from "../../../log";
-import { getArticleStore } from "../../../store/runtime";
+import { getArticleStore } from "../../../store/get-article-store";
 import { GapStatus } from "../../../terms";
 
 export async function setGapStatus(formData: FormData) {

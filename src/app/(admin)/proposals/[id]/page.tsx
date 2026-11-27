@@ -4,16 +4,16 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from "../../../../
 import { notFound } from "next/navigation";
 import { actionLabel, actionTone, proposalStateLabel, proposalTone } from "../../../../proposals/change-status";
 import { StatusPill } from "../../../../components/status-pill";
-import { archivedArticleBody } from "../../../../proposals/archive";
+import { archivedArticleBody } from "../../../../proposals/archive.constants";
 import { PageTitle } from "../../../../components/site-frame";
-import { getArticleStore } from "../../../../store/runtime";
-import type { StoredVersion } from "../../../../store/article-store";
+import { getArticleStore } from "../../../../store/get-article-store";
+import type { StoredVersion } from "../../../../store/article-store.types";
 import { publishedAgainstProposal, suggestionHunks } from "../../../../articles/suggestion";
 import { DiffView } from "../../../../components/diff-view";
 import { ReviewOutcome } from "../../../../terms";
 import { FreshForm } from "../../../../components/fresh-form";
 import { readProposalRevision } from "../../../reads";
-import { staleTime } from "../../../stale-time";
+import { staleTime } from "../../../stale-time.constants";
 import { decideProposal } from "./actions";
 import { ProposalReview } from "./proposal-review";
 

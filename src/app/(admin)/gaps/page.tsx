@@ -1,6 +1,6 @@
 import { Alert, Button, Checkbox, Group, Stack, Text } from "@mantine/core";
 import Link from "next/link";
-import { getArticleStore } from "../../../store/runtime";
+import { getArticleStore } from "../../../store/get-article-store";
 import { GapStatus, gapKindLabels } from "../../../terms";
 import { LiveFilters } from "../../../components/live-filters";
 import { PageTitle } from "../../../components/site-frame";
@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { KeepFresh } from "../../../components/keep-fresh";
 import { readGapRevisions } from "../../reads";
 import { gapRevision } from "../../revisions";
-import { staleTime } from "../../stale-time";
+import { staleTime } from "../../stale-time.constants";
 import { LocalTime } from "../../../components/local-time";
 import { GapStatusField } from "./status-field";
 

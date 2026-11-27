@@ -2,7 +2,7 @@ import { log } from "../log";
 import type { LanguageModel } from "../model/language-model";
 import { proposalPrompt, readPlan } from "./plan";
 import { countsFromOutcomes, learningText } from "./learning";
-import type { ArticleStore, ProductChange } from "../store/article-store";
+import type { ArticleStore, ProductChange } from "../store/article-store.types";
 
 export async function draftProposals(input: {
   store: ArticleStore;

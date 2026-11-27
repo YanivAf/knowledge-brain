@@ -1,5 +1,5 @@
 import { quoteIsIn } from "./check";
-import { archivedArticleBody } from "../proposals/archive";
+import { archivedArticleBody } from "../proposals/archive.constants";
 import { GapKind } from "../terms";
 
 export type CorpusArticle = {

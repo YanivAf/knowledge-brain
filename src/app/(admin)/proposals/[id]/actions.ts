@@ -3,8 +3,8 @@
 import { redirect } from "next/navigation";
 import { actorId } from "../../../../identity/session";
 import { logRejected, logSaved } from "../../../../log";
-import { archivedArticleBody } from "../../../../proposals/archive";
-import { getArticleStore } from "../../../../store/runtime";
+import { archivedArticleBody } from "../../../../proposals/archive.constants";
+import { getArticleStore } from "../../../../store/get-article-store";
 import { savedReviewOutcome } from "../../../../articles/suggestion";
 
 export async function saveReviewedArticle(formData: FormData) {

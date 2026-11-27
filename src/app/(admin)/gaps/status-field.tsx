@@ -7,7 +7,7 @@ import { useRef } from "react";
 import { GapStatus, gapStatusLabels, gapStatusTones } from "../../../terms";
 import { readGapRevisions } from "../../reads";
 import { gapStatusIn } from "../../revisions";
-import { staleTime } from "../../stale-time";
+import { staleTime } from "../../stale-time.constants";
 import { StatusChoice } from "../../../components/status-select";
 import { setGapStatus } from "./actions";
 

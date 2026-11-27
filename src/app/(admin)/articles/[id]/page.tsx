@@ -4,12 +4,12 @@ import { TagField } from "../tag-field";
 import { notFound } from "next/navigation";
 import { adminAlert } from "../../../../answers/notices";
 import { PageTitle } from "../../../../components/site-frame";
-import { getArticleStore } from "../../../../store/runtime";
-import { archivedArticleBody } from "../../../../proposals/archive";
+import { getArticleStore } from "../../../../store/get-article-store";
+import { archivedArticleBody } from "../../../../proposals/archive.constants";
 import { earlierArticleBody } from "../earlier-body";
 import { FreshForm } from "../../../../components/fresh-form";
 import { readArticleRevision } from "../../../reads";
-import { staleTime } from "../../../stale-time";
+import { staleTime } from "../../../stale-time.constants";
 import { archiveArticle, restoreArticle, saveArticle } from "./actions";
 import { VersionChoice } from "./version-choice";
 

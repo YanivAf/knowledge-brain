@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { log } from "../log";
 import { parseModelJson } from "../model/language-model";
-import type { Citation, AskResult } from "./result";
-import type { RetrievedSection } from "../store/article-store";
+import type { Citation, AskResult } from "./result.types";
+import type { RetrievedSection } from "../store/article-store.types";
 
-export type { Citation, AskResult } from "./result";
+export type { Citation, AskResult } from "./result.types";
 
 const draftSchema = z.object({
   supported: z.boolean(),

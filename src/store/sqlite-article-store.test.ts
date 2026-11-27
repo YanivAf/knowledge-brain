@@ -4,7 +4,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { archivedArticleBody } from "../proposals/archive";
+import { archivedArticleBody } from "../proposals/archive.constants";
 import { ChangeSource, DraftStatus, GapKind, GapStatus, ProposalAction, ProposalListState, ReviewOutcome } from "../terms";
 import { createArticleStore, loadProvidedArticles } from "./sqlite-article-store";
 

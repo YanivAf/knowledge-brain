@@ -2,8 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { calculatedSignal, countsFromOutcomes, learningNoteLimit } from "../../../proposals/learning";
-import { getArticleStore } from "../../../store/runtime";
-import type { LearningOverride } from "../../../store/article-store";
+import { getArticleStore } from "../../../store/get-article-store";
+import type { LearningOverride } from "../../../store/article-store.types";
 import { ChangeType, LearningSignal, ProposalAction } from "../../../terms";
 import { actorId } from "../../../identity/session";
 import { logRejected, logSaved } from "../../../log";

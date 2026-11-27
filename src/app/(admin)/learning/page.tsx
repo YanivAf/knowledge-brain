@@ -2,13 +2,13 @@ import { Alert, Button, Stack, Text, Textarea } from "@mantine/core";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../components/table";
 import { PageTitle } from "../../../components/site-frame";
 import { countsFromOutcomes, calculatedSignal, learningNoteLimit } from "../../../proposals/learning";
-import { getArticleStore } from "../../../store/runtime";
+import { getArticleStore } from "../../../store/get-article-store";
 import { ChangeType, ProposalAction } from "../../../terms";
 import { actionLabel, actionTone, changeTypeLabel } from "../../../proposals/change-status";
 import { StatusPill } from "../../../components/status-pill";
 import { FreshForm } from "../../../components/fresh-form";
 import { readLearningRevision } from "../../reads";
-import { staleTime } from "../../stale-time";
+import { staleTime } from "../../stale-time.constants";
 import { saveLearningGuidance } from "./actions";
 import { SignalChoice } from "./signal-choice";
 

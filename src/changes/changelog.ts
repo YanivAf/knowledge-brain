@@ -4,9 +4,9 @@ import { parseCsv } from "./csv";
 import { log, logRejected } from "../log";
 import { readConfig } from "../config";
 import { draftProposals } from "../proposals/draft";
-import type { ArticleStore, ProductChange } from "../store/article-store";
+import type { ArticleStore, ProductChange } from "../store/article-store.types";
 import { ChangeSource, DraftStatus } from "../terms";
-import { getLanguageModel } from "../runtime/model";
+import { getLanguageModel } from "../runtime/get-language-model";
 
 function loadFeedChanges(store: ArticleStore, csvText: string): number {
   let inserted = 0;

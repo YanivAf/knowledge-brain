@@ -6,9 +6,9 @@ import Database from "better-sqlite3";
 import { buildCases, grade, type CorpusArticle } from "../src/answers/eval-grade";
 import { readConfig } from "../src/config";
 import { draftAnswer } from "../src/answers/draft";
-import { getLanguageModel } from "../src/runtime/model";
-import { getArticleStore } from "../src/store/runtime";
-import type { ArticleStore } from "../src/store/article-store";
+import { getLanguageModel } from "../src/runtime/get-language-model";
+import { getArticleStore } from "../src/store/get-article-store";
+import type { ArticleStore } from "../src/store/article-store.types";
 
 loadEnv();
 if (!process.env.KNOWLEDGE_BRAIN_MODE) process.env.KNOWLEDGE_BRAIN_MODE = "admin";

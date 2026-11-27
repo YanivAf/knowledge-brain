@@ -6,7 +6,7 @@ import { readConfig } from "../../../config";
 import { actorId, currentUser } from "../../../identity/session";
 import { logRejected, logSaved } from "../../../log";
 import { proposeStoredChange } from "../../../changes/changelog";
-import { getArticleStore } from "../../../store/runtime";
+import { getArticleStore } from "../../../store/get-article-store";
 import { ChangeSource, ChangeType, DraftStatus } from "../../../terms";
 import { planOptions } from "../../../changes/plans";
 

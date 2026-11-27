@@ -1,6 +1,6 @@
 import { Alert, Button, Paper, Stack, Textarea, TextInput } from "@mantine/core";
 import { adminAlert } from "../../../../answers/notices";
-import { getArticleStore } from "../../../../store/runtime";
+import { getArticleStore } from "../../../../store/get-article-store";
 import { PageTitle } from "../../../../components/site-frame";
 import { CategoryField } from "../category-field";
 import { TagField } from "../tag-field";

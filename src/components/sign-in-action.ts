@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { appMode, cleanUsername, currentUser, userCookie } from "../identity/session";
 import { logRejected, logSaved } from "../log";
-import { getArticleStore } from "../store/runtime";
+import { getArticleStore } from "../store/get-article-store";
 
 export async function signIn(_previous: { error: string }, formData: FormData): Promise<{ error: string }> {
   const username = cleanUsername(String(formData.get("username") ?? ""));

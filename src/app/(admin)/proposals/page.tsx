@@ -8,11 +8,11 @@ import { PageTitle } from "../../../components/site-frame";
 import { LiveFilters } from "../../../components/live-filters";
 import { ProposalOpenState, ShowOnlyOpen, StateFilter } from "../../../components/proposal-open-state";
 import { ProposalListState, proposalStateLabels } from "../../../terms";
-import { getArticleStore } from "../../../store/runtime";
+import { getArticleStore } from "../../../store/get-article-store";
 import { KeepFresh } from "../../../components/keep-fresh";
 import { readProposalListRevision } from "../../reads";
 import { proposalListRevision } from "../../revisions";
-import { staleTime } from "../../stale-time";
+import { staleTime } from "../../stale-time.constants";
 
 export const dynamic = "force-dynamic";
 

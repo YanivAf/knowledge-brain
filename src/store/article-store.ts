@@ -187,6 +187,7 @@ export interface ArticleStore {
   proposalCount(productChangeId: string): number;
   listProductChangePage(filter?: ProductChangeListFilter): ProductChangeList;
   claimProductChange(id: string): boolean;
+  failProposingChanges(): void;
   markProductChange(id: string, status: DraftStatus.Proposed | DraftStatus.Failed | DraftStatus.NoProposal): void;
   saveProposals(records: Array<Omit<ProposalRecord, "id">>): number;
   listWaitingProposals(): Array<ProposalRecord & { currentVersionId: string | null; currentBody: string | null }>;

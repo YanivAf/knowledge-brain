@@ -15,6 +15,26 @@ function seededStore() {
   return { store, inserted };
 }
 
+test("a proposing change is claimed again after it is marked failed", () => {
+  const { store } = seededStore();
+  store.insertProductChange({
+    id: "CHG-stuck",
+    source: ChangeSource.Manual,
+    title: "Stuck draft",
+    changeType: "update",
+    plansAffected: "",
+    description: "The process died while proposing.",
+    publishedAt: null,
+  });
+  assert.equal(store.claimProductChange("CHG-stuck"), true);
+  assert.equal(store.getProductChange("CHG-stuck")?.status, DraftStatus.Proposing);
+  assert.equal(store.claimProductChange("CHG-stuck"), false);
+  store.failProposingChanges();
+  assert.equal(store.getProductChange("CHG-stuck")?.status, DraftStatus.Failed);
+  assert.equal(store.claimProductChange("CHG-stuck"), true);
+  assert.equal(store.getProductChange("CHG-stuck")?.status, DraftStatus.Proposing);
+});
+
 test("boot loads each provided article once", () => {
   const { store, inserted } = seededStore();
   assert.equal(inserted, 30);

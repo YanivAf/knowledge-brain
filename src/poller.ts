@@ -11,6 +11,7 @@ export function startChangelogPoller(): void {
   }
   pollerGlobal.__knowledgeBrainPoller = true;
   const config = readConfig();
+  getArticleStore().failProposingChanges();
   let running = false;
   const tick = () => {
     if (running) {

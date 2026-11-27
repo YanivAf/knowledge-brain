@@ -40,12 +40,19 @@ function textFrom(payload: unknown, gemini: boolean): string {
   return parts.filter((part) => part.thought !== true && typeof part.text === "string").map((part) => part.text).join("");
 }
 
+const modelTimeoutMs = 90_000;
+
 export function createLanguageModel(options: { baseUrl: string; apiKey: string }): LanguageModel {
   const gemini = options.baseUrl.includes("generativelanguage.googleapis.com");
   return {
     async complete(input) {
       const request = requestFor(options, input);
-      const response = await fetch(request.url, { method: "POST", headers: request.headers, body: request.body });
+      const response = await fetch(request.url, {
+        method: "POST",
+        headers: request.headers,
+        body: request.body,
+        signal: AbortSignal.timeout(modelTimeoutMs),
+      });
       if (!response.ok) {
         const detail = (await response.text()).replace(/\s+/g, " ").slice(0, 300);
         throw new Error(`The model request failed with status ${response.status}. ${detail}`);

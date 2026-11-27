@@ -555,6 +555,12 @@ class SqliteArticleStore implements ArticleStore {
     return result.changes === 1;
   }
 
+  failProposingChanges(): void {
+    this.opened.sqlite
+      .prepare("UPDATE product_changes SET status = ? WHERE status = ?")
+      .run(DraftStatus.Failed, DraftStatus.Proposing);
+  }
+
   markProductChange(id: string, status: DraftStatus.Proposed | DraftStatus.Failed | DraftStatus.NoProposal): void {
     this.opened.sqlite.prepare("UPDATE product_changes SET status = ? WHERE id = ?").run(status, id);
   }

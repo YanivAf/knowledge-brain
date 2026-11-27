@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import "@mantine/core/styles.css";
 import { currentUser } from "../identity";
-import { startChangelogPoller } from "../poller";
 import { AppMantineProvider } from "./mantine-provider";
 import { AppQueryProvider } from "./query-provider";
 import { SignIn } from "./sign-in";
@@ -14,9 +13,6 @@ export const metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const admin = process.env.KNOWLEDGE_BRAIN_MODE === "admin";
-  if (admin) {
-    startChangelogPoller();
-  }
   const user = await currentUser();
   const mode = admin ? "admin" : "customer";
   const matched = user !== null && user.side === mode;

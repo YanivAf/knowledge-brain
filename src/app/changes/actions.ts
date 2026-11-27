@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { readConfig } from "../../config";
 import { proposeStoredChange } from "../../runtime/changes";
 import { getArticleStore } from "../../store/runtime";
-import { ChangeSource, DraftStatus } from "../../terms";
+import { ChangeSource, ChangeType, DraftStatus } from "../../terms";
 import { planOptions } from "./plans";
 
 function publishedDate(value: string): string | null {
@@ -24,9 +24,11 @@ export async function saveChange(formData: FormData) {
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const publishedAt = publishedDate(String(formData.get("publishedAt") ?? "").trim());
+  const changeType = String(formData.get("changeType") ?? "");
   const selected = new Set(formData.getAll("plans").map((plan) => String(plan)));
   const plansAffected = planOptions.filter((plan) => selected.has(plan)).join(";");
-  if (title.length === 0 || description.length === 0 || description.length > config.maxInputChars || !publishedAt || plansAffected.length === 0) {
+  const knownType = Object.values(ChangeType).includes(changeType as ChangeType);
+  if (title.length === 0 || description.length === 0 || description.length > config.maxInputChars || !publishedAt || plansAffected.length === 0 || !knownType) {
     redirect("/changes?error=invalid");
   }
   const store = getArticleStore();
@@ -35,7 +37,7 @@ export async function saveChange(formData: FormData) {
     id,
     source: ChangeSource.Manual,
     title,
-    changeType: "update",
+    changeType,
     plansAffected,
     description,
     publishedAt,

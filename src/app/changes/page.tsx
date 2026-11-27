@@ -1,4 +1,4 @@
-import { Alert, Anchor, Button, Checkbox, Group, Stack, Text, Textarea, TextInput, Title } from "@mantine/core";
+import { Alert, Anchor, Button, Checkbox, Fieldset, Group, Paper, Stack, Text, Textarea, TextInput, Title } from "@mantine/core";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../table";
 import Link from "next/link";
 import { ClosedFilter } from "../closed-filter";
@@ -9,6 +9,7 @@ import { readConfig } from "../../config";
 import { getArticleStore } from "../../store/runtime";
 import { LiveFilters } from "../live-filters";
 import { saveChange } from "./actions";
+import { ChangeTypeField } from "./change-type-field";
 import { planOptions, plansText } from "./plans";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export default async function ChangesPage({
       <PageTitle title="Product changes" />
       <Stack gap="md">
         {params.saved ? <Alert>The product change is stored. A proposal is drafted after that.</Alert> : null}
-        {params.error === "invalid" ? <Alert>Enter a title, a description, a published date, and at least one plan.</Alert> : null}
+        {params.error === "invalid" ? <Alert>Enter a title, a description, a change type, a published date, and at least one plan.</Alert> : null}
         <LiveFilters action="/changes">
           <Table withTableBorder>
             <TableHead>
@@ -96,22 +97,24 @@ export default async function ChangesPage({
           <Alert>{filtered ? "No product changes match those columns." : "No product changes yet."}</Alert>
         ) : null}
         <Title order={3}>Manual product change</Title>
-        <form action={saveChange}>
-          <Stack gap="sm">
-            <TextInput id="title" name="title" label="Title" required maxLength={200} />
-            <TextInput id="publishedAt" name="publishedAt" type="date" label="Published at" required />
-            <Stack gap={4}>
-              <Text component="label" size="sm" fw={500}>Plans affected</Text>
-              <Group>
-                {planOptions.map((plan) => (
-                  <Checkbox key={plan} name="plans" value={plan} label={plan} />
-                ))}
-              </Group>
+        <Paper withBorder p="md" radius="md">
+          <form action={saveChange}>
+            <Stack gap="sm">
+              <TextInput id="title" name="title" label="Title" required maxLength={200} />
+              <TextInput id="publishedAt" name="publishedAt" type="date" label="Published at" required />
+              <ChangeTypeField />
+              <Fieldset legend="Plans affected">
+                <Group>
+                  {planOptions.map((plan) => (
+                    <Checkbox key={plan} name="plans" value={plan} label={plan} />
+                  ))}
+                </Group>
+              </Fieldset>
+              <Textarea id="description" name="description" label="What changed" required rows={6} maxLength={config.maxInputChars} />
+              <Button type="submit" w="fit-content">Save product change</Button>
             </Stack>
-            <Textarea id="description" name="description" label="What changed" required rows={6} maxLength={config.maxInputChars} />
-            <Button type="submit" w="fit-content">Save product change</Button>
-          </Stack>
-        </form>
+          </form>
+        </Paper>
       </Stack>
     </>
   );

@@ -3,6 +3,7 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from "../../table"
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { draftLabel, draftTone, sourceLabel } from "../../change-status";
+import { changeTypeLabel } from "../../../proposals/learning";
 import { StatusPill } from "../../status-pill";
 import { DraftStatus } from "../../../terms";
 import { PageTitle } from "../../site-frame";
@@ -51,7 +52,7 @@ export default async function ChangePage({ params }: { params: Promise<{ id: str
           </TableRow>
           <TableRow>
             <TableHeader>Type</TableHeader>
-            <TableCell>{change.changeType}</TableCell>
+            <TableCell>{changeTypeLabel(change.changeType)}</TableCell>
           </TableRow>
           <TableRow>
             <TableHeader>Draft</TableHeader>

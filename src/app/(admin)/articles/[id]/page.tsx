@@ -1,4 +1,5 @@
 import { Button, Group, Paper, Stack, Text, Textarea, TextInput } from "@mantine/core";
+import Link from "next/link";
 import { CategoryField } from "../category-field";
 import { TagField } from "../tag-field";
 import { notFound } from "next/navigation";
@@ -13,6 +14,7 @@ import { staleTime } from "../../../stale-time.constants";
 import { archiveArticle, restoreArticle, saveArticle } from "./actions";
 import { VersionChoice } from "./version-choice";
 import { Notice } from "../../../../components/notice";
+import { readableDisabledField } from "../locked-field";
 
 export const dynamic = "force-dynamic";
 
@@ -49,8 +51,8 @@ export default async function ArticlePage({
   const fields = (
     <Group align="flex-start" gap="lg">
       <Stack gap="sm" flex="2 1 36rem">
-        <TextInput id="title" name="title" label="Title" defaultValue={article.title} required disabled={!latest} />
-        <Textarea id="body" name="body" label="Article text" rows={24} defaultValue={body} required disabled={!latest} />
+        <TextInput id="title" name="title" label="Title" defaultValue={article.title} required disabled={!latest} styles={latest ? undefined : readableDisabledField} />
+        <Textarea id="body" name="body" label="Article text" rows={24} defaultValue={body} required disabled={!latest} styles={latest ? undefined : readableDisabledField} />
         {latest ? (
           <Group>
             <Button type="submit">Save article</Button>
@@ -62,7 +64,12 @@ export default async function ArticlePage({
               <Button type="submit" form="archive-article" variant="light" color="red">Archive</Button>
             )}
           </Group>
-        ) : <Text c="dimmed" size="sm">Only the latest version can be edited.</Text>}
+        ) : (
+          <Stack gap="sm" align="flex-start">
+            <Text c="dimmed" size="sm">Only the latest version can be edited.</Text>
+            <Button component={Link} href={`/articles/${article.id}`} variant="default">Latest version</Button>
+          </Stack>
+        )}
       </Stack>
       <Stack gap="sm" flex="1 1 16rem">
         <CategoryField id="article-category" category={article.category} suggestions={store.listCategories()} disabled={!latest} />

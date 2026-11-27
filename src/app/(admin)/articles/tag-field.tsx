@@ -1,6 +1,7 @@
 "use client";
 
 import { TagsInput } from "@mantine/core";
+import { readableDisabledField } from "./locked-field";
 
 export function TagField({ id, tags, suggestions, disabled = false }: { id: string; tags: string[]; suggestions: string[]; disabled?: boolean }) {
   return (
@@ -14,6 +15,11 @@ export function TagField({ id, tags, suggestions, disabled = false }: { id: stri
       splitChars={[","]}
       clearable={!disabled}
       disabled={disabled}
+      readOnly={disabled}
+      styles={disabled ? {
+        ...readableDisabledField,
+        pill: { backgroundColor: "var(--mantine-color-gray-1)", color: "black", opacity: 1 },
+      } : undefined}
     />
   );
 }

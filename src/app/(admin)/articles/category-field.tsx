@@ -2,6 +2,7 @@
 
 import { Combobox, InputBase, useCombobox } from "@mantine/core";
 import { useState } from "react";
+import { readableDisabledField } from "./locked-field";
 
 export function CategoryField({
   id,
@@ -29,6 +30,7 @@ export function CategoryField({
     <>
       <Combobox
         store={combobox}
+        readOnly={disabled}
         onOptionSubmit={(chosen) => {
           const typed = chosen === "$create" ? trimmed : chosen;
           const existing = options.find((item) => item.toLowerCase() === typed.toLowerCase());
@@ -47,11 +49,13 @@ export function CategoryField({
             label="Category"
             description="One category. Choose an existing one, or type a new one."
             placeholder="Choose a category"
-            rightSection={<Combobox.Chevron />}
+            rightSection={disabled ? null : <Combobox.Chevron />}
             rightSectionPointerEvents="none"
             value={search}
             disabled={disabled}
+            styles={disabled ? readableDisabledField : undefined}
             onChange={(event) => {
+              if (disabled) return;
               combobox.openDropdown();
               combobox.updateSelectedOptionIndex();
               setSearch(event.currentTarget.value);

@@ -68,9 +68,15 @@ Using past review decisions so a later, similar product change produces a better
 
 Do not use learning to mean a fine-tune, a satisfaction score, or an automatic edit to an article.
 
+## Signal
+
+What the next proposal is told about one change type and one proposal kind. None means there is nothing to say. Information is a count the model may read. Propose and do not propose are instructions, and a change type can have only one of those. The calculated signal comes from the review counts. An adjusted signal is one a person set, and it is the one that is enforced.
+
+Do not call it a pin, a rule, or a fine-tune.
+
 ## Knowledge gap
 
-The record written when a support question cannot be answered from the latest approved version. The asker is declined.
+The record written when a support question cannot be answered from the latest approved version. The asker is declined. A gap starts open. Acknowledged means someone is handling it. Resolved means the handling is done, or it is not needed.
 
 Do not call it a hallucination, a refusal code, or an error.
 
@@ -79,6 +85,12 @@ Do not call it a hallucination, a refusal code, or an error.
 A question answered from the knowledge base, or declined with a knowledge gap.
 
 Do not call it a ticket or a chat. It is not stored as an account.
+
+## Visit
+
+An article is visited when an answer cites it. The ten articles visited most often are listed beside the support chat, each linking to that article’s help-center url.
+
+Do not call it a click, a page view, or a popularity score.
 
 ## Enablement
 
@@ -100,6 +112,6 @@ Do not use Admin to mean a permission, a role check, or an account. This record 
 
 ## Mode
 
-Which process is running. Customer mode is a process that only answers support questions. Admin mode is a process for the library, the editor, the review queue, free-text product changes, and the changelog poll.
+Which process is running. Customer mode is a process that only answers support questions. Admin mode is a process for the articles, the editor, the review queue, free-text product changes, and the changelog poll.
 
 Both processes can run at the same time. They share one article store. There is no account, and there is no switch inside the page.

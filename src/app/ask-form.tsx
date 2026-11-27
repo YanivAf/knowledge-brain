@@ -1,7 +1,7 @@
 "use client";
 
-import { ActionIcon, Anchor, Blockquote, Button, List, Paper, ScrollArea, Stack, Text, Textarea } from "@mantine/core";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Anchor, Blockquote, Button, Group, List, Paper, ScrollArea, Stack, Text, Textarea } from "@mantine/core";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 type Citation = { articleId: string; title: string; url: string; quote: string };
 type AskResult =
@@ -22,17 +22,17 @@ function assistantText(result: AskResult): string {
     return result.answer;
   }
   if (result.outcome === "gap") {
-    return "The knowledge base does not cover that question. The gap is flagged, and no answer was given.";
+    return "As an AI assistant, I can't help you directly. Rest assured, I've brought this gap to the attention of our enablement team, so they can address it. In the meantime, let me know if there's anything else I can help you with.";
   }
   return result.message ?? (result.error === "empty" ? "Enter a support question." : "Ask one question, in fewer characters.");
 }
 
-async function requestAnswer(question: string): Promise<AskResult> {
+async function requestAnswer(question: string, category: string): Promise<AskResult> {
   try {
     const response = await fetch("/questions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify(category.length > 0 ? { question, category } : { question }),
     });
     return await response.json() as AskResult;
   } catch {
@@ -40,8 +40,9 @@ async function requestAnswer(question: string): Promise<AskResult> {
   }
 }
 
-export function AskForm({ maxLength }: { maxLength: number }) {
+export function AskForm({ maxLength, categories }: { maxLength: number; categories: string[] }) {
   const [question, setQuestion] = useState("");
+  const [category, setCategory] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [pending, setPending] = useState<"new" | "retry" | null>(null);
   const nextId = useRef(1);
@@ -70,7 +71,7 @@ export function AskForm({ maxLength }: { maxLength: number }) {
         message.id === replaceId ? { ...message, text: "Checking the articles", result: undefined } : message
       )));
     }
-    const result = await requestAnswer(asked);
+    const result = await requestAnswer(asked, category);
     const next = { text: assistantText(result), result, question: asked };
     if (replaceId === undefined) {
       const answerId = nextId.current;
@@ -84,9 +85,31 @@ export function AskForm({ maxLength }: { maxLength: number }) {
     setPending(null);
   }
 
+  function chooseCategory(selected: string) {
+    if (pending || messages.length > 0) {
+      return;
+    }
+    const userId = nextId.current;
+    nextId.current += 1;
+    const answerId = nextId.current;
+    nextId.current += 1;
+    setCategory(selected);
+    setMessages([
+      { id: userId, role: "user", text: selected },
+      { id: answerId, role: "assistant", text: `Got it, what is your specific question regarding ${selected}?` },
+    ]);
+  }
+
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     void send(question.trim());
+  }
+
+  function onQuestionKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      void send(event.currentTarget.value.trim());
+    }
   }
 
   return (
@@ -94,7 +117,16 @@ export function AskForm({ maxLength }: { maxLength: number }) {
       <ScrollArea h="calc(100vh - 16rem)" viewportRef={threadRef} offsetScrollbars aria-live="polite">
         <Stack gap="sm">
           <Paper withBorder p="sm" radius="md" maw={560}>
-            <Text>How can we help you today?</Text>
+            <Text>Hi! I am TaskFlow's AI assistant. What do you need help with today?</Text>
+            {messages.length === 0 ? (
+              <Group mt="sm" gap="xs">
+                {categories.map((item) => (
+                  <Button key={item} variant="light" size="xs" disabled={pending !== null} onClick={() => chooseCategory(item)}>
+                    {item}
+                  </Button>
+                ))}
+              </Group>
+            ) : null}
           </Paper>
           {messages.map((message) => {
             const mine = message.role === "user";
@@ -121,15 +153,15 @@ export function AskForm({ maxLength }: { maxLength: number }) {
                   </List>
                 ) : null}
                 {message.result?.outcome === "error" && message.question ? (
-                  <ActionIcon
+                  <Button
                     mt="xs"
-                    variant="default"
-                    aria-label="Retry"
+                    size="xs"
+                    variant="light"
                     disabled={pending !== null}
                     onClick={() => void send(message.question ?? "", message.id)}
                   >
-                    ↻
-                  </ActionIcon>
+                    Try again
+                  </Button>
                 ) : null}
               </Paper>
             );
@@ -143,23 +175,25 @@ export function AskForm({ maxLength }: { maxLength: number }) {
       </ScrollArea>
       <form onSubmit={onSubmit}>
         <Stack gap="sm">
-          <Textarea
-            name="question"
-            aria-label="TaskFlow question"
-            placeholder="type your TaskFlow related question here..."
-            required
-            rows={3}
-            maxLength={maxLength}
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            rightSection={<Text size="xs" c="dimmed">{question.length} / {maxLength}</Text>}
-            rightSectionWidth={72}
-            rightSectionProps={{ style: { alignItems: "flex-end", paddingBottom: 8, pointerEvents: "none" } }}
-          />
+          <Group align="flex-end" gap="sm" wrap="nowrap">
+            <Textarea
+              style={{ flex: 1 }}
+              name="question"
+              aria-label="TaskFlow question"
+              placeholder="type your TaskFlow related question here..."
+              required
+              rows={3}
+              maxLength={maxLength}
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={onQuestionKeyDown}
+              rightSection={<Text size="xs" c="dimmed">{question.length} / {maxLength}</Text>}
+              rightSectionWidth={72}
+              rightSectionProps={{ style: { alignItems: "flex-end", paddingBottom: 8, pointerEvents: "none" } }}
+            />
+            <Button type="submit" disabled={pending !== null}>Ask</Button>
+          </Group>
           <Text size="sm" c="dimmed">Tip: ask one question at a time for the best answers.</Text>
-          <Button type="submit" w="fit-content" disabled={pending !== null}>
-            {pending ? "Checking the articles" : "Ask"}
-          </Button>
         </Stack>
       </form>
     </Stack>

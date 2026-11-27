@@ -81,7 +81,7 @@ The component designs say how each route behaves. They do not list this contract
 | Change intake | One product change, from the poll or from free text. [Design](change-intake.md) |
 | Proposals | The proposal graph and the saved drafts. [Design](proposals.md) |
 | Review | Diff, accept, edit and accept, reject, outdated. [Design](review.md) |
-| Learning | Past review decisions inside later proposals. [Design](learning.md) |
+| Learning | How often each change type and proposal kind was kept or rejected. [Design](learning.md) |
 | Evaluation | Fifteen labeled support questions. [Design](evaluation.md) |
 
 Configuration, security, and traces cut across the pieces. Configuration is read at startup and checked with Zod: model id for answer draft, answer verify, proposal plan, and proposal draft; base URL; key; retrieval limit; poll interval; maximum input size. Changing a model is a configuration change. The answer check has no off switch.

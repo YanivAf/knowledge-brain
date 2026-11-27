@@ -10,6 +10,8 @@ The system behavior is in [the system spec](knowledge-brain.md). This page is on
 - A draft that the check does not accept is discarded. The asker sees the knowledge gap, not the draft.
 - The screen shows status as soon as work starts. The answer text appears only after the check has accepted it.
 - The model cannot publish, cannot read a proposal, and cannot search again while drafting.
+- The first message can be answered by choosing an existing article category, or by asking a support question directly. Choosing a category does not call the model. The reply is: Got it, what is your specific question regarding {selected category}? The support question that follows is searched only in articles of that category.
+- An answer that cites an article counts as one visit of that article. The same article cited more than once in one answer is still one visit. Beside the chat, the ten most visited articles are shown, each linking to its help-center url.
 
 ## Edges
 

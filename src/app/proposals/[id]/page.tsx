@@ -10,11 +10,37 @@ import { PageTitle } from "../../site-frame";
 import { getArticleStore } from "../../../store/runtime";
 import type { StoredVersion } from "../../../store/article-store";
 import { publishedAgainstProposal, suggestionHunks } from "../../suggestion";
+import { DiffView } from "../../diff-view";
 import { ReviewOutcome } from "../../../terms";
 import { decideProposal } from "./actions";
 import { ProposalReview } from "./proposal-review";
 
 export const dynamic = "force-dynamic";
+
+function versionHref(articleId: string, versionId: string, latestId: string | null): string {
+  if (versionId === latestId) {
+    return `/articles/${articleId}`;
+  }
+  return `/articles/${articleId}?version=${versionId}`;
+}
+
+function VersionRef({
+  articleId,
+  versionId,
+  versions,
+  latestId,
+}: {
+  articleId: string | null;
+  versionId: string | null;
+  versions: StoredVersion[];
+  latestId: string | null;
+}) {
+  const number = versionNumber(versions, versionId);
+  if (!articleId || !versionId || number === null) {
+    return "No article";
+  }
+  return <Anchor component={Link} href={versionHref(articleId, versionId, latestId)}>{`Version ${number}`}</Anchor>;
+}
 
 function versionNumber(versions: StoredVersion[], versionId: string | null): number | null {
   if (!versionId) {
@@ -89,17 +115,22 @@ export default async function ProposalPage({
             <TableHeader>Why</TableHeader>
             <TableCell>{proposal.why}</TableCell>
           </TableRow>
+          {articleId && versionBefore ? (
+            <TableRow>
+              <TableHeader>Version before</TableHeader>
+              <TableCell><VersionRef articleId={articleId} versionId={versionBefore} versions={versions} latestId={liveVersionId} /></TableCell>
+            </TableRow>
+          ) : decision ? (
+            <TableRow>
+              <TableHeader>Version before</TableHeader>
+              <TableCell>No article</TableCell>
+            </TableRow>
+          ) : null}
           {decision ? (
-            <>
-              <TableRow>
-                <TableHeader>Version before</TableHeader>
-                <TableCell>{versionNumber(versions, versionBefore) ?? "No article"}</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableHeader>Version after</TableHeader>
-                <TableCell>{versionNumber(versions, versionAfter) ?? "No article"}</TableCell>
-              </TableRow>
-            </>
+            <TableRow>
+              <TableHeader>Version after</TableHeader>
+              <TableCell><VersionRef articleId={articleId} versionId={versionAfter} versions={versions} latestId={liveVersionId} /></TableCell>
+            </TableRow>
           ) : null}
           {articleId && liveNumber !== null ? (
             <TableRow>
@@ -121,14 +152,7 @@ export default async function ProposalPage({
         <Stack gap="xs">
           <Title order={3}>Article after review</Title>
           {marked ? <Text size="sm">Red is proposal text that was not kept. Green is text the article has after review.</Text> : null}
-          <div className="diff">
-            {articleLines.map((line, index) => (
-              <div key={index} className={line.kind === "same" ? undefined : line.kind}>
-                <span>{line.kind === "add" ? "+" : line.kind === "delete" ? "−" : " "}</span>
-                {line.text.length > 0 ? line.text : " "}
-              </div>
-            ))}
-          </div>
+          <DiffView lines={articleLines} />
         </Stack>
       ) : (
         <>

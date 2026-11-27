@@ -3,6 +3,7 @@
 import { Accordion, Button, Group, Stack, Text, Textarea, TextInput, Tooltip } from "@mantine/core";
 import { useState } from "react";
 import { adoptDisabledReason, adoptSuggestion, type SuggestionLine } from "../../suggestion";
+import { DiffView } from "../../diff-view";
 import { saveReviewedArticle } from "./actions";
 
 export function ProposalReview({
@@ -52,14 +53,7 @@ export function ProposalReview({
                             </span>
                           </Tooltip>
                         </Group>
-                        <div className="diff">
-                          {lines.map((line, lineIndex) => (
-                            <div key={lineIndex} className={line.kind}>
-                              <span>{line.kind === "add" ? "+" : "−"}</span>
-                              {line.text.length > 0 ? line.text : " "}
-                            </div>
-                          ))}
-                        </div>
+                        <DiffView lines={lines} />
                       </Stack>
                     );
                   })}

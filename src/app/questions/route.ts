@@ -12,12 +12,15 @@ export async function POST(request: Request) {
   const config = readConfig();
   const type = request.headers.get("content-type") ?? "";
   let question = "";
+  let category = "";
   if (type.includes("application/json")) {
-    const body = (await request.json().catch(() => null)) as { question?: unknown } | null;
+    const body = (await request.json().catch(() => null)) as { question?: unknown; category?: unknown } | null;
     question = typeof body?.question === "string" ? body.question : "";
+    category = typeof body?.category === "string" ? body.category.trim() : "";
   } else {
     const form = await request.formData();
     question = String(form.get("question") ?? "");
+    category = String(form.get("category") ?? "").trim();
   }
 
   const failure = questionFailure(question, config.questionMaxChars);
@@ -32,7 +35,7 @@ export async function POST(request: Request) {
       modelId: config.answerDraftModel,
       retrievalLimit: config.retrievalLimit,
     });
-    const result = await graph.invoke({ question: question.trim(), sections: [], result: null });
+    const result = await graph.invoke({ question: question.trim(), category, sections: [], result: null });
     return NextResponse.json(result.result ?? { outcome: "gap" });
   } catch (error) {
     log.error({

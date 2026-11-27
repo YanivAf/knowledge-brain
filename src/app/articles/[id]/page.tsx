@@ -1,11 +1,15 @@
-import { Alert, Button, Stack, Text, Textarea, TextInput, Title } from "@mantine/core";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../table";
+import { Alert, Button, Group, Paper, Stack, Text, Textarea, TextInput } from "@mantine/core";
+import { CategoryField } from "../category-field";
+import { TagField } from "../tag-field";
 import { notFound } from "next/navigation";
 import { readConfig } from "../../../config";
 import { adminAlert } from "../../../notices";
 import { PageTitle } from "../../site-frame";
 import { getArticleStore } from "../../../store/runtime";
-import { saveArticle } from "./actions";
+import { archivedArticleBody } from "../../../proposals/archive";
+import { earlierArticleBody } from "../earlier-body";
+import { archiveArticle, restoreArticle, saveArticle } from "./actions";
+import { VersionChoice } from "./version-choice";
 
 export const dynamic = "force-dynamic";
 
@@ -14,52 +18,83 @@ export default async function ArticlePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; version?: string }>;
 }) {
   if (readConfig().mode !== "admin") {
     notFound();
   }
   const { id } = await params;
-  const article = getArticleStore().getArticle(id);
+  const store = getArticleStore();
+  const article = store.getArticle(id);
   if (!article) {
     notFound();
   }
-  const { error } = await searchParams;
+  const { error, version } = await searchParams;
+  const versions = store.listVersions(id);
+  const requested = version && version !== article.versionId ? version : null;
+  if (requested && !versions.some((item) => item.id === requested)) {
+    notFound();
+  }
+  const selectedId = requested ?? article.versionId;
+  const latest = selectedId === article.versionId;
+  const body = latest ? article.body : store.versionBody(selectedId) ?? "";
   const alert = adminAlert(error);
-  const versions = getArticleStore().listVersions(id);
+  const options = versions.map((item, index) => ({
+    value: item.id,
+    label: item.id === article.versionId ? `Version ${index + 1} · Latest · ${item.createdAt}` : `Version ${index + 1} · ${item.createdAt}`,
+  }));
+  const fields = (
+    <Group align="flex-start" gap="lg">
+      <Stack gap="sm" style={{ flex: "2 1 36rem" }}>
+        <TextInput id="title" name="title" label="Title" defaultValue={article.title} required disabled={!latest} />
+        <Textarea id="body" name="body" label="Article text" rows={24} defaultValue={body} required disabled={!latest} />
+        {latest ? (
+          <Group>
+            <Button type="submit">Save article</Button>
+            {article.body === archivedArticleBody ? (
+              earlierArticleBody(versions, article.versionId, (versionId) => store.versionBody(versionId)) ? (
+                <Button type="submit" form="restore-article" variant="default">Restore</Button>
+              ) : null
+            ) : (
+              <Button type="submit" form="archive-article" variant="light" color="red">Archive</Button>
+            )}
+          </Group>
+        ) : <Text c="dimmed" size="sm">Only the latest version can be edited.</Text>}
+      </Stack>
+      <Stack gap="sm" style={{ flex: "1 1 16rem" }}>
+        <CategoryField id="article-category" category={article.category} suggestions={store.listCategories()} disabled={!latest} />
+        <TagField id="article-tags" tags={article.tags} suggestions={store.listTags()} disabled={!latest} />
+      </Stack>
+    </Group>
+  );
   return (
     <Stack gap="md">
       <PageTitle title={article.title} />
-      <Text>{article.id}</Text>
       {alert ? <Alert>{alert}</Alert> : null}
-      <form action={saveArticle}>
-        <Stack gap="sm">
-          <input type="hidden" name="articleId" value={article.id} />
-          <input type="hidden" name="baseVersionId" value={article.versionId} />
-          <TextInput id="title" name="title" label="Title" defaultValue={article.title} required />
-          <TextInput id="category" name="category" label="Category" defaultValue={article.category} required />
-          <TextInput id="tags" name="tags" label="Tags, separated by commas" defaultValue={article.tags.join(", ")} />
-          <Textarea id="body" name="body" label="Article text" rows={24} defaultValue={article.body} required />
-          <Button type="submit" w="fit-content">Save article</Button>
-        </Stack>
-      </form>
-      <Title order={3}>Versions</Title>
-      <Table withTableBorder>
-        <TableHead>
-          <TableRow>
-            <TableHeader>Version</TableHeader>
-            <TableHeader>Saved</TableHeader>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {versions.map((version) => (
-            <TableRow key={version.id}>
-              <TableCell>{version.id === article.versionId ? "Current" : "Older"}</TableCell>
-              <TableCell>{version.createdAt}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <Group justify="space-between" align="flex-end">
+        <Text>{article.id}</Text>
+        <VersionChoice articleId={article.id} options={options} selectedId={selectedId} latestId={article.versionId} />
+      </Group>
+      {latest ? (
+        <Paper withBorder p="md" radius="md">
+          <form action={saveArticle}>
+            <input type="hidden" name="articleId" value={article.id} />
+            <input type="hidden" name="baseVersionId" value={article.versionId} />
+            {fields}
+          </form>
+          {article.body === archivedArticleBody ? (
+            <form id="restore-article" action={restoreArticle}>
+              <input type="hidden" name="articleId" value={article.id} />
+              <input type="hidden" name="baseVersionId" value={article.versionId} />
+            </form>
+          ) : (
+            <form id="archive-article" action={archiveArticle}>
+              <input type="hidden" name="articleId" value={article.id} />
+              <input type="hidden" name="baseVersionId" value={article.versionId} />
+            </form>
+          )}
+        </Paper>
+      ) : <Paper withBorder p="md" radius="md">{fields}</Paper>}
     </Stack>
   );
 }

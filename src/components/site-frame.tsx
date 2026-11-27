@@ -65,7 +65,7 @@ export function SiteFrame({ admin, username, children }: { admin: boolean; usern
         navbar={showNav ? { width: 220, breakpoint: "sm", collapsed: { mobile: !opened } } : undefined}
         padding="md"
       >
-        <AppShell.Header bg="teal.1">
+        <AppShell.Header bg="lime.3">
           <Group h="100%" px="md" justify="space-between" wrap="nowrap">
             <Group gap="sm" wrap="nowrap">
               {showNav ? <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Open navigation" /> : null}

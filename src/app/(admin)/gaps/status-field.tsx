@@ -10,6 +10,7 @@ import { gapStatusIn } from "../../revisions";
 import { staleTime } from "../../stale-time.constants";
 import { StatusChoice } from "../../../components/status-select";
 import { setGapStatus } from "./actions";
+import { gapsReturnHref } from "./list-query";
 
 const options = Object.values(GapStatus).map((status) => ({
   value: status,
@@ -39,14 +40,14 @@ export function GapStatusField({
     initialData: { revision: gapRevision },
     staleTime: staleTime.gaps,
   });
-  const back = hideResolved ? "/gaps?hideResolved=1" : "/gaps";
+  const back = gapsReturnHref(hideResolved);
 
   return (
     <form ref={formRef} action={setGapStatus}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="shown" value={status} />
       <input ref={statusRef} type="hidden" name="status" value={status} />
-      {hideResolved ? <input type="hidden" name="hideResolved" value="1" /> : null}
+      <input type="hidden" name="hideResolved" value={hideResolved ? "1" : "0"} />
       <Stack gap={4}>
         <StatusChoice
         label="Status"

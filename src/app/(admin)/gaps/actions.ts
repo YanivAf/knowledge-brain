@@ -5,12 +5,13 @@ import { actorId } from "../../../business/identity/session";
 import { logRejected, logSaved } from "../../../infra/log";
 import { getArticleStore } from "../../../infra/store/get-article-store";
 import { GapStatus } from "../../../business/terms";
+import { gapsReturnHref, hidesResolved } from "./list-query";
 
 export async function setGapStatus(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "");
   const shown = String(formData.get("shown") ?? "");
-  const back = formData.get("hideResolved") === "1" ? "/gaps?hideResolved=1" : "/gaps";
+  const back = gapsReturnHref(hidesResolved(String(formData.get("hideResolved") ?? "")));
   const known = (value: string): value is GapStatus => value === GapStatus.Open || value === GapStatus.Acknowledged || value === GapStatus.Resolved;
   if (!known(status) || !known(shown)) {
     logRejected("gap-status", "invalid", { id, shown, status });

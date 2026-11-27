@@ -2,7 +2,8 @@
 
 import { NavLink, Stack } from "@mantine/core";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { gapsNavHref } from "../app/(admin)/gaps/list-query";
 
 const links = [
   { href: "/", label: "Articles" },
@@ -14,15 +15,17 @@ const links = [
 
 export function AdminNav() {
   const pathname = usePathname();
+  const search = useSearchParams().toString();
   return (
     <Stack gap={4}>
       {links.map((link) => {
         const current = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
+        const href = link.href === "/gaps" ? gapsNavHref(pathname, search) : link.href;
         return (
           <NavLink
             key={link.href}
             component={Link}
-            href={link.href}
+            href={href}
             label={link.label}
             active={current}
             aria-current={current ? "page" : undefined}

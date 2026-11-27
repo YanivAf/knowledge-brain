@@ -1,4 +1,4 @@
-import { Button, Checkbox, Group, Stack, Text } from "@mantine/core";
+import { Button, Group, Stack, Text } from "@mantine/core";
 import Link from "next/link";
 import { getArticleStore } from "../../../infra/store/get-article-store";
 import { GapStatus, gapKindLabels } from "../../../business/terms";
@@ -10,6 +10,8 @@ import { readGapRevisions } from "../../reads";
 import { gapRevision } from "../../revisions";
 import { staleTime } from "../../stale-time.constants";
 import { LocalTime } from "../../../components/local-time";
+import { HideResolved } from "./hide-resolved";
+import { hidesResolved } from "./list-query";
 import { GapStatusField } from "./status-field";
 import { Notice } from "../../../components/notice";
 
@@ -21,7 +23,7 @@ export default async function GapsPage({
   searchParams: Promise<{ hideResolved?: string; error?: string }>;
 }) {
   const params = await searchParams;
-  const hideResolved = params.hideResolved === "1";
+  const hideResolved = hidesResolved(params.hideResolved);
   const stored = getArticleStore().listGaps();
   const revision = gapRevision(stored);
   const gaps = stored.filter((gap) => !hideResolved || gap.status !== GapStatus.Resolved);
@@ -44,7 +46,7 @@ export default async function GapsPage({
         <Button component={Link} href="/" variant="default">Edit an article</Button>
       </Group>
       <LiveFilters action="/gaps">
-        <Checkbox name="hideResolved" value="1" label="Hide resolved" defaultChecked={hideResolved} />
+        <HideResolved hidden={hideResolved} />
       </LiveFilters>
       {gaps.length === 0 ? <Text size="sm" c="dimmed">No gaps to show.</Text> : (
         <Table withTableBorder>

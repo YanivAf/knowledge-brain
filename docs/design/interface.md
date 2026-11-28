@@ -4,7 +4,7 @@ Behavior of each screen stays in its spec. Words are in [the glossary](../glossa
 
 ## Place in the system
 
-The Next.js pages are the only place a person sees the product. Mantine supplies the shell, the navigation, the tables, the inputs, and the buttons. A page still reads and writes through `ArticleStore`. It does not import Drizzle or a model client.
+The Next.js pages are the only place a person sees the product. Mantine supplies the shell, the navigation, the tables, the inputs, and the buttons. A page still reads and writes through `ArticleStore` and server actions. It does not open SQLite or a model client directly.
 
 Customer mode is one chat, with the ten most visited articles beside it. Admin mode is articles, gaps, product changes, review, learning, and the article editor. The header stays visible and names the page.
 

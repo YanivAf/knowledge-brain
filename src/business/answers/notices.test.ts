@@ -18,6 +18,7 @@ test("a model timeout tells the asker to try again", () => {
 test("customer and admin alerts stay on the page", () => {
   assert.match(customerAlert("not_ready") ?? "", /Ask again from this page/);
   assert.match(customerAlert("unavailable") ?? "", /only answers support questions/);
+  assert.match(customerAlert("rate_limited") ?? "", /Wait a minute/);
   assert.match(adminAlert("unavailable") ?? "", /customer port/);
   assert.match(adminAlert("conflict") ?? "", /latest approved version/);
   assert.equal(customerAlert(undefined), null);

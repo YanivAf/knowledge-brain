@@ -3,9 +3,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import Link from "next/link";
 import { AskForm } from "./ask-form";
 import { KeepFresh } from "../../components/keep-fresh";
-import { readArticleListRevision, readCustomerHomeRevision } from "../reads";
-import { articleListRevision, customerRevision } from "../revisions";
-import { staleTime } from "../stale-time.constants";
+import { readArticleListRevision, readCustomerHomeRevision } from "../../lib/reads";
+import { articleListRevision, customerRevision } from "../../lib/revisions";
+import { staleTime } from "../../lib/stale-time.constants";
 import { CategoryFilter } from "../../components/category-filter";
 import { LiveFilters } from "../../components/live-filters";
 import { PageTitle } from "../../components/site-frame";

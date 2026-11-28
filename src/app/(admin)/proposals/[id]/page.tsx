@@ -13,8 +13,8 @@ import { publishedAgainstProposal, suggestionHunks } from "../../../../business/
 import { DiffView } from "../../../../components/diff-view";
 import { ReviewOutcome } from "../../../../business/terms";
 import { FreshForm } from "../../../../components/fresh-form";
-import { readProposalRevision } from "../../../reads";
-import { staleTime } from "../../../stale-time.constants";
+import { readProposalRevision } from "../../../../lib/reads";
+import { staleTime } from "../../../../lib/stale-time.constants";
 import { decideProposal } from "./actions";
 import { ProposalReview } from "./proposal-review";
 import { Notice } from "../../../../components/notice";

@@ -4,8 +4,8 @@ import { Accordion, Button, Group, Stack, Text, Textarea, TextInput, Tooltip } f
 import { SubmitButton } from "../../../../components/submit-button";
 import { useState } from "react";
 import { FreshForm } from "../../../../components/fresh-form";
-import { readProposalRevision } from "../../../reads";
-import { staleTime } from "../../../stale-time.constants";
+import { readProposalRevision } from "../../../../lib/reads";
+import { staleTime } from "../../../../lib/stale-time.constants";
 import { adoptDisabledReason, adoptSuggestion, type SuggestionLine } from "../../../../business/articles/suggestion";
 import { DiffView } from "../../../../components/diff-view";
 import { reviewProposal } from "./actions";

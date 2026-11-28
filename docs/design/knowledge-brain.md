@@ -12,23 +12,23 @@ Start with the picture and the two data flows. Use the API as the contract. Open
 flowchart TD
   poller[ChangelogPoller] --> intake[ChangeIntake]
   manual[ManualChange] --> intake
-  intake --> propose[ProposalGraph]
+  intake --> propose[draftProposals]
   store[(ArticleStore)] --> propose
   feedback[(ReviewDecisions)] --> propose
   propose --> queue[ReviewQueue]
   queue --> publish[Publish]
   publish --> store
   queue --> feedback
-  question[SupportQuestion] --> answer[AnswerGraph]
+  question[SupportQuestion] --> answer[draftAnswer]
   store --> answer
   answer --> result[CitedAnswer_or_Gap]
 ```
 
-The same Next.js application runs as two processes. Customer mode only answers questions. Admin mode manages the knowledge base and is the only process that polls. Both open the same SQLite file. The model is an HTTP API selected in configuration. Two graphs do the model work, in a fixed order. Review is a write in the store, not a step the model resumes.
+The same Next.js application runs as two processes. Customer mode only answers questions. Admin mode manages the knowledge base and is the only process that polls. Both open the same SQLite file. The model is an HTTP API selected in configuration. Answers and proposals are async functions in a fixed order, not an agent graph. Review is a write in the store, not a step the model resumes.
 
-The answer graph reads approved sections, drafts from those sections, and code accepts or discards the draft. The proposal graph reads one product change, chooses a new article, an update, or a delete or archive, and saves proposals. Accept, edit and accept, and reject are rows. A resumed model call could apply a change twice or overwrite a newer article version.
+The answer path reads approved sections, drafts from those sections in one model call, and code accepts or discards the draft. The proposal path reads one product change, drafts proposals in one model call, and saves rows. Accept, edit and accept, and reject are writes a person makes. A resumed model call could apply a change twice or overwrite a newer article version.
 
-Accepting a proposal writes the new article version, that article’s sections, and the review decision in one transaction. The SQLite adapter owns that write. A route does not import Drizzle or a provider SDK. A node does not import LangGraph. The nodes are ordinary functions.
+Accepting a proposal writes the new article version, that article’s FTS sections, and the review decision in one transaction. The SQLite adapter owns that write. Pages and server actions call business functions; they do not import the model vendor’s SDK or SQL directly.
 
 Further complexity is named under trade-offs and is not designed on this page: hybrid search, company sign-in, Postgres, a production image, a trace collector.
 
@@ -36,41 +36,35 @@ Further complexity is named under trade-offs and is not designed on this page: h
 
 Answering:
 
-1. A support question arrives.
+1. A support question arrives through the customer chat server action.
 2. Sections of the latest approved versions are retrieved.
-3. If none are retrieved, a knowledge gap is stored and the flow stops. The generator is not called.
-4. A draft is written from those sections only.
-5. A second model call lists each claim and the quote that supports it.
-6. Code checks that every quote is in a retrieved section and every article id was retrieved.
-7. The accepted answer, or a knowledge gap, is returned. Status events are sent during the wait. The answer text is sent only at this step.
+3. If none are retrieved, the chat may ask for detail, offer to widen the category, or store a knowledge gap. The model is not called when there are no sections.
+4. When sections exist, one model call drafts from those sections only.
+5. Code checks that each quote is in a retrieved section and each article id was retrieved.
+6. The accepted answer, a widen prompt, a detail prompt, or a knowledge gap is returned in one JSON object. The chat shows loading until the response is ready.
 
 Proposing and reviewing:
 
 1. The poller or a free-text entry inserts one product change.
-2. The row is claimed, then the proposal graph runs.
-3. Sections find the affected articles. An update is then drafted from the full current article, plus past review decisions.
-4. Proposals are saved against the article version they were based on, and the graph stops.
+2. The row is claimed, then `draftProposals` runs.
+3. Sections find the affected articles. One model call drafts proposals from the full current articles and past learning text.
+4. Proposals are saved against the article version they were based on, and the run stops.
 5. Enablement accepts, edits and accepts, or rejects.
 6. Accept publishes a new article version, and the review decision, only when that base version is still current. Otherwise nothing is written. The new version is the one later answers use.
 
 ## Modes
 
-Customer mode and Admin mode are two processes started by one command, on two ports. Customer is support. Admin is enablement. The customer process mounts the ask route only. The admin process mounts the article, proposal, and manual-change routes, and it runs the poller. Neither process has a mode switch. A request to publish does not exist on the customer port. A username entered on one process is that side, and the other process refuses it. The screen shows who did each action.
+Customer mode and Admin mode are two processes started by one command, on two ports. Customer is support. Admin is enablement. The customer process serves the chat. The admin process serves the articles, proposals, and manual changes, and it runs the poller. Neither process has a mode switch. A request to publish does not exist on the customer port. A username entered on one process is that side, and the other process refuses it. The screen shows who did each action.
 
-## API
+## Interface boundary
 
-REST. Writes store the username's id. The mode is which process is listening, not a field in the request.
+Next.js pages and server actions. Writes store the username's id. The mode is which process is listening, not a field in the request.
 
-- `POST /questions` streams status, then a cited answer or a knowledge gap.
-- `GET /articles`, `GET /articles/:id`, `PUT /articles/:id` with the article version the editor had open.
-- `GET /articles/:id/versions`
-- `POST /changes` stores a manual product change and returns before proposals exist. The poller is not a route.
-- `GET /proposals`, `POST /proposals/:id/accept`, `POST /proposals/:id/reject`
-- `GET /gaps`
+- The customer chat calls a server action. The result is a cited answer or a knowledge gap, after the quote check.
+- Admin screens use server actions for article save, proposal accept or reject, gap status, learning, and manual product changes. Forms send the article version the editor had open. The server rejects the write when that version is no longer current.
+- Middleware limits each process to its side of the tree. The customer process serves the home page only. The admin process serves library, editor, review, gaps, learning, and changes, and runs the changelog poller in instrumentation.
 
-`PUT` and accept send the article version they were based on. The server rejects the write when that version is no longer current.
-
-The component designs say how each route behaves. They do not list this contract again.
+The component designs say how each screen behaves. They do not list every action again.
 
 ## High-level design
 
@@ -84,7 +78,7 @@ The component designs say how each route behaves. They do not list this contract
 | Learning | How often each change type and proposal kind was kept or rejected. [Design](learning.md) |
 | Evaluation | Fifteen labeled support questions. [Design](evaluation.md) |
 
-Configuration, security, and traces cut across the pieces. Configuration is read at startup and checked with Zod: model id for answer draft, answer verify, proposal plan, and proposal draft; base URL; key; retrieval limit; poll interval; maximum input size. Changing a model is a configuration change. The answer check has no off switch.
+Configuration, security, and traces cut across the pieces. Configuration is read at startup and checked with Zod: `ANSWER_DRAFT_MODEL`, `PROPOSAL_DRAFT_MODEL`, base URL, key, retrieval limit, poll interval, maximum input size, question length, and customer ask rate per minute. Changing a model id is a configuration change. The quote check has no off switch.
 
 `npm run dev` starts both processes on the host. They share `data/` on the host filesystem, open it in WAL mode, and wait when the other holds the write lock. `npm run dev:dockerized` runs both processes in one container, publishes both ports, and keeps that lock on the container filesystem. The source is mounted, dependencies stay inside the image, and the key comes from an env file. A save reloads. The container is a dev server.
 
@@ -101,11 +95,11 @@ Left unresolved, on purpose, until the loop exists: rollback in the interface, h
 Each item is the choice, what it gives up, why this task is built that way, and the improvement if that limit is gone.
 
 - **Two processes of one Next.js application.** Gives up a managed agent runtime, and gives up a second framework beside Next.js. Customer and admin are two instances on two ports, not two codebases. A runtime such as Bedrock AgentCore would bill per session, add an AWS account, and still not store article versions or a review queue. Improvement: the admin instance listens on an internal address. A Bedrock model would be another adapter in configuration. Articles would still live in the shared database.
-- **LangGraph for the two graphs only.** Gives up an open tool-calling agent. The steps have a required order, and a free agent can skip the check or the person. The graph file is the only LangGraph import, because those packages move faster than the rest of the stack. Improvement, if the library gets in the way: keep the node functions and delete the graph. The store and the API stay.
+- **Async functions, not LangGraph.** Gives up an open tool-calling agent. The steps have a required order, and a free agent can skip the check or the person. [ADR 0005](../decisions/0005-async-drafts-and-one-sql-script.md) superseded the earlier graph plan. Improvement: none while the order stays fixed.
 - **Review lives in the database.** Gives up pausing the graph until a person clicks, including a LangGraph interrupt. A resumed generation can apply a change twice or overwrite a newer version. A crashed proposal stays failed, a retry claims that product change, and the save is unique. There is no checkpoint file. Improvement: none for the review action.
 - **SQLite text, not a file bucket.** Gives up object storage. A bucket cannot, in one transaction, move the current article version and reject an outdated proposal. The bodies are small Markdown. Both processes use WAL and wait on the write lock. The claim, the model call, and the save are separate writes, so a long proposal does not hold that lock. Improvement: Postgres if several people edit at once. A bucket only if a body becomes a large file, with the article version still in the database.
-- **Sections for an answer, the full article for an edit.** Gives up putting every article in the prompt, and gives up drafting an edit from one paragraph. Answers must not wander. An edit must not leave the rest of the article false. Improvement: hybrid keyword and vector search behind `SectionRetriever`, in this same file, once questions are paraphrased across a thousand articles.
-- **Code accepts the answer.** Gives up showing tokens as they are generated, and gives up a confidence number as the gate. Models sound sure when they are wrong. A search-only tool still lets the model add a sentence the article never said. Status can stream immediately. The answer waits for the quote check. Improvement: a stronger verify model through configuration if the free model misses supported questions or lets a weak quote through. The check stays in code.
+- **Sections for an answer, the full article for an edit.** Gives up putting every article in the prompt, and gives up drafting an edit from one paragraph. Answers must not wander. An edit must not leave the rest of the article false. Improvement: hybrid keyword and vector search behind `searchSections`, once questions are paraphrased across a thousand articles.
+- **Code accepts the answer.** Gives up showing tokens as they are generated, and gives up a confidence number as the gate. Models sound sure when they are wrong. A search-only tool still lets the model add a sentence the article never said. The chat shows loading while the server action runs. The answer waits for the quote check. Improvement: a stronger draft model through configuration if the free model misses supported questions or lets a weak quote through. There is no second judge model.
 - **A key the reviewer supplies.** Gives up calling a model that exists only inside one person’s editor subscription. Those models are not an endpoint for someone who clones the repository. Default is a Gemini Flash model on the free tier. Groq’s free tier is the failover. Improvement: any stronger model on the same base URL and key.
 - **Username, not a company identity provider.** A person types a unique username on one app. That username is refused on the other app, and actions show it. Anyone who can open the port can still choose a new username. A company identity provider would replace that.
 - **Repository security, not a compliance program.** Gives up a control program, residency rules, and retention paperwork. The articles are fictional, and that program would not make an answer more true. Improvement: an audit of who approved which article version, next to sign-in, if the text were real customer content.

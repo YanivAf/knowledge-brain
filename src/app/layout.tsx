@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import "@mantine/core/styles.css";
 import { currentUser } from "../business/identity/session";
 import { AppMantineProvider } from "../components/mantine-provider";
 import { AppQueryProvider } from "../components/query-provider";

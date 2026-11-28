@@ -10,9 +10,9 @@ import { ProposalOpenState, ShowOnlyOpen, StateFilter } from "../../../component
 import { ProposalListState, proposalStateLabels } from "../../../business/terms";
 import { getArticleStore } from "../../../infra/store/get-article-store";
 import { KeepFresh } from "../../../components/keep-fresh";
-import { readProposalListRevision } from "../../reads";
-import { proposalListRevision } from "../../revisions";
-import { staleTime } from "../../stale-time.constants";
+import { readProposalListRevision } from "../../../lib/reads";
+import { proposalListRevision } from "../../../lib/revisions";
+import { staleTime } from "../../../lib/stale-time.constants";
 
 export const dynamic = "force-dynamic";
 

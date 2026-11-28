@@ -4,8 +4,10 @@ import { ftsMatchQuery, questionIsOnlyStopWords, retrievalTerms } from "./retrie
 
 test("stop words alone do not produce an fts match", () => {
   assert.equal(ftsMatchQuery("how"), "");
+  assert.equal(ftsMatchQuery("how?"), "");
   assert.equal(ftsMatchQuery("how do i"), "");
   assert.equal(questionIsOnlyStopWords("how"), true);
+  assert.equal(questionIsOnlyStopWords("how?"), true);
   assert.equal(questionIsOnlyStopWords("how do i"), true);
 });
 

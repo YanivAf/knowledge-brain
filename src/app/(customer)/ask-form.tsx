@@ -3,11 +3,9 @@
 import { Anchor, Blockquote, Button, Group, List, Loader, Paper, ScrollArea, Stack, Text, Textarea } from "@mantine/core";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
-import { missingDetailReply } from "../../business/answers/gap";
+import { categoryWidenReply, missingDetailReply } from "../../business/answers/gap";
 import { namedCategory } from "../../business/answers/named-category";
-import type { AskResult } from "../../business/answers/result.types";
-
-type AskResponse = AskResult | { outcome: "error"; error: string; message?: string };
+import { askQuestion, type AskResponse } from "./questions/actions";
 
 type Message = {
   id: number;
@@ -15,6 +13,7 @@ type Message = {
   text: string;
   result?: AskResponse;
   question?: string;
+  showCategoryChoices?: boolean;
 };
 
 function assistantText(result: AskResponse): string {
@@ -27,17 +26,15 @@ function assistantText(result: AskResponse): string {
     }
     return "As an AI assistant, I can't help you directly. Rest assured, I've brought this gap to the attention of our enablement team, so they can address it. In the meantime, let me know if there's anything else I can help you with.";
   }
+  if (result.error === "rate_limited") {
+    return result.message ?? "Too many questions in a short time. Wait a minute and ask again.";
+  }
   return result.message ?? (result.error === "empty" ? "Enter a support question." : "Ask one question, in fewer characters.");
 }
 
 async function requestAnswer(question: string, category: string): Promise<AskResponse> {
   try {
-    const response = await fetch("/questions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(category.length > 0 ? { question, category } : { question }),
-    });
-    return await response.json() as AskResponse;
+    return await askQuestion(question, category);
   } catch {
     return { outcome: "error", error: "model", message: "The model call failed. Please try again." };
   }
@@ -45,11 +42,16 @@ async function requestAnswer(question: string, category: string): Promise<AskRes
 
 export function AskForm({ maxLength, categories }: { maxLength: number; categories: string[] }) {
   const [question, setQuestion] = useState("");
-  const [category, setCategory] = useState("");
+  const categoryRef = useRef("");
+  const [categoryRetry, setCategoryRetry] = useState<{ question: string } | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [pending, setPending] = useState<"new" | "retry" | null>(null);
   const nextId = useRef(1);
   const threadRef = useRef<HTMLDivElement>(null);
+
+  function applyCategory(next: string) {
+    categoryRef.current = next;
+  }
 
   useEffect(() => {
     const thread = threadRef.current;
@@ -58,23 +60,43 @@ export function AskForm({ maxLength, categories }: { maxLength: number; categori
     }
   }, [messages, pending]);
 
-  async function send(asked: string, replaceId?: number) {
+  async function send(asked: string, replaceId?: number, userText?: string, searchCategory?: string) {
     if (asked.length === 0 || pending) {
       return;
     }
+    const display = userText ?? asked;
     if (replaceId === undefined) {
       const userId = nextId.current;
       nextId.current += 1;
-      setMessages((current) => [...current, { id: userId, role: "user", text: asked }]);
+      setMessages((current) => [...current, { id: userId, role: "user", text: display }]);
       setQuestion("");
       setPending("new");
     } else {
       setPending("retry");
       setMessages((current) => current.map((message) => (
-        message.id === replaceId ? { ...message, text: "Checking the articles", result: undefined } : message
+        message.id === replaceId ? { ...message, text: "Checking the articles", result: undefined, showCategoryChoices: false } : message
       )));
     }
-    const result = await requestAnswer(asked, category);
+    const scoped = searchCategory ?? categoryRef.current;
+    const result = await requestAnswer(asked, scoped);
+    if (replaceId === undefined && result.outcome === "gap" && result.widenCategory !== undefined) {
+      const missedCategory = result.widenCategory;
+      setCategoryRetry({ question: asked });
+      const answerId = nextId.current;
+      nextId.current += 1;
+      setMessages((current) => [
+        ...current.map((message) => (message.showCategoryChoices ? { ...message, showCategoryChoices: false } : message)),
+        {
+          id: answerId,
+          role: "assistant",
+          text: categoryWidenReply(missedCategory),
+          showCategoryChoices: true,
+        },
+      ]);
+      setPending(null);
+      return;
+    }
+    setCategoryRetry(null);
     const next = { text: assistantText(result), result, question: asked };
     if (replaceId === undefined) {
       const answerId = nextId.current;
@@ -88,6 +110,16 @@ export function AskForm({ maxLength, categories }: { maxLength: number; categori
     setPending(null);
   }
 
+  function retryInCategory(selected: string) {
+    if (!categoryRetry || pending) {
+      return;
+    }
+    const asked = categoryRetry.question;
+    applyCategory(selected);
+    setCategoryRetry(null);
+    void send(asked, undefined, selected, selected);
+  }
+
   function chooseCategory(selected: string) {
     if (pending || messages.length > 0) {
       return;
@@ -96,7 +128,7 @@ export function AskForm({ maxLength, categories }: { maxLength: number; categori
     nextId.current += 1;
     const answerId = nextId.current;
     nextId.current += 1;
-    setCategory(selected);
+    applyCategory(selected);
     setMessages([
       { id: userId, role: "user", text: selected },
       { id: answerId, role: "assistant", text: `Got it, what is your specific question regarding ${selected}?` },
@@ -104,6 +136,18 @@ export function AskForm({ maxLength, categories }: { maxLength: number; categori
   }
 
   function ask(typed: string) {
+    if (categoryRetry) {
+      const named = namedCategory(typed, categories);
+      if (named) {
+        retryInCategory(named);
+        setQuestion("");
+        return;
+      }
+      applyCategory("");
+      setCategoryRetry(null);
+      void send(typed, undefined, undefined, "");
+      return;
+    }
     if (messages.length === 0) {
       const named = namedCategory(typed, categories);
       if (named) {
@@ -167,6 +211,21 @@ export function AskForm({ maxLength, categories }: { maxLength: number; categori
                       </List.Item>
                     ))}
                   </List>
+                ) : null}
+                {message.showCategoryChoices ? (
+                  <Group mt="sm" gap="xs">
+                    {categories.map((item) => (
+                      <Button
+                        key={item}
+                        variant="light"
+                        size="xs"
+                        disabled={pending !== null || !categoryRetry}
+                        onClick={() => retryInCategory(item)}
+                      >
+                        {item}
+                      </Button>
+                    ))}
+                  </Group>
                 ) : null}
                 {message.result?.outcome === "error" && message.question ? (
                   <Button

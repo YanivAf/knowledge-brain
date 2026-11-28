@@ -93,6 +93,16 @@ export class ArticlePersistence {
     return row?.body ?? null;
   }
 
+  versionFields(versionId: string): { category: string; tags: string[] } | null {
+    const row = this.opened.sqlite
+      .prepare("SELECT category, tags FROM article_versions WHERE id = ?")
+      .get(versionId) as { category: string; tags: string } | undefined;
+    if (!row) {
+      return null;
+    }
+    return { category: row.category, tags: parseTagsField(row.tags) };
+  }
+
   articleIdForVersion(versionId: string): string | null {
     const row = this.opened.sqlite
       .prepare("SELECT article_id AS articleId FROM article_versions WHERE id = ?")
@@ -239,10 +249,10 @@ export class ArticlePersistence {
       const tagText = JSON.stringify(tags);
       this.opened.sqlite
         .prepare(
-          `INSERT INTO article_versions (id, article_id, body, created_at, previous_version_id, user_id)
-           VALUES (?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO article_versions (id, article_id, body, category, tags, created_at, previous_version_id, user_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(versionId, id, body, new Date().toISOString(), previousVersionId, userId);
+        .run(versionId, id, body, category, tagText, new Date().toISOString(), previousVersionId, userId);
       this.opened.sqlite
         .prepare(
           `INSERT INTO articles (id, title, category, tags, url, current_version_id)
@@ -283,15 +293,15 @@ export class ArticlePersistence {
         }
       }
       const versionId = randomUUID();
-      this.opened.sqlite
-        .prepare(
-          `INSERT INTO article_versions (id, article_id, body, created_at, previous_version_id, user_id)
-           VALUES (?, ?, ?, ?, ?, ?)`,
-        )
-        .run(versionId, input.articleId, input.body, new Date().toISOString(), current.currentVersionId, input.userId);
       const title = input.title ?? current.title;
       const category = input.category ?? current.category;
       const tags = input.tags ?? current.tags;
+      this.opened.sqlite
+        .prepare(
+          `INSERT INTO article_versions (id, article_id, body, category, tags, created_at, previous_version_id, user_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(versionId, input.articleId, input.body, category, tags, new Date().toISOString(), current.currentVersionId, input.userId);
       const updated = this.opened.sqlite
         .prepare(
           `UPDATE articles SET current_version_id = ?, title = ?, category = ?, tags = ?

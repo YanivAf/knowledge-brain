@@ -45,7 +45,7 @@ Rel(query, action, "Calls")
 Rel(action, store, "Calls")
 ```
 
-A server component may pass the first read into the query as `initialData`, so the first paint stays the server render this application already does. After that, the query owns when that use case is read again. A query function is a server function. It is not a new HTTP route, and it does not import Drizzle. A graph node does not import the query client.
+A server component may pass the first read into the query as `initialData`, so the first paint stays the server render this application already does. After that, the query owns when that use case is read again. A query function is a server function in `src/lib/reads.ts`. It is not a new HTTP route, and it does not open SQLite. Business flows do not import the query client.
 
 ## Use cases
 

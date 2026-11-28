@@ -10,8 +10,8 @@ import { getArticleStore } from "../../../../infra/store/get-article-store";
 import { archivedArticleBody } from "../../../../business/proposals/archive.constants";
 import { earlierArticleBody } from "../earlier-body";
 import { FreshForm } from "../../../../components/fresh-form";
-import { readArticleRevision } from "../../../reads";
-import { staleTime } from "../../../stale-time.constants";
+import { readArticleRevision } from "../../../../lib/reads";
+import { staleTime } from "../../../../lib/stale-time.constants";
 import { archiveArticle, restoreArticle, saveArticle } from "./actions";
 import { VersionChoice } from "./version-choice";
 import { Notice } from "../../../../components/notice";
@@ -41,6 +41,9 @@ export default async function ArticlePage({
   const selectedId = requested ?? article.versionId;
   const latest = selectedId === article.versionId;
   const body = latest ? article.body : store.versionBody(selectedId) ?? "";
+  const saved = store.versionFields(selectedId);
+  const category = saved?.category ?? article.category;
+  const tags = saved?.tags ?? article.tags;
   const alert = adminAlert(error);
   const options = versions.map((item, index) => ({
     value: item.id,
@@ -73,8 +76,8 @@ export default async function ArticlePage({
         )}
       </Stack>
       <Stack gap="sm" flex="1 1 16rem">
-        <CategoryField id="article-category" category={article.category} suggestions={store.listCategories()} disabled={!latest} />
-        <TagField id="article-tags" tags={article.tags} suggestions={store.listTags()} disabled={!latest} />
+        <CategoryField id="article-category" category={category} suggestions={store.listCategories()} disabled={!latest} />
+        <TagField id="article-tags" tags={tags} suggestions={store.listTags()} disabled={!latest} />
       </Stack>
     </Group>
   );

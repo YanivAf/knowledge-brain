@@ -177,6 +177,7 @@ export interface ArticleStore {
   getArticle(id: string): ArticleDetail | null;
   listVersions(articleId: string): StoredVersion[];
   versionBody(versionId: string): string | null;
+  versionFields(versionId: string): { category: string; tags: string[] } | null;
   articleIdForVersion(versionId: string): string | null;
   publishedVersionId(baseVersionId: string | null, body: string): string | null;
   saveManualEdit(edit: ManualEdit): SaveResult;

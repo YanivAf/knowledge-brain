@@ -71,6 +71,7 @@ class SqliteArticleStore implements ArticleStore {
   listArticles = (...args: Parameters<ArticlePersistence["listArticles"]>) => this.articles.listArticles(...args);
   getArticle = (...args: Parameters<ArticlePersistence["getArticle"]>) => this.articles.getArticle(...args);
   versionBody = (...args: Parameters<ArticlePersistence["versionBody"]>) => this.articles.versionBody(...args);
+  versionFields = (...args: Parameters<ArticlePersistence["versionFields"]>) => this.articles.versionFields(...args);
   articleIdForVersion = (...args: Parameters<ArticlePersistence["articleIdForVersion"]>) => this.articles.articleIdForVersion(...args);
   publishedVersionId = (...args: Parameters<ArticlePersistence["publishedVersionId"]>) => this.articles.publishedVersionId(...args);
   listVersions = (...args: Parameters<ArticlePersistence["listVersions"]>) => this.articles.listVersions(...args);

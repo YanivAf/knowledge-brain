@@ -21,7 +21,7 @@ Adopt applies one suggestion on the page. Save publishes. The next proposal sees
 
 ## Decisions
 
-SQLite and full-text search, not a second database. Sections for answers, the whole article for a proposal. A username on each process, not a company login. No second judge model, and no token streaming. Mantine for the screens. The suggestion diff stays a line comparison.
+SQLite and full-text search, not a second database. Sections for answers, the whole article for a proposal. A username on each process, not a company login. No second judge model, and no token streaming. Mantine for the screens. The suggestion diff stays a line comparison. Data work stays plain JavaScript: `Map` and `Set` where lookups repeat, and no lodash on this corpus size.
 
 Left out: rollback of an article version, embeddings, and a company login. Deleting the database file reseeds the articles and drops review history.
 

@@ -66,6 +66,7 @@ test("search finds an article by its text and hides an older body", () => {
   assert.equal(store.searchSections("unlimited boards", 8).some((section) => section.articleId === "kb-001"), true);
   assert.equal(store.listVersions("kb-001").length, 2);
   assert.equal(store.searchSections("how", 8).length, 0);
+  assert.equal(store.searchSections("how?", 8).length, 0);
   assert.equal(store.searchSections("how do i", 8).length, 0);
 });
 

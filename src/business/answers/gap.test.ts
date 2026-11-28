@@ -19,5 +19,6 @@ test("a single word with no retrieved section asks for more detail", () => {
 
 test("stop words alone ask for more detail and do not search", () => {
   assert.equal(asksForMissingDetail("how", 0), true);
+  assert.equal(asksForMissingDetail("how?", 0), true);
   assert.equal(asksForMissingDetail("how do i", 0), true);
 });

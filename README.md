@@ -15,7 +15,7 @@ Customer is [http://127.0.0.1:3000](http://127.0.0.1:3000). Admin is [http://127
 
 ## Architecture
 
-One Next.js application, two processes. Customer mode answers. Admin mode edits articles, takes product changes, and polls the changelog. SQLite stores article versions. Full-text search finds sections and keeps a hit only when that section belongs to the current version. An answer is one model call, then a quote check. A proposal is one model call, then a saved row a person reviews. A publish writes the new version, its sections, and the review decision in one transaction. Gemini uses its native API. Any other base URL uses the OpenAI chat API. The key stays in the environment.
+One Next.js application, two processes. Customer mode answers. Admin mode edits articles, takes product changes, and polls the changelog. SQLite stores article versions. Full-text search finds sections and keeps a hit only when that section belongs to the current version. An answer is one model call, then a quote check. A signed-in customer can send 20 questions a minute on that path. A proposal is one model call, then a saved row a person reviews. A publish writes the new version, its sections, and the review decision in one transaction. Gemini uses its native API. Any other base URL uses the OpenAI chat API. The key stays in the environment.
 
 Adopt applies one suggestion on the page. Save publishes. The next proposal sees review counts and an optional note. A change that does not describe a real TaskFlow change is stored as no proposal and is not retried. A model failure stays failed and is claimed again.
 

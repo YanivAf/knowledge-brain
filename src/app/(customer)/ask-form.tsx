@@ -27,6 +27,9 @@ function assistantText(result: AskResponse): string {
     }
     return "As an AI assistant, I can't help you directly. Rest assured, I've brought this gap to the attention of our enablement team, so they can address it. In the meantime, let me know if there's anything else I can help you with.";
   }
+  if (result.error === "rate_limited") {
+    return result.message ?? "Too many questions in a short time. Wait a minute and ask again.";
+  }
   return result.message ?? (result.error === "empty" ? "Enter a support question." : "Ask one question, in fewer characters.");
 }
 

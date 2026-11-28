@@ -15,6 +15,7 @@ function start(mode, port) {
     "POLL_INTERVAL_MS",
     "MAX_INPUT_CHARS",
     "QUESTION_MAX_CHARS",
+    "ASK_LIMIT_PER_MINUTE",
   ]) {
     delete env[name];
   }

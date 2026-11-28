@@ -5,6 +5,7 @@ The system behavior is in [the system spec](knowledge-brain.md). This page is on
 ## Behavior
 
 - Every support question is answered by this path. There is no second path that calls the model on its own.
+- A signed-in customer can send at most 20 questions per minute on this path. A later question in that minute is refused and the model is not called. The limit is per username on this process. Admin proposal drafts are not limited this way.
 - The answer uses only sections of the latest approved version, and it cites those articles.
 - When no section is retrieved and the question is more than one word, the question is declined, a knowledge gap is stored, and the generator is not called.
 - When no section is retrieved and the question is a single word, nothing is stored and the generator is not called. The chat asks for more detail.

@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { readConfig } from "../../../infra/config";
+import { takeAskSlot } from "../../../business/answers/ask-rate";
 import { draftAnswer } from "../../../business/answers/draft";
 import { log, logRejected } from "../../../infra/log";
-import { modelFailureMessage, questionFailure } from "../../../business/answers/notices";
+import { customerAlert, modelFailureMessage, questionFailure } from "../../../business/answers/notices";
 import { currentUser } from "../../../business/identity/session";
 import { getLanguageModel } from "../../../infra/model/get-language-model";
 import { getArticleStore } from "../../../infra/store/get-article-store";
@@ -34,6 +35,14 @@ export async function POST(request: Request) {
   if (!user || user.side !== "customer") {
     logRejected("ask", "no-customer", { userId: user?.id ?? null, side: user?.side ?? null });
     return NextResponse.json({ outcome: "error", error: "empty", message: "Enter a username first." }, { status: 401 });
+  }
+
+  if (!takeAskSlot(user.id, config.askLimitPerMinute)) {
+    logRejected("ask", "rate_limited", { userId: user.id });
+    return NextResponse.json(
+      { outcome: "error", error: "rate_limited", message: customerAlert("rate_limited") },
+      { status: 429 },
+    );
   }
 
   try {

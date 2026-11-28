@@ -28,6 +28,8 @@ export function customerAlert(code: string | undefined): string | null {
       return "An answer could not be given yet. Ask again from this page.";
     case "unavailable":
       return "Customer mode only answers support questions.";
+    case "rate_limited":
+      return "Too many questions in a short time. Wait a minute and ask again.";
     default:
       return null;
   }

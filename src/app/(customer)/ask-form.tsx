@@ -5,9 +5,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 
 import { missingDetailReply } from "../../business/answers/gap";
 import { namedCategory } from "../../business/answers/named-category";
-import type { AskResult } from "../../business/answers/result.types";
-
-type AskResponse = AskResult | { outcome: "error"; error: string; message?: string };
+import { askQuestion, type AskResponse } from "./questions/actions";
 
 type Message = {
   id: number;
@@ -35,12 +33,7 @@ function assistantText(result: AskResponse): string {
 
 async function requestAnswer(question: string, category: string): Promise<AskResponse> {
   try {
-    const response = await fetch("/questions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(category.length > 0 ? { question, category } : { question }),
-    });
-    return await response.json() as AskResponse;
+    return await askQuestion(question, category);
   } catch {
     return { outcome: "error", error: "model", message: "The model call failed. Please try again." };
   }

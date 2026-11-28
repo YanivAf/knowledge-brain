@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+"use server";
+
 import { readConfig } from "../../../infra/config";
 import { takeAskSlot } from "../../../business/answers/ask-rate";
 import { draftAnswer } from "../../../business/answers/draft";
@@ -7,64 +8,47 @@ import { customerAlert, modelFailureMessage, questionFailure } from "../../../bu
 import { currentUser } from "../../../business/identity/session";
 import { getLanguageModel } from "../../../infra/model/get-language-model";
 import { getArticleStore } from "../../../infra/store/get-article-store";
+import type { AskResult } from "../../../business/answers/result.types";
 
-export const dynamic = "force-dynamic";
+export type AskResponse = AskResult | { outcome: "error"; error: string; message?: string | null };
 
-export async function POST(request: Request) {
+export async function askQuestion(question: string, category = ""): Promise<AskResponse> {
   const config = readConfig();
-  const type = request.headers.get("content-type") ?? "";
-  let question = "";
-  let category = "";
-  if (type.includes("application/json")) {
-    const body = (await request.json().catch(() => null)) as { question?: unknown; category?: unknown } | null;
-    question = typeof body?.question === "string" ? body.question : "";
-    category = typeof body?.category === "string" ? body.category.trim() : "";
-  } else {
-    const form = await request.formData();
-    question = String(form.get("question") ?? "");
-    category = String(form.get("category") ?? "").trim();
-  }
-
   const failure = questionFailure(question, config.questionMaxChars);
   if (failure) {
     logRejected("ask", failure, { questionLength: question.trim().length });
-    return NextResponse.json({ outcome: "error", error: failure }, { status: 400 });
+    return { outcome: "error", error: failure };
   }
 
   const user = await currentUser();
   if (!user || user.side !== "customer") {
     logRejected("ask", "no-customer", { userId: user?.id ?? null, side: user?.side ?? null });
-    return NextResponse.json({ outcome: "error", error: "empty", message: "Enter a username first." }, { status: 401 });
+    return { outcome: "error", error: "empty", message: "Enter a username first." };
   }
 
   if (!takeAskSlot(user.id, config.askLimitPerMinute)) {
     logRejected("ask", "rate_limited", { userId: user.id });
-    return NextResponse.json(
-      { outcome: "error", error: "rate_limited", message: customerAlert("rate_limited") },
-      { status: 429 },
-    );
+    return { outcome: "error", error: "rate_limited", message: customerAlert("rate_limited") };
   }
 
+  const asked = question.trim();
+  const chosen = category.trim();
   try {
-    const result = await draftAnswer({
+    return await draftAnswer({
       store: getArticleStore(),
       model: getLanguageModel(),
       modelId: config.answerDraftModel,
       retrievalLimit: config.retrievalLimit,
-      question: question.trim(),
-      category,
+      question: asked,
+      category: chosen,
       actorId: user.id,
     });
-    return NextResponse.json(result);
   } catch (error) {
     log.error({
-      question: question.trim(),
+      question: asked,
       model: config.answerDraftModel,
       message: error instanceof Error ? error.message : "failed",
     }, "answer failed");
-    return NextResponse.json(
-      { outcome: "error", error: "model", message: modelFailureMessage(error) },
-      { status: 502 },
-    );
+    return { outcome: "error", error: "model", message: modelFailureMessage(error) };
   }
 }

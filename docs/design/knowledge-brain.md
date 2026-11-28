@@ -55,13 +55,13 @@ Proposing and reviewing:
 
 ## Modes
 
-Customer mode and Admin mode are two processes started by one command, on two ports. Customer is support. Admin is enablement. The customer process mounts the ask route only. The admin process mounts the article, proposal, and manual-change routes, and it runs the poller. Neither process has a mode switch. A request to publish does not exist on the customer port. A username entered on one process is that side, and the other process refuses it. The screen shows who did each action.
+Customer mode and Admin mode are two processes started by one command, on two ports. Customer is support. Admin is enablement. The customer process serves the chat. The admin process serves the articles, proposals, and manual changes, and it runs the poller. Neither process has a mode switch. A request to publish does not exist on the customer port. A username entered on one process is that side, and the other process refuses it. The screen shows who did each action.
 
 ## API
 
 REST. Writes store the username's id. The mode is which process is listening, not a field in the request.
 
-- `POST /questions` streams status, then a cited answer or a knowledge gap.
+- The customer chat calls a server action. The result is a cited answer or a knowledge gap, after the quote check.
 - `GET /articles`, `GET /articles/:id`, `PUT /articles/:id` with the article version the editor had open.
 - `GET /articles/:id/versions`
 - `POST /changes` stores a manual product change and returns before proposals exist. The poller is not a route.

@@ -1,6 +1,6 @@
 # Answers
 
-Behavior is in [the spec](../specs/answers.md). The route is `POST /questions` in [the system design](knowledge-brain.md).
+Behavior is in [the spec](../specs/answers.md). The customer chat calls a server action on the home page. The result is one object, after the quote check.
 
 ## Order
 

@@ -20,12 +20,16 @@ export async function draftAnswer(input: {
     articles: [...new Set(sections.map((section) => section.articleId))],
   }, "sections retrieved");
   if (sections.length === 0) {
+    if (asksForMissingDetail(input.question, sections.length)) {
+      log.info({ question: input.question, outcome: "gap", recorded: false, actorId: input.actorId }, "answer ready");
+      return { outcome: "gap", detail: true };
+    }
     const recorded = gapIsInformative(input.question);
     if (recorded) {
       input.store.recordGap(input.question, GapKind.Missing, input.actorId ?? undefined);
     }
     log.info({ question: input.question, outcome: "gap", recorded, actorId: input.actorId }, "answer ready");
-    return asksForMissingDetail(input.question, sections.length) ? { outcome: "gap", detail: true } : { outcome: "gap" };
+    return { outcome: "gap" };
   }
   const prompt = answerPrompt(input.question, sections);
   const text = await input.model.complete({ model: input.modelId, ...prompt });

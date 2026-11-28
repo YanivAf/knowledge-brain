@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { log } from "../log";
+import { ftsMatchQuery } from "../../business/answers/retrieval-query";
 import { archivedArticleBody } from "../../business/proposals/archive.constants";
 import { sectionsFromBody } from "../../business/articles/sections";
 import { schemaSql } from "../db/schema";
@@ -327,7 +328,7 @@ class SqliteArticleStore implements ArticleStore {
   }
 
   searchSections(query: string, limit: number, category?: string): RetrievedSection[] {
-    const match = ftsOrQuery(query);
+    const match = ftsMatchQuery(query);
     if (match.length === 0) {
       return [];
     }
@@ -865,7 +866,6 @@ class SqliteArticleStore implements ArticleStore {
 
 class VersionConflict extends Error {}
 
-const stopWords = new Set(["a", "an", "the", "is", "are", "to", "of", "on", "in", "for", "and", "or", "how", "do", "i", "what", "can", "my", "me", "does", "with", "when", "where"]);
 
 function reviewOutcome(value: string | null): ReviewOutcome | null {
   if (value === ReviewOutcome.Accept || value === ReviewOutcome.EditAndAccept || value === ReviewOutcome.Reject) {
@@ -905,13 +905,3 @@ function likeTerm(term: string): string {
   return `%${term.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`;
 }
 
-function ftsOrQuery(query: string): string {
-  const terms = query
-    .replaceAll('"', " ")
-    .split(/\s+/)
-    .map((term) => term.trim())
-    .filter((term) => term.length > 1);
-  const useful = terms.filter((term) => !stopWords.has(term.toLowerCase()));
-  const chosen = useful.length > 0 ? useful : terms;
-  return chosen.map((term) => `"${term.replaceAll('"', "")}"`).join(" OR ");
-}

@@ -11,7 +11,8 @@ The system behavior is in [the system spec](knowledge-brain.md). This page is on
 - Saving a manual edit creates a new article version and replaces that article’s sections, together, with no review decision.
 - An answer never sees a mix of two versions.
 - Older article versions remain, and can be listed. An article version keeps the category and tags saved with its body.
-- Search finds articles by section text, title, category, and tags, and returns a bounded set.
+- A section is one heading-bounded part of a version body. Sections exist only in the FTS index: each row has heading, text, and the article title, category, and tags copied at publish time.
+- Search matches the question against section text, title, category, and tags, and returns a bounded set of sections from the latest approved version only.
 
 ## Edges
 

@@ -16,7 +16,7 @@ Do not call it a document, a page, or a file.
 
 ## Article version
 
-One stored body of an article after a change. Every edit creates a new article version. Older versions stay.
+One stored body of an article after a change, with the category and tags saved at that publish. Every edit creates a new article version. Older versions stay.
 
 Do not call it a revision, a snapshot, or a draft.
 
@@ -28,7 +28,7 @@ The article version answers and new proposals are allowed to use. Accepting a pr
 
 ## Section
 
-One heading-bounded part of an approved article version. An answer may use only sections of the latest approved version.
+One heading-bounded part of an approved article version: a heading and its text under that heading. Sections are indexed for search in FTS5; each index row also carries the article title, category, and tags. An answer may use only sections of the latest approved version, and may quote only section text.
 
 Do not call it a chunk, a passage, or a snippet.
 

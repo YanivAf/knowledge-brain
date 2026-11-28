@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS article_versions (
   id TEXT PRIMARY KEY,
   article_id TEXT NOT NULL,
   body TEXT NOT NULL,
+  category TEXT NOT NULL,
+  tags TEXT NOT NULL,
   created_at TEXT NOT NULL,
   previous_version_id TEXT,
   user_id INTEGER,

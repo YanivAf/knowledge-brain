@@ -10,7 +10,7 @@ The system behavior is in [the system spec](knowledge-brain.md). This page is on
 - Publishing an accepted proposal creates a new article version, replaces that article’s sections, and records the review decision, together. That version is the latest approved version.
 - Saving a manual edit creates a new article version and replaces that article’s sections, together, with no review decision.
 - An answer never sees a mix of two versions.
-- Older article versions remain, and can be listed.
+- Older article versions remain, and can be listed. An article version keeps the category and tags saved with its body.
 - Search finds articles by section text, title, category, and tags, and returns a bounded set.
 
 ## Edges

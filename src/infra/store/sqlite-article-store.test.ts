@@ -83,6 +83,56 @@ test("the library matches each column and keeps the other columns", () => {
   assert.equal(new Set(store.listCategories()).size, store.listCategories().length);
 });
 
+test("an older version keeps the category and tags it was saved with", () => {
+  const { store } = seededStore();
+  const current = store.getArticle("kb-001");
+  assert.ok(current);
+  const saved = store.saveManualEdit({
+    articleId: "kb-001",
+    baseVersionId: current.versionId,
+    title: current.title,
+    category: "Automations",
+    tags: ["after"],
+    body: "Edited body.",
+  });
+  assert.equal(saved.ok, true);
+  assert.deepEqual(store.versionFields(current.versionId), { category: current.category, tags: current.tags });
+  const next = store.getArticle("kb-001");
+  assert.ok(next);
+  assert.deepEqual(store.versionFields(next.versionId), { category: "Automations", tags: ["after"] });
+});
+
+test("a database from before version fields copies the current category and tags", () => {
+  const directory = mkdtempSync(join(tmpdir(), "knowledge-brain-"));
+  const path = join(directory, "old.db");
+  const sqlite = new Database(path);
+  sqlite.exec(`
+    CREATE TABLE articles (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      category TEXT NOT NULL,
+      tags TEXT NOT NULL,
+      url TEXT NOT NULL,
+      current_version_id TEXT NOT NULL,
+      visit_count INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE article_versions (
+      id TEXT PRIMARY KEY,
+      article_id TEXT NOT NULL,
+      body TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      previous_version_id TEXT,
+      user_id INTEGER
+    );
+    INSERT INTO article_versions (id, article_id, body, created_at) VALUES ('v1', 'kb-001', 'Old body', '2020-01-01T00:00:00.000Z');
+    INSERT INTO articles (id, title, category, tags, url, current_version_id)
+    VALUES ('kb-001', 'What is a board?', 'Boards', '["boards"]', 'https://help.example/kb-001', 'v1');
+  `);
+  sqlite.close();
+  const store = createArticleStore(path);
+  assert.deepEqual(store.versionFields("v1"), { category: "Boards", tags: ["boards"] });
+});
+
 test("a manual edit rejects a version that is no longer current", () => {
   const { store } = seededStore();
   const current = store.getArticle("kb-001");

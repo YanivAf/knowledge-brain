@@ -8,7 +8,7 @@ Behavior is in [the spec](../specs/article-store.md). Words are in [the glossary
 
 ## Data
 
-An article keeps the id from the provided file, the title, category, tags, and url. An article version keeps the body, when it was written, and which version it followed. One version is current.
+An article keeps the id from the provided file, the title, category, tags, and url. An article version keeps the body, the category and tags saved with that body, when it was written, and which version it followed. One version is current.
 
 A section is one Markdown heading of the current article version: article id, version id, heading, and text. Sections are rebuilt from that body when the version becomes current. Full-text search covers section text, title, category, and tags.
 

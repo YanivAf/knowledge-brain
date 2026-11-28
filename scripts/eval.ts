@@ -133,6 +133,7 @@ async function ask(store: ArticleStore, question: string, category = ""): Promis
         question,
         category,
         actorId: null,
+        allowCategoryWiden: false,
       });
     } catch (error) {
       if (!transient(error) || attempt === 3) throw error;

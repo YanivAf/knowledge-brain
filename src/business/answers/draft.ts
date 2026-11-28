@@ -5,6 +5,18 @@ import type { LanguageModel } from "../../infra/model/language-model";
 import type { ArticleStore } from "../../infra/store/article-store.types";
 import { GapKind } from "../terms";
 
+function scopedCategory(category: string): string {
+  return category.trim();
+}
+
+function categoryWidenGap(category: string, allowCategoryWiden: boolean | undefined): AskResult | null {
+  const scoped = scopedCategory(category);
+  if (allowCategoryWiden !== false && scoped.length > 0) {
+    return { outcome: "gap", widenCategory: scoped };
+  }
+  return null;
+}
+
 export async function draftAnswer(input: {
   store: ArticleStore;
   model: LanguageModel;
@@ -13,6 +25,7 @@ export async function draftAnswer(input: {
   question: string;
   category: string;
   actorId: number | null;
+  allowCategoryWiden?: boolean;
 }): Promise<AskResult> {
   const sections = input.store.searchSections(input.question, input.retrievalLimit, input.category);
   log.info({
@@ -23,6 +36,11 @@ export async function draftAnswer(input: {
     if (asksForMissingDetail(input.question, sections.length)) {
       log.info({ question: input.question, outcome: "gap", recorded: false, actorId: input.actorId }, "answer ready");
       return { outcome: "gap", detail: true };
+    }
+    const widen = categoryWidenGap(input.category, input.allowCategoryWiden);
+    if (widen) {
+      log.info({ question: input.question, outcome: "gap", recorded: false, widen: true, actorId: input.actorId }, "answer ready");
+      return widen;
     }
     const recorded = gapIsInformative(input.question);
     if (recorded) {
@@ -41,6 +59,11 @@ export async function draftAnswer(input: {
     articles: result.outcome === "answer" ? result.citations.map((citation) => citation.articleId) : [],
   }, "answer ready");
   if (result.outcome === "gap" && gapIsInformative(input.question)) {
+    const widen = categoryWidenGap(input.category, input.allowCategoryWiden);
+    if (widen) {
+      log.info({ question: input.question, outcome: "gap", recorded: false, widen: true, actorId: input.actorId }, "answer ready");
+      return widen;
+    }
     input.store.recordGap(input.question, GapKind.Missing, input.actorId ?? undefined);
   }
   if (result.outcome === "answer") {

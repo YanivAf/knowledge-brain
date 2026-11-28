@@ -14,6 +14,7 @@ The system behavior is in [the system spec](knowledge-brain.md). This page is on
 - The screen shows status as soon as work starts. The answer text appears only after the check has accepted it.
 - The model cannot publish, cannot read a proposal, and cannot search again while drafting.
 - The first message can be answered by choosing an existing article category, by typing that category name in any capitalization, or by asking a support question directly. Choosing or typing a category does not call the model. The reply is: Got it, what is your specific question regarding {selected category}? The support question that follows is searched only in articles of that category.
+- While a category is chosen, a later support question stays in that category until the asker leaves the chat. When that scoped search would decline, the chat names the category, offers the category choices again, and does not store a knowledge gap yet. Choosing another category searches that category for the same question. Typing a category name does the same. Any other reply searches all categories. When the widened search still declines, the knowledge gap is stored and the asker sees the decline.
 - An answer that cites an article counts as one visit of that article. The same article cited more than once in one answer is still one visit. Beside the chat, the ten most visited articles are shown, each linking to its help-center url. An archived article is left off that list until it is restored.
 
 ## Edges

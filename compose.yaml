@@ -9,5 +9,8 @@ services:
     volumes:
       - .:/app
       - /app/node_modules
+      - /app/.next
+      - /app/.next-customer
+      - /app/.next-admin
       - ./data:/app/data
     command: npm run dev

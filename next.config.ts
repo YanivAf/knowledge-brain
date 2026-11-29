@@ -6,6 +6,15 @@ const separateDevBuild = process.env.NODE_ENV !== "production" && (mode === "adm
 const nextConfig: NextConfig = {
   distDir: separateDevBuild ? `.next-${mode}` : ".next",
   serverExternalPackages: ["better-sqlite3", "pino", "thread-stream"],
+  webpack: (config, { dev }) => {
+    if (dev) {
+      config.watchOptions = {
+        ...config.watchOptions,
+        ignored: ["**/node_modules/**", "**/.git/**", "**/.next/**", "**/.next-*/**", "**/data/**"],
+      };
+    }
+    return config;
+  },
 };
 
 export default nextConfig;

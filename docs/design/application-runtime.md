@@ -22,7 +22,7 @@ Rel(app, model, "Sends sections and drafts, receives schema-checked JSON")
 
 ## Containers
 
-Two processes and one file are the whole local deployment. `npm run dev` starts both on the host, where the file lives on the host filesystem. `npm run dev:dockerized` starts both inside one container and publishes both ports. The source is mounted. The database file is that container’s `data/`. Two containers bind-mounting the file from macOS do not lock it reliably. One container keeps both processes on one filesystem.
+Two processes and one file are the whole local deployment. `npm run dev` starts both on the host, where the file lives on the host filesystem. `npm run dev:dockerized` starts both inside one container and publishes both ports. The source is mounted. The Next build directories stay on the container filesystem, so a database write does not rebuild the server actions. The database file is that container’s `data/`. Two containers bind-mounting the file from macOS do not lock it reliably. One container keeps both processes on one filesystem.
 
 ```mermaid
 C4Container

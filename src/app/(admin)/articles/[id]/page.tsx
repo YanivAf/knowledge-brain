@@ -41,6 +41,8 @@ export default async function ArticlePage({
   }
   const selectedId = requested ?? article.versionId;
   const latest = selectedId === article.versionId;
+  const archived = article.body === archivedArticleBody;
+  const editable = latest && !archived;
   const body = latest ? article.body : store.versionBody(selectedId) ?? "";
   const saved = store.versionFields(selectedId);
   const category = saved?.category ?? article.category;
@@ -54,31 +56,29 @@ export default async function ArticlePage({
     username: item.username,
   }));
   const fields = (
-    <Group align="flex-start" gap="lg">
+    <Group key={selectedId} align="flex-start" gap="lg">
       <Stack gap="sm" flex="2 1 36rem">
-        <TextInput id="title" name="title" label="Title" defaultValue={article.title} required disabled={!latest} styles={latest ? undefined : readableDisabledField} />
-        <Textarea id="body" name="body" label="Article text" rows={24} defaultValue={body} required disabled={!latest} styles={latest ? undefined : readableDisabledField} />
-        {latest ? (
+        <TextInput id="title" name="title" label="Title" defaultValue={article.title} required disabled={!editable} styles={editable ? undefined : readableDisabledField} />
+        <Textarea id="body" name="body" label="Article text" rows={24} defaultValue={body} required disabled={!editable} styles={editable ? undefined : readableDisabledField} />
+        {editable ? (
           <Group>
             <SaveWhenChanged title={article.title} body={body} category={category} tags={tags} />
-            {article.body === archivedArticleBody ? (
-              earlierArticleBody(versions, article.versionId, (versionId) => store.versionBody(versionId)) ? (
-                <SubmitButton form="restore-article" variant="default">Restore</SubmitButton>
-              ) : null
-            ) : (
-              <SubmitButton form="archive-article" variant="light" color="red">Archive</SubmitButton>
-            )}
+            <SubmitButton form="archive-article" variant="light" color="red">Archive</SubmitButton>
           </Group>
+        ) : latest ? (
+          earlierArticleBody(versions, article.versionId, (versionId) => store.versionBody(versionId)) ? (
+            <SubmitButton form="restore-article" variant="default" w="fit-content">Restore</SubmitButton>
+          ) : null
         ) : (
           <Stack gap="sm" align="flex-start">
-            <Text c="dimmed" size="sm">Only the latest version can be edited.</Text>
             <Button component={Link} href={`/articles/${article.id}`} variant="default">Latest version</Button>
+            <Text c="dimmed" size="sm">Only the latest version can be edited.</Text>
           </Stack>
         )}
       </Stack>
       <Stack gap="sm" flex="1 1 16rem">
-        <CategoryField id="article-category" category={category} suggestions={store.listCategories()} disabled={!latest} />
-        <TagField id="article-tags" tags={tags} suggestions={store.listTags()} disabled={!latest} />
+        <CategoryField id="article-category" category={category} suggestions={store.listCategories()} disabled={!editable} />
+        <TagField id="article-tags" tags={tags} suggestions={store.listTags()} disabled={!editable} />
       </Stack>
     </Group>
   );
@@ -90,7 +90,7 @@ export default async function ArticlePage({
         <Text>{article.id}</Text>
         <VersionChoice articleId={article.id} options={options} selectedId={selectedId} latestId={article.versionId} />
       </Group>
-      {latest ? (
+      {editable ? (
         <FormBusy>
         <Paper withBorder p="md" radius="md">
           <FreshForm
@@ -109,14 +109,34 @@ export default async function ArticlePage({
             <input type="hidden" name="baseVersionId" value={article.versionId} />
             {fields}
           </FreshForm>
-          {article.body === archivedArticleBody ? (
+          <FreshForm
+            id="archive-article"
+            action={archiveArticle}
+            queryKey={["article", article.id]}
+            staleTime={staleTime.article}
+            read={readArticleRevision}
+            readArg={article.id}
+            initialData={{ revision: article.versionId }}
+            field="baseVersionId"
+            conflictHref={`/articles/${article.id}?error=conflict`}
+          >
+            <FormPending id="archive-article" />
+            <input type="hidden" name="articleId" value={article.id} />
+            <input type="hidden" name="baseVersionId" value={article.versionId} />
+          </FreshForm>
+        </Paper>
+        </FormBusy>
+      ) : (
+        <Paper withBorder p="md" radius="md">
+          {fields}
+          {latest && archived ? (
             <FreshForm
               id="restore-article"
               action={restoreArticle}
               queryKey={["article", article.id]}
               staleTime={staleTime.article}
               read={readArticleRevision}
-            readArg={article.id}
+              readArg={article.id}
               initialData={{ revision: article.versionId }}
               field="baseVersionId"
               conflictHref={`/articles/${article.id}?error=conflict`}
@@ -125,26 +145,9 @@ export default async function ArticlePage({
               <input type="hidden" name="articleId" value={article.id} />
               <input type="hidden" name="baseVersionId" value={article.versionId} />
             </FreshForm>
-          ) : (
-            <FreshForm
-              id="archive-article"
-              action={archiveArticle}
-              queryKey={["article", article.id]}
-              staleTime={staleTime.article}
-              read={readArticleRevision}
-            readArg={article.id}
-              initialData={{ revision: article.versionId }}
-              field="baseVersionId"
-              conflictHref={`/articles/${article.id}?error=conflict`}
-            >
-              <FormPending id="archive-article" />
-              <input type="hidden" name="articleId" value={article.id} />
-              <input type="hidden" name="baseVersionId" value={article.versionId} />
-            </FreshForm>
-          )}
+          ) : null}
         </Paper>
-        </FormBusy>
-      ) : <Paper withBorder p="md" radius="md">{fields}</Paper>}
+      )}
     </Stack>
   );
 }

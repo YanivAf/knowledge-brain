@@ -52,7 +52,11 @@ export default async function ProposalsPage({
         initialData={{ revision: proposalListRevision(listed.proposals) }}
       />
       <PageTitle title="Review proposals" />
-      <LiveFilters action="/proposals">
+      <LiveFilters
+        action="/proposals"
+        defaultQuery={`view=1&state=${proposalStateLabels[ProposalListState.Open]}`}
+        atDefault={!proposalId && !title && !articleId && kind.length === 0 && !changeId && state.length === 1 && state[0] === proposalStateLabels[ProposalListState.Open]}
+      >
         <input type="hidden" name="view" value="1" />
         <ProposalOpenState initial={state}>
         <Stack gap="md">

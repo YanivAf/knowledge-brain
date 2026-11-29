@@ -41,7 +41,7 @@ export default async function GapsPage({
       <Text>
         These gaps are missing knowledge. A single word is not listed. Write the missing article, or open an existing one and add the text or tags a later answer should use.
       </Text>
-      <LiveFilters action="/gaps">
+      <LiveFilters action="/gaps" defaultQuery="hideResolved=1" atDefault={hideResolved}>
         <FilterToolbar filters={<HideResolved hidden={hideResolved} />}>
           <Button component={Link} href="/articles/new">New article</Button>
           <Button component={Link} href="/" variant="default">Edit an article</Button>

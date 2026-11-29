@@ -91,7 +91,11 @@ export default async function Home({
       />
       <PageTitle title="Articles" />
       {alert ? <Notice tone="warning">{alert}</Notice> : null}
-      <LiveFilters action="/">
+      <LiveFilters
+        action="/"
+        defaultQuery={`live=1&status=${articleStatusLabels.live}`}
+        atDefault={!id && !title && !category && !tags && status.length === 1 && status[0] === articleStatusLabels.live}
+      >
         <ArticleLiveState initial={status}>
           <FilterToolbar filters={<ShowOnlyLive />}>
             <Button component={Link} href="/articles/new">New article</Button>

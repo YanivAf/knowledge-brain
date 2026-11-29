@@ -55,13 +55,14 @@ export default async function ChangesPage({
       <PageTitle title="Product changes" />
       <Stack gap="md">
         {params.saved ? <Notice tone="success">The product change is stored. A proposal is drafted after that.</Notice> : null}
-        <ManualChange
-          maxLength={config.maxInputChars}
-          plans={planOptions}
-          error={params.error === "invalid" ? (params.need ? `Still needed: ${params.need}.` : "Enter a title, a description, a change type, a published date, and at least one plan.") : null}
-        />
-        <LiveFilters action="/changes">
-          <FilterToolbar />
+        <LiveFilters action="/changes" defaultQuery="" atDefault={!filtered}>
+          <FilterToolbar>
+            <ManualChange
+              maxLength={config.maxInputChars}
+              plans={planOptions}
+              error={params.error === "invalid" ? (params.need ? `Still needed: ${params.need}.` : "Enter a title, a description, a change type, a published date, and at least one plan.") : null}
+            />
+          </FilterToolbar>
           <Table withTableBorder>
             <TableHead>
               <TableRow>

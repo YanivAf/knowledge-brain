@@ -5,7 +5,7 @@ import { actionLabel, actionTone, proposalActionChoices, proposalActionFromLabel
 import { StatusFilter } from "../../../components/status-filter";
 import { StatusPill } from "../../../components/status-pill";
 import { PageTitle } from "../../../components/site-frame";
-import { LiveFilters } from "../../../components/live-filters";
+import { FilterToolbar, LiveFilters } from "../../../components/live-filters";
 import { ProposalOpenState, ShowOnlyOpen, StateFilter } from "../../../components/proposal-open-state";
 import { ProposalListState, proposalStateLabels } from "../../../business/terms";
 import { getArticleStore } from "../../../infra/store/get-article-store";
@@ -56,22 +56,22 @@ export default async function ProposalsPage({
         <input type="hidden" name="view" value="1" />
         <ProposalOpenState initial={state}>
         <Stack gap="md">
-          <ShowOnlyOpen />
+          <FilterToolbar filters={<ShowOnlyOpen />} />
           <Table withTableBorder>
             <TableHead>
               <TableRow>
                 <TableHeader>Proposal id</TableHeader>
-                <TableHeader>Article</TableHeader>
-                <TableHeader>Proposal</TableHeader>
+                <TableHeader>Proposal reason</TableHeader>
                 <TableHeader>Proposal kind</TableHeader>
+                <TableHeader>Article id</TableHeader>
                 <TableHeader>Change id</TableHeader>
-                <TableHeader>State</TableHeader>
+                <TableHeader>Status</TableHeader>
               </TableRow>
               <TableRow>
                 <TableHeader><TextInput name="proposalId" aria-label="Proposal id" defaultValue={proposalId} /></TableHeader>
-                <TableHeader><TextInput name="articleId" aria-label="Article" defaultValue={articleId} /></TableHeader>
-                <TableHeader><TextInput name="title" aria-label="Proposal" defaultValue={title} /></TableHeader>
+                <TableHeader><TextInput name="title" aria-label="Proposal reason" defaultValue={title} /></TableHeader>
                 <TableHeader><StatusFilter name="kind" label="Proposal kind" options={proposalActionChoices} defaultValue={kind} /></TableHeader>
+                <TableHeader><TextInput name="articleId" aria-label="Article id" defaultValue={articleId} /></TableHeader>
                 <TableHeader><TextInput name="changeId" aria-label="Change id" defaultValue={changeId} /></TableHeader>
                 <TableHeader><StateFilter options={proposalStateChoices} /></TableHeader>
               </TableRow>
@@ -81,16 +81,14 @@ export default async function ProposalsPage({
                 const outdated = proposal.outcome === null && proposal.articleId !== null && proposal.baseVersionId !== proposal.currentVersionId;
                 return (
                   <TableRow key={proposal.id}>
-                    <TableCell>
-                      <Anchor component={Link} href={`/proposals/${proposal.id}`}>{proposal.id}</Anchor>
-                    </TableCell>
-                    <TableCell>{proposal.articleId}</TableCell>
+                    <TableCell>{proposal.id}</TableCell>
                     <TableCell>
                       <Anchor component={Link} href={`/proposals/${proposal.id}`}>{proposal.why}</Anchor>
                     </TableCell>
                     <TableCell>
                       <StatusPill tone={actionTone(proposal.action)}>{actionLabel(proposal.action)}</StatusPill>
                     </TableCell>
+                    <TableCell>{proposal.articleId}</TableCell>
                     <TableCell>{proposal.productChangeId}</TableCell>
                     <TableCell>
                       <StatusPill tone={proposalTone(proposal.outcome, outdated)}>{proposalStateLabel(proposal.outcome, outdated)}</StatusPill>

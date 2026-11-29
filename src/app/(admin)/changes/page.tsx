@@ -8,7 +8,7 @@ import { StatusPill } from "../../../components/status-pill";
 import { PageTitle } from "../../../components/site-frame";
 import { readConfig } from "../../../infra/config";
 import { getArticleStore } from "../../../infra/store/get-article-store";
-import { LiveFilters } from "../../../components/live-filters";
+import { FilterToolbar, LiveFilters } from "../../../components/live-filters";
 import { KeepFresh } from "../../../components/keep-fresh";
 import { readChangeListRevision } from "../../../lib/reads";
 import { changeListRevision } from "../../../lib/revisions";
@@ -61,6 +61,7 @@ export default async function ChangesPage({
           error={params.error === "invalid" ? (params.need ? `Still needed: ${params.need}.` : "Enter a title, a description, a change type, a published date, and at least one plan.") : null}
         />
         <LiveFilters action="/changes">
+          <FilterToolbar />
           <Table withTableBorder>
             <TableHead>
               <TableRow>

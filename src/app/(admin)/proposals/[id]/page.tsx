@@ -97,6 +97,24 @@ export default async function ProposalPage({
       <Table withTableBorder>
         <TableBody>
           <TableRow>
+            <TableHeader>Status</TableHeader>
+            <TableCell>
+              <StatusPill tone={proposalTone(decision?.outcome ?? null, outdated)}>{proposalStateLabel(decision?.outcome ?? null, outdated)}</StatusPill>
+            </TableCell>
+          </TableRow>
+          {decision?.username ? (
+            <TableRow>
+              <TableHeader>Reviewed by</TableHeader>
+              <TableCell>{decision.username}</TableCell>
+            </TableRow>
+          ) : null}
+          {decision?.reason ? (
+            <TableRow>
+              <TableHeader>Reviewer notes</TableHeader>
+              <TableCell>{decision.reason}</TableCell>
+            </TableRow>
+          ) : null}
+          <TableRow>
             <TableHeader>Proposal kind</TableHeader>
             <TableCell>
               <StatusPill tone={actionTone(proposal.action)}>{actionLabel(proposal.action)}</StatusPill>
@@ -106,12 +124,6 @@ export default async function ProposalPage({
             <TableHeader>Change id</TableHeader>
             <TableCell>
               <Anchor component={Link} href={`/changes/${proposal.productChangeId}`}>{proposal.productChangeId}</Anchor>
-            </TableCell>
-          </TableRow>
-          <TableRow>
-            <TableHeader>State</TableHeader>
-            <TableCell>
-              <StatusPill tone={proposalTone(decision?.outcome ?? null, outdated)}>{proposalStateLabel(decision?.outcome ?? null, outdated)}</StatusPill>
             </TableCell>
           </TableRow>
           <TableRow>
@@ -145,18 +157,6 @@ export default async function ProposalPage({
               <TableCell>
                 <Anchor component={Link} href={`/articles/${articleId}`}>Version {liveNumber}</Anchor>
               </TableCell>
-            </TableRow>
-          ) : null}
-          {decision?.username ? (
-            <TableRow>
-              <TableHeader>Reviewed by</TableHeader>
-              <TableCell>{decision.username}</TableCell>
-            </TableRow>
-          ) : null}
-          {decision?.reason ? (
-            <TableRow>
-              <TableHeader>Reviewer notes</TableHeader>
-              <TableCell>{decision.reason}</TableCell>
             </TableRow>
           ) : null}
         </TableBody>

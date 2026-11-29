@@ -16,7 +16,7 @@ The provided starting point is 30 articles (`data/taskflow-kb-articles.json`) an
 - Load the provided articles into this system’s store.
 - Receive product changes in two ways, and create proposals for both. The changelog is polled from the CSV, with no button, and a change is not processed twice. Enablement can also describe a change in free text.
 - For every product change, find the affected articles and propose a new article, an update that shows the exact change, or a delete or archive. Every proposal explains why, and which product change triggered it.
-- Enablement can browse, search, and read articles, and can edit an article by hand.
+- Enablement can browse, search, and read articles, and can edit an article by hand. The articles list starts with live articles only. Show only live includes archived articles when it is off. Each article row shows Live or Archived. Reset on a filtered table clears the filters and restores that table’s default.
 - Proposals appear in a review queue with a before/after diff. The reviewer can accept, edit and accept, or reject, and can give a reason. Accepted text goes live immediately and affects later answers.
 - Past accepts, rejects, and edits improve later proposals. Rejecting one kind of proposal changes a similar later product change so that it produces a better proposal.
 - Every change to an article creates an article version. If the article changed after a proposal was drafted, the reviewer sees that the proposal is outdated, and the proposal does not overwrite the newer version.

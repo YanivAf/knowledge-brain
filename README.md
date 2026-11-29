@@ -21,19 +21,62 @@ Customer is [http://127.0.0.1:3000](http://127.0.0.1:3000). Admin is [http://127
 
 ## Architecture overview
 
-One Next.js application, two processes, one SQLite file. Customer mode answers through a server action. Admin mode edits articles, takes product changes, and is the only process that polls the changelog.
+One Next.js application runs as two processes on two ports. Both share one SQLite file in WAL mode. Customer mode only answers. Admin mode edits articles, reviews proposals, and is the only process that polls the changelog. Pages call fixed business functions; repositories talk to a SQL executor so a later Postgres swap is mostly a driver change.
+
+### System
 
 ```mermaid
-flowchart LR
-  support[Support] --> customer[Customer process]
-  enablement[Enablement] --> admin[Admin process]
-  customer --> db[(SQLite)]
-  admin --> db
-  customer --> model[Model API]
-  admin --> model
+flowchart TD
+  poller[ChangelogPoller] --> intake[ChangeIntake]
+  manual[ManualChange] --> intake
+  intake --> propose[draftProposals]
+  store[(ArticleStore)] --> propose
+  feedback[(ReviewDecisions)] --> propose
+  propose --> queue[ReviewQueue]
+  queue --> publish[Publish]
+  publish --> store
+  queue --> feedback
+  question[SupportQuestion] --> answer[draftAnswer]
+  store --> answer
+  answer --> result[CitedAnswer_or_Gap]
 ```
 
-An answer searches heading-bounded sections of the latest approved version, makes one model call, and keeps the draft only when each quote appears in those sections. A proposal is one model call, then saved rows a person reviews. Accepting a proposal writes the new version, its full-text sections, and the review decision in one transaction. Repository classes talk to a SQL executor, so a later Postgres database replaces the driver and the full-text query without rewriting the pages.
+Enablement accepts, edits and accepts, or rejects in the queue. Publish writes the new article version, its full-text sections, and the review decision in one transaction, only when the proposal’s base version is still current.
+
+### draftAnswer
+
+Support asks on the customer chat. The server action runs `draftAnswer` to completion before anything is shown. There is no streaming.
+
+```mermaid
+flowchart TD
+  ask[Support asks in chat] --> search[Search approved sections]
+  search --> found{Sections found?}
+  found -->|No| noModel[Ask for detail, offer to widen category, or record a gap]
+  found -->|Yes| model[One model call from those sections]
+  model --> check[Code checks each quote in retrieved text]
+  check -->|Pass| show[Show cited answer]
+  check -->|Fail| noModel2[Widen or gap — no unsupported answer shown]
+```
+
+If there are no sections, the model is not called. If the draft fails the quote check, the chat does not show that text.
+
+### draftProposals
+
+A product change arrives from the CSV poll or from a manual entry on Product changes. The admin process claims the row, runs `draftProposals` once, and saves proposal rows. Enablement then sees them on Review proposals.
+
+```mermaid
+flowchart TD
+  in[Poller or manual entry] --> row[Product change stored]
+  row --> claim[Claim row]
+  claim --> search[Search sections on title and description]
+  search --> load[Load full current articles and learning text]
+  load --> model[One model call]
+  model --> parse[Parse new, update, and archive actions]
+  parse --> save[Save proposal rows with base version]
+  save --> review[Enablement reviews diffs]
+```
+
+A failed run marks the change failed; a later claim can retry the same steps. Learning from past accepts and rejects is text in the proposal prompt, not a second model judge.
 
 ## Key decisions and trade-offs
 

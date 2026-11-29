@@ -545,6 +545,9 @@ test("an archived article leaves search and can be restored from the previous te
     body: archivedArticleBody,
   });
   assert.equal(archived.ok, true);
+  assert.equal(store.listArticles({ id: "kb-001", live: ["live"] }).total, 0);
+  assert.equal(store.listArticles({ id: "kb-001", live: ["archived"] }).articles[0]?.live, false);
+  assert.equal(store.listArticles({ id: "kb-001" }).articles[0]?.live, false);
   assert.equal(store.searchSections("Free plan you can create up to 3 boards", 8).some((section) => section.articleId === "kb-001"), false);
   const hidden = store.getArticle("kb-001");
   assert.ok(hidden);
@@ -557,6 +560,7 @@ test("an archived article leaves search and can be restored from the previous te
     body: current.body,
   });
   assert.equal(restored.ok, true);
+  assert.equal(store.listArticles({ id: "kb-001", live: ["live"] }).articles[0]?.live, true);
   assert.equal(store.searchSections("Free plan you can create up to 3 boards", 8).some((section) => section.articleId === "kb-001"), true);
 });
 

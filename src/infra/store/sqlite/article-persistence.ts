@@ -48,23 +48,40 @@ export class ArticlePersistence {
   listArticles(filter: ArticleListFilter = {}): ArticleList {
     const clauses: string[] = [];
     const values: string[] = [];
-    pushLikeClause(clauses, values, "id", filter.id);
-    pushLikeClause(clauses, values, "title", filter.title);
-    pushLikeClause(clauses, values, "tags", filter.tags);
+    pushLikeClause(clauses, values, "articles.id", filter.id);
+    pushLikeClause(clauses, values, "articles.title", filter.title);
+    pushLikeClause(clauses, values, "articles.tags", filter.tags);
     const category = filter.category?.trim();
     if (category) {
-      clauses.push("category = ? COLLATE NOCASE");
+      clauses.push("articles.category = ? COLLATE NOCASE");
       values.push(category);
     }
+    const live = filter.live ?? [];
+    if (live.length === 1) {
+      if (live[0] === "live") {
+        clauses.push("article_versions.body != ?");
+        values.push(archivedArticleBody);
+      } else {
+        clauses.push("article_versions.body = ?");
+        values.push(archivedArticleBody);
+      }
+    }
     const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
+    const from = `FROM articles JOIN article_versions ON article_versions.id = articles.current_version_id`;
     const total = this.db
-      .prepare(`SELECT count(*) AS count FROM articles ${where}`)
+      .prepare(`SELECT count(*) AS count ${from} ${where}`)
       .get(...values) as { count: number };
     const articles = this.db
-      .prepare(`SELECT id, title, category, tags FROM articles ${where} ORDER BY id LIMIT ?`)
-      .all(...values, libraryLimit) as Array<Omit<ArticleSummary, "tags"> & { tags: string }>;
+      .prepare(`SELECT articles.id AS id, articles.title AS title, articles.category AS category, articles.tags AS tags, article_versions.body AS body ${from} ${where} ORDER BY articles.id LIMIT ?`)
+      .all(...values, libraryLimit) as Array<Omit<ArticleSummary, "tags"> & { tags: string; body: string }>;
     return {
-      articles: articles.map((article) => ({ ...article, tags: parseTagsField(article.tags) })),
+      articles: articles.map((article) => ({
+        id: article.id,
+        title: article.title,
+        category: article.category,
+        tags: parseTagsField(article.tags),
+        live: article.body !== archivedArticleBody,
+      })),
       total: total.count,
     };
   }

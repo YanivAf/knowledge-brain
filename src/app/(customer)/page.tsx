@@ -7,7 +7,12 @@ import { readArticleListRevision, readCustomerHomeRevision } from "../../lib/rea
 import { articleListRevision, customerRevision } from "../../lib/revisions";
 import { staleTime } from "../../lib/stale-time.constants";
 import { CategoryFilter } from "../../components/category-filter";
-import { LiveFilters } from "../../components/live-filters";
+import { FilterToolbar, LiveFilters } from "../../components/live-filters";
+import { articleStatusChoices, articleStatusFromLabel, articleStatusLabels } from "../../business/articles/article-status";
+import { queryList } from "../../business/proposals/change-status";
+import { ArticleLiveState, ArticleStatusFilter, ShowOnlyLive } from "../../components/article-live-state";
+import { StatusPill } from "../../components/status-pill";
+import { StatusTone } from "../../business/terms";
 import { PageTitle } from "../../components/site-frame";
 import { readConfig } from "../../infra/config";
 import { adminAlert, customerAlert } from "../../business/answers/notices";
@@ -19,7 +24,7 @@ export const dynamic = "force-dynamic";
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ id?: string; title?: string; category?: string; tags?: string; error?: string; unavailable?: string }>;
+  searchParams: Promise<{ id?: string; title?: string; category?: string; tags?: string; live?: string; status?: string | string[]; error?: string; unavailable?: string }>;
 }) {
   const config = readConfig();
   const params = await searchParams;
@@ -59,38 +64,55 @@ export default async function Home({
   const title = params.title?.trim() ?? "";
   const category = params.category?.trim() ?? "";
   const tags = params.tags?.trim() ?? "";
-  const filtered = Boolean(id || title || category || tags);
+  const requested = queryList(params.status);
+  const showAllByToggle = params.live === "0";
+  const status =
+    requested.length > 0
+      ? requested
+      : showAllByToggle
+        ? []
+        : [articleStatusLabels.live];
+  const live = status
+    .map(articleStatusFromLabel)
+    .filter((item): item is NonNullable<ReturnType<typeof articleStatusFromLabel>> => item !== null);
+  const filtered = Boolean(id || title || category || tags || requested.length > 0 || params.live === "0");
   const store = getArticleStore();
   const categories = store.listCategories();
-  const listed = store.listArticles({ id, title, category, tags });
+  const articleFilter = { id, title, category, tags, live };
+  const listed = store.listArticles(articleFilter);
   return (
     <>
       <KeepFresh
-        queryKey={["articles", id, title, category, tags]}
+        queryKey={["articles", id, title, category, tags, status.join(",")]}
         staleTime={staleTime.article}
         read={readArticleListRevision}
-        readArg={{ id, title, category, tags }}
+        readArg={articleFilter}
         initialData={{ revision: articleListRevision(listed.articles) }}
       />
       <PageTitle title="Articles" />
       {alert ? <Notice tone="warning">{alert}</Notice> : null}
-      <Group mb="md">
-        <Button component={Link} href="/articles/new">New article</Button>
-      </Group>
       <LiveFilters action="/">
-        <Table withTableBorder>
+        <ArticleLiveState initial={status}>
+          <FilterToolbar filters={<ShowOnlyLive />}>
+            <Button component={Link} href="/articles/new">New article</Button>
+          </FilterToolbar>
+          <Table withTableBorder>
           <TableHead>
             <TableRow>
               <TableHeader>Article</TableHeader>
               <TableHeader>Title</TableHeader>
               <TableHeader>Category</TableHeader>
               <TableHeader>Tags</TableHeader>
+              <TableHeader style={{ minWidth: "6.75rem" }}>Status</TableHeader>
             </TableRow>
             <TableRow>
               <TableHeader><TextInput name="id" aria-label="Article" defaultValue={id} /></TableHeader>
               <TableHeader><TextInput name="title" aria-label="Title" defaultValue={title} /></TableHeader>
               <TableHeader><CategoryFilter categories={categories} defaultValue={category} /></TableHeader>
               <TableHeader><TextInput name="tags" aria-label="Tags" defaultValue={tags} /></TableHeader>
+              <TableHeader style={{ minWidth: "6.75rem" }}>
+                <ArticleStatusFilter options={articleStatusChoices} />
+              </TableHeader>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -100,18 +122,28 @@ export default async function Home({
                 <TableCell><Anchor component={Link} href={`/articles/${article.id}`}>{article.title}</Anchor></TableCell>
                 <TableCell>{article.category}</TableCell>
                 <TableCell>{article.tags.join(", ")}</TableCell>
+                <TableCell style={{ minWidth: "6.75rem", whiteSpace: "nowrap" }}>
+                  <StatusPill tone={article.live ? StatusTone.Positive : StatusTone.Neutral}>{article.live ? "Live" : "Archived"}</StatusPill>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
-        </Table>
-        <Text mt="md">
+          </Table>
+          <Text mt="md">
             {listed.articles.length === listed.total
               ? `${listed.total} articles`
               : `Showing ${listed.articles.length} of ${listed.total}. Narrow a column.`}
           </Text>
+        </ArticleLiveState>
       </LiveFilters>
       {listed.total === 0 ? (
-        <Text mt="md" size="sm" c="dimmed">{filtered ? "No articles match those columns." : "The knowledge base has no articles."}</Text>
+        <Text mt="md" size="sm" c="dimmed">
+          {filtered
+            ? "No articles match those columns."
+            : status.length === 1 && status[0] === articleStatusLabels.live
+              ? "No live articles."
+              : "The knowledge base has no articles."}
+        </Text>
       ) : null}
     </>
   );

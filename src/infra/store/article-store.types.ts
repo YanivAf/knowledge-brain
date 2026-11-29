@@ -9,15 +9,22 @@ export type ArticleSummary = {
   tags: string[];
 };
 
+export type ArticleListItem = ArticleSummary & {
+  live: boolean;
+};
+
+export type ArticleListLive = "live" | "archived";
+
 export type ArticleListFilter = {
   id?: string;
   title?: string;
   category?: string;
   tags?: string;
+  live?: ArticleListLive[];
 };
 
 export type ArticleList = {
-  articles: ArticleSummary[];
+  articles: ArticleListItem[];
   total: number;
 };
 

@@ -1,14 +1,43 @@
 "use client";
 
+import { Button, Group } from "@mantine/core";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from "react";
 
 const waitMs = 300;
 
 const ScheduleFilters = createContext<() => void>(() => {});
+const ResetFilters = createContext<() => void>(() => {});
 
 export function useScheduleFilters(): () => void {
   return useContext(ScheduleFilters);
+}
+
+export function FilterResetButton() {
+  const reset = useContext(ResetFilters);
+  return (
+    <Button type="button" variant="default" onClick={reset}>
+      Reset filters
+    </Button>
+  );
+}
+
+export function FilterToolbar({
+  children,
+  filters,
+}: {
+  children?: ReactNode;
+  filters?: ReactNode;
+}) {
+  return (
+    <Group justify="space-between" align="center" mb="sm" wrap="wrap">
+      {children ? <Group gap="md">{children}</Group> : <span />}
+      <Group gap="md" wrap="nowrap">
+        {filters}
+        <FilterResetButton />
+      </Group>
+    </Group>
+  );
 }
 
 export function filterQuery(entries: Iterable<[string, FormDataEntryValue]>): string {
@@ -34,6 +63,13 @@ export function LiveFilters({ action, children }: { action: string; children: Re
   const schedule = useCallback(() => {
     scheduleRef.current();
   }, []);
+
+  const reset = useCallback(() => {
+    if (timer.current) {
+      clearTimeout(timer.current);
+    }
+    window.location.assign(action);
+  }, [action]);
 
   useEffect(() => {
     const form = formRef.current;
@@ -68,9 +104,11 @@ export function LiveFilters({ action, children }: { action: string; children: Re
 
   return (
     <ScheduleFilters.Provider value={schedule}>
-      <form ref={formRef} action={action} method="get">
-        {children}
-      </form>
+      <ResetFilters.Provider value={reset}>
+        <form ref={formRef} action={action} method="get">
+          {children}
+        </form>
+      </ResetFilters.Provider>
     </ScheduleFilters.Provider>
   );
 }

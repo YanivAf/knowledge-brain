@@ -1,18 +1,15 @@
 import Database from "better-sqlite3";
 import { schemaSql } from "./schema";
+import { sqliteExecutor, type SqlExecutor } from "./sql-executor";
 
-export type OpenedDatabase = {
-  sqlite: Database.Database;
-};
-
-export function openDatabase(path: string): OpenedDatabase {
+export function openDatabase(path: string): SqlExecutor {
   const sqlite = new Database(path);
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("busy_timeout = 5000");
   sqlite.pragma("foreign_keys = ON");
   sqlite.exec(schemaSql);
   rememberVersionFields(sqlite);
-  return { sqlite };
+  return sqliteExecutor(sqlite);
 }
 
 function rememberVersionFields(sqlite: Database.Database): void {

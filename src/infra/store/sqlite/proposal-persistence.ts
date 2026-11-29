@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { OpenedDatabase } from "../../db/open";
+import type { SqlExecutor } from "../../db/sql-executor";
 import { ProposalAction, ProposalListState, ReviewOutcome } from "../../../business/terms";
 import type {
   ProposalList,
@@ -14,18 +14,18 @@ import type { ArticlePersistence } from "./article-persistence";
 
 export class ProposalPersistence {
   constructor(
-    private readonly opened: OpenedDatabase,
+    private readonly db: SqlExecutor,
     private readonly articles: ArticlePersistence,
   ) {}
 
   saveProposals(records: Array<Omit<ProposalRecord, "id">>): number {
-    const insert = this.opened.sqlite.prepare(
+    const insert = this.db.prepare(
       `INSERT OR IGNORE INTO proposals
        (id, product_change_id, article_id, title, action, why, proposed_body, base_version_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     let saved = 0;
-    const run = this.opened.sqlite.transaction(() => {
+    this.db.transaction(() => {
       for (const record of records) {
         const result = insert.run(
           randomUUID(),
@@ -40,7 +40,6 @@ export class ProposalPersistence {
         saved += result.changes;
       }
     });
-    run.immediate();
     return saved;
   }
 
@@ -82,10 +81,10 @@ export class ProposalPersistence {
     const from = `FROM proposals
          LEFT JOIN review_decisions ON review_decisions.proposal_id = proposals.id
          LEFT JOIN articles ON articles.id = proposals.article_id`;
-    const total = this.opened.sqlite
+    const total = this.db
       .prepare(`SELECT count(*) AS count ${from} ${where}`)
       .get(...values) as { count: number };
-    const rows = this.opened.sqlite
+    const rows = this.db
       .prepare(
         `SELECT proposals.id AS id, proposals.product_change_id AS productChangeId,
                 proposals.article_id AS articleId, proposals.title AS title, proposals.why AS why, proposals.action AS action,
@@ -105,7 +104,7 @@ export class ProposalPersistence {
   }
 
   getProposal(id: string): ReviewedProposal | null {
-    const row = this.opened.sqlite
+    const row = this.db
       .prepare(
         `SELECT proposals.id AS id, proposals.product_change_id AS productChangeId,
                 proposals.article_id AS articleId, proposals.title AS title, articles.title AS articleTitle, proposals.action AS action,
@@ -151,18 +150,18 @@ export class ProposalPersistence {
   }
 
   rejectProposal(proposalId: string, reason: string | null, proposedBody: string, userId?: number): SaveResult {
-    const run = this.opened.sqlite.transaction((): SaveResult => {
-      const existing = this.opened.sqlite
+    return this.db.transaction((): SaveResult => {
+      const existing = this.db
         .prepare("SELECT id FROM review_decisions WHERE proposal_id = ?")
         .get(proposalId);
       if (existing) {
         return { ok: false, reason: "already_decided" };
       }
-      const proposal = this.opened.sqlite.prepare("SELECT id FROM proposals WHERE id = ?").get(proposalId);
+      const proposal = this.db.prepare("SELECT id FROM proposals WHERE id = ?").get(proposalId);
       if (!proposal) {
         return { ok: false, reason: "missing" };
       }
-      this.opened.sqlite
+      this.db
         .prepare(
           `INSERT INTO review_decisions (id, proposal_id, outcome, reason, kept_body, proposed_body, user_id)
            VALUES (?, ?, ?, ?, NULL, ?, ?)`,
@@ -170,7 +169,6 @@ export class ProposalPersistence {
         .run(randomUUID(), proposalId, ReviewOutcome.Reject, reason, proposedBody, userId ?? null);
       return { ok: true, versionId: "" };
     });
-    return run.immediate();
   }
 
   publishNewArticle(input: {
@@ -182,8 +180,8 @@ export class ProposalPersistence {
     proposedBody: string;
     userId?: number;
   }): SaveResult {
-    const run = this.opened.sqlite.transaction((): SaveResult => {
-      const existing = this.opened.sqlite
+    return this.db.transaction((): SaveResult => {
+      const existing = this.db
         .prepare("SELECT id FROM review_decisions WHERE proposal_id = ?")
         .get(input.proposalId);
       if (existing) {
@@ -201,7 +199,7 @@ export class ProposalPersistence {
         input.userId ?? null,
       );
       const article = this.articles.getArticle(articleId);
-      this.opened.sqlite
+      this.db
         .prepare(
           `INSERT INTO review_decisions (id, proposal_id, outcome, reason, kept_body, proposed_body, user_id)
            VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -209,6 +207,5 @@ export class ProposalPersistence {
         .run(randomUUID(), input.proposalId, input.outcome, input.reason, input.body, input.proposedBody, input.userId ?? null);
       return { ok: true, versionId: article?.versionId ?? "" };
     });
-    return run.immediate();
   }
 }

@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { log } from "../log";
 import { schemaSql } from "../db/schema";
-import { openDatabase, type OpenedDatabase } from "../db/open";
+import { openDatabase } from "../db/open";
+import type { SqlExecutor } from "../db/sql-executor";
 import type { ArticleStore, ProvidedArticle } from "./article-store.types";
 import { ArticlePersistence } from "./sqlite/article-persistence";
 import { GapPersistence } from "./sqlite/gap-persistence";
@@ -45,17 +46,17 @@ class SqliteArticleStore implements ArticleStore {
   private readonly gaps: GapPersistence;
   private readonly users: UserPersistence;
 
-  constructor(private readonly opened: OpenedDatabase) {
-    this.articles = new ArticlePersistence(opened);
-    this.changes = new ProductChangePersistence(opened);
-    this.proposals = new ProposalPersistence(opened, this.articles);
-    this.learning = new LearningPersistence(opened);
-    this.gaps = new GapPersistence(opened);
-    this.users = new UserPersistence(opened);
+  constructor(private readonly db: SqlExecutor) {
+    this.articles = new ArticlePersistence(db);
+    this.changes = new ProductChangePersistence(db);
+    this.proposals = new ProposalPersistence(db, this.articles);
+    this.learning = new LearningPersistence(db);
+    this.gaps = new GapPersistence(db);
+    this.users = new UserPersistence(db);
   }
 
   applySchema(): void {
-    this.opened.sqlite.exec(schemaSql);
+    this.db.exec(schemaSql);
   }
 
   seedIfEmpty(provided: ProvidedArticle[]): number {

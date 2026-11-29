@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { ftsMatchQuery } from "../../../business/answers/retrieval-query";
 import { archivedArticleBody } from "../../../business/proposals/archive.constants";
 import { sectionsFromBody } from "../../../business/articles/sections";
-import type { OpenedDatabase } from "../../db/open";
+import type { SqlExecutor } from "../../db/sql-executor";
 import type {
   AcceptedProposal,
   ArticleDetail,
@@ -19,15 +19,15 @@ import type {
 import { libraryLimit, parseTagsField, pushLikeClause, VersionConflict } from "./shared";
 
 export class ArticlePersistence {
-  constructor(private readonly opened: OpenedDatabase) {}
+  constructor(private readonly db: SqlExecutor) {}
 
   countArticles(): number {
-    const row = this.opened.sqlite.prepare("SELECT count(*) AS count FROM articles").get() as { count: number };
+    const row = this.db.prepare("SELECT count(*) AS count FROM articles").get() as { count: number };
     return row.count;
   }
 
   seedIfEmpty(provided: ProvidedArticle[]): number {
-    const insert = this.opened.sqlite.transaction(() => {
+    return this.db.transaction(() => {
       if (this.countArticles() > 0) {
         return 0;
       }
@@ -36,11 +36,10 @@ export class ArticlePersistence {
       }
       return provided.length;
     });
-    return insert.immediate();
   }
 
   listCategories(): string[] {
-    const rows = this.opened.sqlite
+    const rows = this.db
       .prepare("SELECT DISTINCT category FROM articles ORDER BY category COLLATE NOCASE")
       .all() as Array<{ category: string }>;
     return rows.map((row) => row.category);
@@ -58,10 +57,10 @@ export class ArticlePersistence {
       values.push(category);
     }
     const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
-    const total = this.opened.sqlite
+    const total = this.db
       .prepare(`SELECT count(*) AS count FROM articles ${where}`)
       .get(...values) as { count: number };
-    const articles = this.opened.sqlite
+    const articles = this.db
       .prepare(`SELECT id, title, category, tags FROM articles ${where} ORDER BY id LIMIT ?`)
       .all(...values, libraryLimit) as Array<Omit<ArticleSummary, "tags"> & { tags: string }>;
     return {
@@ -71,7 +70,7 @@ export class ArticlePersistence {
   }
 
   getArticle(id: string): ArticleDetail | null {
-    const row = this.opened.sqlite
+    const row = this.db
       .prepare(
         `SELECT articles.id AS id, articles.title AS title, articles.category AS category, articles.tags AS tags,
                 articles.url AS url, articles.current_version_id AS versionId, article_versions.body AS body
@@ -87,14 +86,14 @@ export class ArticlePersistence {
   }
 
   versionBody(versionId: string): string | null {
-    const row = this.opened.sqlite
+    const row = this.db
       .prepare("SELECT body FROM article_versions WHERE id = ?")
       .get(versionId) as { body: string } | undefined;
     return row?.body ?? null;
   }
 
   versionFields(versionId: string): { category: string; tags: string[] } | null {
-    const row = this.opened.sqlite
+    const row = this.db
       .prepare("SELECT category, tags FROM article_versions WHERE id = ?")
       .get(versionId) as { category: string; tags: string } | undefined;
     if (!row) {
@@ -104,7 +103,7 @@ export class ArticlePersistence {
   }
 
   articleIdForVersion(versionId: string): string | null {
-    const row = this.opened.sqlite
+    const row = this.db
       .prepare("SELECT article_id AS articleId FROM article_versions WHERE id = ?")
       .get(versionId) as { articleId: string } | undefined;
     return row?.articleId ?? null;
@@ -112,17 +111,17 @@ export class ArticlePersistence {
 
   publishedVersionId(baseVersionId: string | null, body: string): string | null {
     const row = baseVersionId === null
-      ? this.opened.sqlite
+      ? this.db
         .prepare("SELECT id FROM article_versions WHERE previous_version_id IS NULL AND body = ?")
         .get(body) as { id: string } | undefined
-      : this.opened.sqlite
+      : this.db
         .prepare("SELECT id FROM article_versions WHERE previous_version_id = ? AND body = ?")
         .get(baseVersionId, body) as { id: string } | undefined;
     return row?.id ?? null;
   }
 
   listVersions(articleId: string): StoredVersion[] {
-    return this.opened.sqlite
+    return this.db
       .prepare(
         `SELECT article_versions.id AS id, article_versions.created_at AS createdAt,
                 article_versions.previous_version_id AS previousVersionId, users.username AS username
@@ -163,7 +162,7 @@ export class ArticlePersistence {
       return [];
     }
     const narrowed = category?.trim() ?? "";
-    return this.opened.sqlite
+    return this.db
       .prepare(
         `SELECT sections_fts.article_id AS articleId, articles.title AS title, articles.url AS url,
                 sections_fts.version_id AS versionId, sections_fts.heading AS heading, sections_fts.text AS text
@@ -185,16 +184,16 @@ export class ArticlePersistence {
     if (ids.length === 0) {
       return;
     }
-    const update = this.opened.sqlite.prepare("UPDATE articles SET visit_count = visit_count + 1 WHERE id = ?");
-    this.opened.sqlite.transaction(() => {
+    const update = this.db.prepare("UPDATE articles SET visit_count = visit_count + 1 WHERE id = ?");
+    this.db.transaction(() => {
       for (const id of ids) {
         update.run(id);
       }
-    })();
+    });
   }
 
   topVisitedArticles(): VisitedArticle[] {
-    return this.opened.sqlite
+    return this.db
       .prepare(
         `SELECT articles.id AS id, articles.title AS title, articles.url AS url, articles.visit_count AS visitCount
          FROM articles
@@ -222,7 +221,7 @@ export class ArticlePersistence {
   }
 
   listTags(): string[] {
-    const rows = this.opened.sqlite.prepare("SELECT tags FROM articles").all() as Array<{ tags: string }>;
+    const rows = this.db.prepare("SELECT tags FROM articles").all() as Array<{ tags: string }>;
     const tags = new Set<string>();
     for (const row of rows) {
       for (const tag of parseTagsField(row.tags)) {
@@ -244,16 +243,16 @@ export class ArticlePersistence {
     previousVersionId: string | null,
     userId: number | null = null,
   ): void {
-    const write = this.opened.sqlite.transaction(() => {
+    this.db.transaction(() => {
       const versionId = randomUUID();
       const tagText = JSON.stringify(tags);
-      this.opened.sqlite
+      this.db
         .prepare(
           `INSERT INTO article_versions (id, article_id, body, category, tags, created_at, previous_version_id, user_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(versionId, id, body, category, tagText, new Date().toISOString(), previousVersionId, userId);
-      this.opened.sqlite
+      this.db
         .prepare(
           `INSERT INTO articles (id, title, category, tags, url, current_version_id)
            VALUES (?, ?, ?, ?, ?, ?)`,
@@ -261,7 +260,6 @@ export class ArticlePersistence {
         .run(id, title, category, tagText, url, versionId);
       this.replaceSections(id, versionId, title, category, tagText, body);
     });
-    write.immediate();
   }
 
   private publish(input: {
@@ -274,8 +272,9 @@ export class ArticlePersistence {
     decision: AcceptedProposal | null;
     userId: number | null;
   }): SaveResult {
-    const run = this.opened.sqlite.transaction((): SaveResult => {
-      const current = this.opened.sqlite
+    try {
+      return this.db.transaction((): SaveResult => {
+      const current = this.db
         .prepare("SELECT title, category, tags, current_version_id AS currentVersionId FROM articles WHERE id = ?")
         .get(input.articleId) as { title: string; category: string; tags: string; currentVersionId: string } | undefined;
       if (!current) {
@@ -285,7 +284,7 @@ export class ArticlePersistence {
         return { ok: false, reason: "conflict" };
       }
       if (input.decision) {
-        const existing = this.opened.sqlite
+        const existing = this.db
           .prepare("SELECT id FROM review_decisions WHERE proposal_id = ?")
           .get(input.decision.proposalId);
         if (existing) {
@@ -296,13 +295,13 @@ export class ArticlePersistence {
       const title = input.title ?? current.title;
       const category = input.category ?? current.category;
       const tags = input.tags ?? current.tags;
-      this.opened.sqlite
+      this.db
         .prepare(
           `INSERT INTO article_versions (id, article_id, body, category, tags, created_at, previous_version_id, user_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(versionId, input.articleId, input.body, category, tags, new Date().toISOString(), current.currentVersionId, input.userId);
-      const updated = this.opened.sqlite
+      const updated = this.db
         .prepare(
           `UPDATE articles SET current_version_id = ?, title = ?, category = ?, tags = ?
            WHERE id = ? AND current_version_id = ?`,
@@ -313,7 +312,7 @@ export class ArticlePersistence {
       }
       this.replaceSections(input.articleId, versionId, title, category, tags, input.body);
       if (input.decision) {
-        this.opened.sqlite
+        this.db
           .prepare(
             `INSERT INTO review_decisions (id, proposal_id, outcome, reason, kept_body, proposed_body, user_id)
              VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -322,8 +321,6 @@ export class ArticlePersistence {
       }
       return { ok: true, versionId };
     });
-    try {
-      return run.immediate();
     } catch (error) {
       if (error instanceof VersionConflict) {
         return { ok: false, reason: "conflict" };
@@ -340,9 +337,9 @@ export class ArticlePersistence {
     tags: string,
     body: string,
   ): void {
-    this.opened.sqlite.prepare("DELETE FROM sections_fts WHERE article_id = ?").run(articleId);
+    this.db.prepare("DELETE FROM sections_fts WHERE article_id = ?").run(articleId);
     for (const draft of sectionsFromBody(title, body)) {
-      this.opened.sqlite
+      this.db
         .prepare(
           `INSERT INTO sections_fts (section_id, article_id, version_id, heading, text, title, category, tags)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,

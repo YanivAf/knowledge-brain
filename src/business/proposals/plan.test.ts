@@ -28,6 +28,8 @@ test("a proposal sees the change type and the learning text", () => {
   assert.match(prompt.user, /Change type: Update/);
   assert.match(prompt.user, /do not propose archive/);
   assert.doesNotMatch(prompt.system, /partial deprecation/);
+  assert.match(prompt.system, /If none of the articles below need a change, return one new proposal/);
+  assert.doesNotMatch(prompt.system, /does not describe a real change/);
 });
 
 test("an update must name an article that was retrieved", () => {

@@ -1,0 +1,3 @@
+ontainer and publishes both ports.
+
+One condition makes the Docker sentence true. The container's `data/` has to sit on the container filesystem, with a volume covering that directory. If the source mount includes the host's `data/`, the file is still on the macOS bind mount and the lock fails the same way. Deleting the database to reseed also means deleting the `-wal` and `-shm` files beside it.

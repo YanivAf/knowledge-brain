@@ -1,8 +1,8 @@
-import { Button, Group, Stack, Text } from "@mantine/core";
+import { Button, Stack, Text } from "@mantine/core";
 import Link from "next/link";
 import { getArticleStore } from "../../../infra/store/get-article-store";
 import { GapStatus, gapKindLabels } from "../../../business/terms";
-import { LiveFilters } from "../../../components/live-filters";
+import { FilterToolbar, LiveFilters } from "../../../components/live-filters";
 import { PageTitle } from "../../../components/site-frame";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../components/table";
 import { KeepFresh } from "../../../components/keep-fresh";
@@ -41,12 +41,11 @@ export default async function GapsPage({
       <Text>
         These gaps are missing knowledge. A single word is not listed. Write the missing article, or open an existing one and add the text or tags a later answer should use.
       </Text>
-      <Group>
-        <Button component={Link} href="/articles/new">New article</Button>
-        <Button component={Link} href="/" variant="default">Edit an article</Button>
-      </Group>
-      <LiveFilters action="/gaps">
-        <HideResolved hidden={hideResolved} />
+      <LiveFilters action="/gaps" defaultQuery="hideResolved=1" atDefault={hideResolved}>
+        <FilterToolbar filters={<HideResolved hidden={hideResolved} />}>
+          <Button component={Link} href="/articles/new">New article</Button>
+          <Button component={Link} href="/" variant="default">Edit an article</Button>
+        </FilterToolbar>
       </LiveFilters>
       {gaps.length === 0 ? <Text size="sm" c="dimmed">No gaps to show.</Text> : (
         <Table withTableBorder>

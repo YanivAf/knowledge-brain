@@ -22,7 +22,7 @@ Rel(app, model, "Sends sections and drafts, receives schema-checked JSON")
 
 ## Containers
 
-Two processes and one file are the whole local deployment. `npm run dev` starts both on the host, where the file lives on the host filesystem. `npm run dev:dockerized` starts both inside one container and publishes both ports. The source is mounted. The database file is that container’s `data/`. Two containers bind-mounting the file from macOS do not lock it reliably. One container keeps both processes on one filesystem.
+Two processes and one file are the whole local deployment. `npm run dev` starts both on the host, where the file lives on the host filesystem. `npm run dev:dockerized` starts both inside one container and publishes both ports. The source is mounted. The Next build directories stay on the container filesystem, so a database write does not rebuild the server actions. The database file is that container’s `data/`. Two containers bind-mounting the file from macOS do not lock it reliably. One container keeps both processes on one filesystem.
 
 ```mermaid
 C4Container
@@ -43,7 +43,9 @@ Rel(admin, model, "Server-side only")
 
 Next.js is the runtime because each process serves its own interface. The App Router keeps pages next to the actions they call. Middleware gates paths by process mode. The customer process serves `/` only. The admin process is the only poller.
 
-SQLite is the datastore because an acceptance must insert an article version, replace that article’s FTS sections, and write the review decision together, and the bodies are small. Both processes open that one file in WAL mode through better-sqlite3. The schema is one SQL script in `src/infra/db/schema.ts`. Full-text search is FTS5 in the same file. A vector index, if it comes later, stays behind `searchSections` and does not become a second database. A crashed proposal is marked failed and can be claimed again. There is no checkpoint file.
+SQLite is the datastore because an acceptance must insert an article version, replace that article’s FTS sections, and write the review decision together, and the bodies are small. Both processes open that one file in WAL mode through better-sqlite3. The schema script runs when the file is opened, not on each page. Reapplying it on a read takes a write lock, and the other process waits. The schema is one SQL script in `src/infra/db/schema.ts`. Full-text search is FTS5 in the same file. A vector index, if it comes later, stays behind `searchSections` and does not become a second database. A crashed proposal is marked failed and can be claimed again. There is no checkpoint file.
+
+Each aggregate is a repository class under `src/infra/store/sqlite`. Those classes call `SqlExecutor`, not the SQLite driver. `openDatabase` is the only place that constructs better-sqlite3. A later Postgres process would implement the same executor and replace the FTS query inside the article repository. Callers of `ArticleStore` stay as they are. [ADR 0006](../decisions/0006-repositories-behind-a-sql-executor.md).
 
 The model API stays outside both processes. The key is read from the environment on the server. The browser never sees it.
 

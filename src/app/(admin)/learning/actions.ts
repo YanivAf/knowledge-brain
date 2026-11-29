@@ -8,10 +8,12 @@ import { ChangeType, LearningSignal, ProposalAction } from "../../../business/te
 import { actorId } from "../../../business/identity/session";
 import { logRejected, logSaved } from "../../../infra/log";
 
+const file = "src/app/(admin)/learning/actions.ts";
+
 export async function saveLearningGuidance(formData: FormData) {
   const note = String(formData.get("note") ?? "").trim();
   if (note.length > learningNoteLimit) {
-    logRejected("save-learning", "note", { noteLength: note.length, limit: learningNoteLimit });
+    logRejected(file, "save-learning", "note", { noteLength: note.length, limit: learningNoteLimit });
     redirect("/learning?error=note");
   }
   const store = getArticleStore();
@@ -32,15 +34,15 @@ export async function saveLearningGuidance(formData: FormData) {
   });
   const revision = Number(formData.get("revision"));
   if (!Number.isInteger(revision)) {
-    logRejected("save-learning", "revision", { revision: String(formData.get("revision") ?? "") });
+    logRejected(file, "save-learning", "revision", { revision: String(formData.get("revision") ?? "") });
     redirect("/learning?error=conflict");
   }
   const userId = await actorId();
   const saved = store.saveLearning(overrides, note, revision, userId);
   if (!saved.ok) {
-    logRejected("save-learning", "conflict", { userId, revision });
+    logRejected(file, "save-learning", "conflict", { userId, revision });
     redirect("/learning?error=conflict");
   }
-  logSaved("save-learning", { userId, revision, overrides: overrides.length });
+  logSaved(file, "save-learning", { userId, revision, overrides: overrides.length });
   redirect("/learning?saved=1");
 }

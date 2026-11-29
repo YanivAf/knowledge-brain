@@ -201,9 +201,19 @@ function applyHunks(before: string, selected: Hunk[]): string {
   return lines.join("\n");
 }
 
-export function savedReviewOutcome(suggested: string, saved: string): ReviewOutcome.Accept | ReviewOutcome.EditAndAccept {
-  const same = suggested.replaceAll("\r\n", "\n").replaceAll("\r", "\n") === saved.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
-  return same ? ReviewOutcome.Accept : ReviewOutcome.EditAndAccept;
+function normalizedText(text: string): string {
+  return text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
+}
+
+export function savedReviewOutcome(
+  suggested: string,
+  saved: string,
+  suggestedTitle = "",
+  savedTitle = "",
+): ReviewOutcome.Accept | ReviewOutcome.EditAndAccept {
+  const bodySame = normalizedText(suggested) === normalizedText(saved);
+  const titleSame = suggestedTitle.trim() === savedTitle.trim();
+  return bodySame && titleSame ? ReviewOutcome.Accept : ReviewOutcome.EditAndAccept;
 }
 
 export function documentFromChoices(before: string, after: string, adopted: number[]): string {

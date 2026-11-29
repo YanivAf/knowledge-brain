@@ -1,8 +1,10 @@
 import { z } from "zod";
-import { log } from "../../infra/log";
+import { logger } from "../../infra/log";
 import { parseModelJson } from "../../infra/model/language-model";
 import type { Citation, AskResult } from "./result.types";
 import type { RetrievedSection } from "../../infra/store/article-store.types";
+
+const log = logger("src/business/answers/check.ts");
 
 export type { Citation, AskResult } from "./result.types";
 

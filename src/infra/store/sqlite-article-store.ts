@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { log } from "../log";
-import { schemaSql } from "../db/schema";
-import { openDatabase, type OpenedDatabase } from "../db/open";
+import { logger } from "../log";
+import { openDatabase } from "../db/open";
+import type { SqlExecutor } from "../db/sql-executor";
 import type { ArticleStore, ProvidedArticle } from "./article-store.types";
 import { ArticlePersistence } from "./sqlite/article-persistence";
 import { GapPersistence } from "./sqlite/gap-persistence";
@@ -10,9 +10,10 @@ import { ProductChangePersistence } from "./sqlite/product-change-persistence";
 import { ProposalPersistence } from "./sqlite/proposal-persistence";
 import { UserPersistence } from "./sqlite/user-persistence";
 
+const log = logger("src/infra/store/sqlite-article-store.ts");
+
 export type AppStore = ArticleStore & {
   seedIfEmpty(provided: ProvidedArticle[]): number;
-  applySchema(): void;
 };
 
 export function createArticleStore(databasePath: string): AppStore {
@@ -45,17 +46,13 @@ class SqliteArticleStore implements ArticleStore {
   private readonly gaps: GapPersistence;
   private readonly users: UserPersistence;
 
-  constructor(private readonly opened: OpenedDatabase) {
-    this.articles = new ArticlePersistence(opened);
-    this.changes = new ProductChangePersistence(opened);
-    this.proposals = new ProposalPersistence(opened, this.articles);
-    this.learning = new LearningPersistence(opened);
-    this.gaps = new GapPersistence(opened);
-    this.users = new UserPersistence(opened);
-  }
-
-  applySchema(): void {
-    this.opened.sqlite.exec(schemaSql);
+  constructor(db: SqlExecutor) {
+    this.articles = new ArticlePersistence(db);
+    this.changes = new ProductChangePersistence(db);
+    this.proposals = new ProposalPersistence(db, this.articles);
+    this.learning = new LearningPersistence(db);
+    this.gaps = new GapPersistence(db);
+    this.users = new UserPersistence(db);
   }
 
   seedIfEmpty(provided: ProvidedArticle[]): number {
@@ -97,6 +94,7 @@ class SqliteArticleStore implements ArticleStore {
   listReviewProposals = (...args: Parameters<ProposalPersistence["listReviewProposals"]>) => this.proposals.listReviewProposals(...args);
   getProposal = (...args: Parameters<ProposalPersistence["getProposal"]>) => this.proposals.getProposal(...args);
   rejectProposal = (...args: Parameters<ProposalPersistence["rejectProposal"]>) => this.proposals.rejectProposal(...args);
+  saveProposalNotes = (...args: Parameters<ProposalPersistence["saveProposalNotes"]>) => this.proposals.saveProposalNotes(...args);
   publishNewArticle = (...args: Parameters<ProposalPersistence["publishNewArticle"]>) => this.proposals.publishNewArticle(...args);
 
   learningOutcomes = () => this.learning.learningOutcomes();

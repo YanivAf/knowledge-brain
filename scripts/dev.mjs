@@ -19,7 +19,7 @@ function start(mode, port) {
   ]) {
     delete env[name];
   }
-  return spawn(nextBin, ["dev", "-H", "0.0.0.0", "-p", String(port)], {
+  return spawn(nextBin, ["dev", "--turbopack", "-H", "0.0.0.0", "-p", String(port)], {
     stdio: "inherit",
     env,
   });

@@ -3,9 +3,10 @@
 import { Anchor, AppShell, Badge, Burger, Container, Group, Stack, Text, Title } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AdminNav } from "./admin-nav";
+import { RouteLoading } from "./route-loading";
 import { SubmitButton } from "./submit-button";
 import { signOut } from "./sign-in-action";
 
@@ -45,6 +46,40 @@ function fallbackTitle(pathname: string, admin: boolean): string {
     return "Articles";
   }
   return "TaskFlow Knowledge Brain";
+}
+
+function PageSlot({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const here = `${pathname}?${search}`;
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  useEffect(() => {
+    setPendingHref(null);
+  }, [here]);
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      const target = event.target;
+      const anchor = target instanceof Element ? target.closest("a") : null;
+      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) {
+        return;
+      }
+      const url = new URL(anchor.href, window.location.href);
+      if (url.origin !== window.location.origin) {
+        return;
+      }
+      const next = `${url.pathname}?${url.searchParams.toString()}`;
+      if (next === `${window.location.pathname}?${window.location.search.replace(/^\?/, "")}`) {
+        return;
+      }
+      setPendingHref(next);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+  return pendingHref !== null && pendingHref !== here ? <RouteLoading /> : children;
 }
 
 export function SiteFrame({ admin, username, children }: { admin: boolean; username: string | null; children: ReactNode }) {
@@ -94,7 +129,11 @@ export function SiteFrame({ admin, username, children }: { admin: boolean; usern
           </AppShell.Navbar>
         ) : null}
         <AppShell.Main bg="gray.1">
-          <Container size="xl" px={0}>{children}</Container>
+          <Container size="xl" px={0}>
+            <Suspense fallback={<RouteLoading />}>
+              <PageSlot>{children}</PageSlot>
+            </Suspense>
+          </Container>
         </AppShell.Main>
       </AppShell>
     </PageTitleContext.Provider>

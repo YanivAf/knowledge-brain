@@ -1,18 +1,16 @@
 import Database from "better-sqlite3";
 import { schemaSql } from "./schema";
+import { sqliteExecutor, type SqlExecutor } from "./sql-executor";
 
-export type OpenedDatabase = {
-  sqlite: Database.Database;
-};
-
-export function openDatabase(path: string): OpenedDatabase {
+export function openDatabase(path: string): SqlExecutor {
   const sqlite = new Database(path);
   sqlite.pragma("journal_mode = WAL");
   sqlite.pragma("busy_timeout = 5000");
   sqlite.pragma("foreign_keys = ON");
   sqlite.exec(schemaSql);
   rememberVersionFields(sqlite);
-  return { sqlite };
+  rememberProposalNotes(sqlite);
+  return sqliteExecutor(sqlite);
 }
 
 function rememberVersionFields(sqlite: Database.Database): void {
@@ -34,5 +32,17 @@ function rememberVersionFields(sqlite: Database.Database): void {
          SELECT articles.tags FROM articles WHERE articles.id = article_versions.article_id
        )`,
     );
+  }
+}
+
+function rememberProposalNotes(sqlite: Database.Database): void {
+  const names = new Set(
+    (sqlite.prepare("PRAGMA table_info(proposals)").all() as Array<{ name: string }>).map((column) => column.name),
+  );
+  if (!names.has("reviewer_notes")) {
+    sqlite.exec("ALTER TABLE proposals ADD COLUMN reviewer_notes TEXT");
+  }
+  if (!names.has("reviewer_user_id")) {
+    sqlite.exec("ALTER TABLE proposals ADD COLUMN reviewer_user_id INTEGER REFERENCES users(id)");
   }
 }

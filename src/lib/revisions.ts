@@ -1,5 +1,5 @@
-export function articleListRevision(articles: Array<{ id: string; title: string; category: string; tags: string[] }>): string {
-  return articles.map((article) => `${article.id}:${article.title}:${article.category}:${article.tags.join(",")}`).join("\n");
+export function articleListRevision(articles: Array<{ id: string; title: string; category: string; tags: string[]; live: boolean }>): string {
+  return articles.map((article) => `${article.id}:${article.title}:${article.category}:${article.tags.join(",")}:${article.live ? "live" : "archived"}`).join("\n");
 }
 
 export function proposalListRevision(proposals: Array<{ id: string; action: string; outcome: string | null; baseVersionId: string | null; currentVersionId: string | null }>): string {

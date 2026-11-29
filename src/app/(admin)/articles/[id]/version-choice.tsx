@@ -41,7 +41,7 @@ export function VersionChoice({
           router.push(`/articles/${articleId}?version=${value}`);
         }}
       />
-      {selected?.username ? <Text size="sm">Saved by {selected.username}</Text> : null}
+      <Text c="dimmed" size="sm">Authored by {selected?.username ?? "unknown"}</Text>
     </Stack>
   );
 }

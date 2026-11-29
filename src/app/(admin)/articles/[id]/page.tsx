@@ -12,6 +12,7 @@ import { earlierArticleBody } from "../earlier-body";
 import { FreshForm } from "../../../../components/fresh-form";
 import { readArticleRevision } from "../../../../lib/reads";
 import { staleTime } from "../../../../lib/stale-time.constants";
+import { SaveWhenChanged } from "../save-when-changed";
 import { archiveArticle, restoreArticle, saveArticle } from "./actions";
 import { VersionChoice } from "./version-choice";
 import { Notice } from "../../../../components/notice";
@@ -59,7 +60,7 @@ export default async function ArticlePage({
         <Textarea id="body" name="body" label="Article text" rows={24} defaultValue={body} required disabled={!latest} styles={latest ? undefined : readableDisabledField} />
         {latest ? (
           <Group>
-            <SubmitButton>Save article</SubmitButton>
+            <SaveWhenChanged title={article.title} body={body} category={category} tags={tags} />
             {article.body === archivedArticleBody ? (
               earlierArticleBody(versions, article.versionId, (versionId) => store.versionBody(versionId)) ? (
                 <SubmitButton form="restore-article" variant="default">Restore</SubmitButton>

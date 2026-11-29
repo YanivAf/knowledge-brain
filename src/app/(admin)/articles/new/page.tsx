@@ -1,5 +1,5 @@
 import { Paper, Stack, Textarea, TextInput } from "@mantine/core";
-import { SubmitButton } from "../../../../components/submit-button";
+import { SaveWhenChanged } from "../save-when-changed";
 import { adminAlert } from "../../../../business/answers/notices";
 import { getArticleStore } from "../../../../infra/store/get-article-store";
 import { PageTitle } from "../../../../components/site-frame";
@@ -28,7 +28,7 @@ export default async function NewArticlePage({
             <CategoryField id="new-article-category" category="" suggestions={getArticleStore().listCategories()} />
             <TagField id="new-article-tags" tags={[]} suggestions={getArticleStore().listTags()} />
             <Textarea id="body" name="body" label="Article text" rows={24} required />
-            <SubmitButton w="fit-content">Save article</SubmitButton>
+            <SaveWhenChanged title="" body="" category="" tags={[]} />
           </Stack>
         </form>
       </Paper>

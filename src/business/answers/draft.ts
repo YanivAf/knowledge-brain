@@ -1,9 +1,11 @@
 import { acceptDraft, answerPrompt, type AskResult } from "./check";
 import { asksForMissingDetail, gapIsInformative } from "./gap";
-import { log } from "../../infra/log";
+import { logger } from "../../infra/log";
 import type { LanguageModel } from "../../infra/model/language-model";
 import type { ArticleStore } from "../../infra/store/article-store.types";
 import { GapKind } from "../terms";
+
+const log = logger("src/business/answers/draft.ts");
 
 function scopedCategory(category: string): string {
   return category.trim();

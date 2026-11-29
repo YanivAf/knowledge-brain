@@ -1,7 +1,9 @@
 import { readConfig } from "../../infra/config";
-import { log } from "../../infra/log";
+import { logger } from "../../infra/log";
 import { pollChangelog } from "./changelog";
 import { getArticleStore } from "../../infra/store/get-article-store";
+
+const log = logger("src/business/changes/poller.ts");
 
 const pollerGlobal = globalThis as typeof globalThis & { __knowledgeBrainPoller?: true };
 

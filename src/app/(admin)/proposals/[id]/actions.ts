@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { actorId } from "../../../../business/identity/session";
 import { logRejected, logSaved } from "../../../../infra/log";
+
+const file = "src/app/(admin)/proposals/[id]/actions.ts";
 import { archivedArticleBody } from "../../../../business/proposals/archive.constants";
 import { getArticleStore } from "../../../../infra/store/get-article-store";
 import { savedReviewOutcome } from "../../../../business/articles/suggestion";
@@ -19,19 +21,19 @@ export async function saveReviewedArticle(formData: FormData) {
   const store = getArticleStore();
   const proposal = store.getProposal(proposalId);
   if (!proposal || proposal.decision) {
-    logRejected("review-proposal", proposal ? "already-decided" : "missing", { proposalId });
+    logRejected(file, "review-proposal", proposal ? "already-decided" : "missing", { proposalId });
     redirect("/proposals");
   }
   const outdated = proposal.articleId !== null && proposal.baseVersionId !== proposal.currentVersionId;
   if (outdated || !proposal.articleId || !proposal.baseVersionId) {
     if (proposal.action !== "new" && proposal.articleId) {
-      logRejected("review-proposal", "conflict", { proposalId, articleId: proposal.articleId });
+      logRejected(file, "review-proposal", "conflict", { proposalId, articleId: proposal.articleId });
       redirect(`/proposals/${proposal.id}?error=conflict`);
     }
   }
   const body = String(formData.get("body") ?? "");
   if (body.trim().length === 0) {
-    logRejected("review-proposal", "invalid", { proposalId, bodyLength: 0 });
+    logRejected(file, "review-proposal", "invalid", { proposalId, bodyLength: 0 });
     redirect(`/proposals/${proposal.id}?error=invalid`);
   }
   const reason = String(formData.get("reason") ?? "").trim() || null;
@@ -59,9 +61,9 @@ export async function saveReviewedArticle(formData: FormData) {
       userId,
     });
   if (!result.ok) {
-    logRejected("review-proposal", result.reason, { proposalId, userId, outcome });
+    logRejected(file, "review-proposal", result.reason, { proposalId, userId, outcome });
   } else {
-    logSaved("review-proposal", { proposalId, userId, outcome, versionId: result.versionId });
+    logSaved(file, "review-proposal", { proposalId, userId, outcome, versionId: result.versionId });
   }
   redirect(result.ok ? "/proposals" : `/proposals/${proposal.id}?error=${result.reason}`);
 }
@@ -71,17 +73,17 @@ export async function saveProposalNotes(formData: FormData) {
   const store = getArticleStore();
   const proposal = store.getProposal(proposalId);
   if (!proposal || proposal.decision) {
-    logRejected("save-proposal-notes", proposal ? "already-decided" : "missing", { proposalId });
+    logRejected(file, "save-proposal-notes", proposal ? "already-decided" : "missing", { proposalId });
     redirect(proposal ? `/proposals/${proposal.id}` : "/proposals");
   }
   const notes = String(formData.get("reason") ?? "").trim();
   const userId = await actorId();
   const result = store.saveProposalNotes(proposal.id, notes, userId);
   if (!result.ok) {
-    logRejected("save-proposal-notes", result.reason, { proposalId, userId });
+    logRejected(file, "save-proposal-notes", result.reason, { proposalId, userId });
     redirect(`/proposals/${proposal.id}?error=${result.reason}`);
   }
-  logSaved("save-proposal-notes", { proposalId, userId });
+  logSaved(file, "save-proposal-notes", { proposalId, userId });
   redirect(`/proposals/${proposal.id}`);
 }
 
@@ -90,21 +92,21 @@ export async function decideProposal(formData: FormData) {
   const store = getArticleStore();
   const proposal = store.getProposal(proposalId);
   if (!proposal || proposal.decision) {
-    logRejected("reject-proposal", proposal ? "already-decided" : "missing", { proposalId });
+    logRejected(file, "reject-proposal", proposal ? "already-decided" : "missing", { proposalId });
     redirect("/proposals");
   }
   const decision = String(formData.get("decision") ?? "");
   const reason = String(formData.get("reason") ?? "").trim() || null;
   if (decision !== "reject") {
-    logRejected("reject-proposal", "unexpected-decision", { proposalId, decision });
+    logRejected(file, "reject-proposal", "unexpected-decision", { proposalId, decision });
     redirect(`/proposals/${proposal.id}`);
   }
   const userId = await actorId();
   const result = store.rejectProposal(proposal.id, reason, proposal.proposedBody, userId);
   if (!result.ok) {
-    logRejected("reject-proposal", result.reason, { proposalId, userId });
+    logRejected(file, "reject-proposal", result.reason, { proposalId, userId });
   } else {
-    logSaved("reject-proposal", { proposalId, userId });
+    logSaved(file, "reject-proposal", { proposalId, userId });
   }
   redirect(result.ok ? "/proposals" : `/proposals/${proposal.id}?error=${result.reason}`);
 }

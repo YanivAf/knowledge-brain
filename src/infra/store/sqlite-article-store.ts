@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { log } from "../log";
+import { logger } from "../log";
 import { openDatabase } from "../db/open";
 import type { SqlExecutor } from "../db/sql-executor";
 import type { ArticleStore, ProvidedArticle } from "./article-store.types";
@@ -9,6 +9,8 @@ import { LearningPersistence } from "./sqlite/learning-persistence";
 import { ProductChangePersistence } from "./sqlite/product-change-persistence";
 import { ProposalPersistence } from "./sqlite/proposal-persistence";
 import { UserPersistence } from "./sqlite/user-persistence";
+
+const log = logger("src/infra/store/sqlite-article-store.ts");
 
 export type AppStore = ArticleStore & {
   seedIfEmpty(provided: ProvidedArticle[]): number;

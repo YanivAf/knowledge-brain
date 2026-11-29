@@ -1,12 +1,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseCsv } from "./csv";
-import { log, logRejected } from "../../infra/log";
+import { logger, logRejected } from "../../infra/log";
 import { readConfig } from "../../infra/config";
 import { draftProposals } from "../proposals/draft";
 import type { ArticleStore, ProductChange } from "../../infra/store/article-store.types";
 import { ChangeSource, DraftStatus } from "../terms";
 import { getLanguageModel } from "../../infra/model/get-language-model";
+
+const file = "src/business/changes/changelog.ts";
+const log = logger(file);
 
 function loadFeedChanges(store: ArticleStore, csvText: string): number {
   let inserted = 0;
@@ -34,7 +37,7 @@ export async function proposeStoredChange(store: ArticleStore, change: ProductCh
   const config = readConfig();
   const claimed = store.claimProductChange(change.id);
   if (!claimed) {
-    logRejected("propose-change", "already-claimed", { changeId: change.id, status: change.status });
+    logRejected(file, "propose-change", "already-claimed", { changeId: change.id, status: change.status });
     return;
   }
   log.info({ action: "propose-change", changeId: change.id, model: config.proposalDraftModel }, "proposing");

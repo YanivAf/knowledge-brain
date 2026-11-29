@@ -270,6 +270,7 @@ test("a rejected suggestion stays readable with its outcome", () => {
   assert.equal(store.listReviewProposals({ title: "Because" }).proposals.some((item) => item.id === proposal.id), true);
   assert.equal(store.listReviewProposals({ title: "What is a board?" }).proposals.some((item) => item.id === proposal.id), false);
   assert.equal(store.listReviewProposals({ articleId: "kb-001" }).proposals.some((item) => item.id === proposal.id), true);
+  assert.equal(store.listReviewProposals({ proposalId: proposal.id }).proposals.some((item) => item.id === proposal.id), true);
   assert.equal(store.rejectProposal(proposal.id, "Not now", "Submitted text.").ok, true);
   const read = store.getProposal(proposal.id);
   assert.equal(read?.articleTitle, current.title);

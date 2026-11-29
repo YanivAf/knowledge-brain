@@ -126,6 +126,7 @@ export type ProductChangeList = {
 };
 
 export type ProposalListFilter = {
+  proposalId?: string;
   title?: string;
   articleId?: string;
   action?: string[];

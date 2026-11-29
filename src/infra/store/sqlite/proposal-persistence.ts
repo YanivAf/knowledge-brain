@@ -46,6 +46,7 @@ export class ProposalPersistence {
   listReviewProposals(filter: ProposalListFilter = {}): ProposalList {
     const clauses: string[] = [];
     const values: string[] = [];
+    pushLikeClause(clauses, values, "proposals.id", filter.proposalId);
     pushLikeClause(clauses, values, "proposals.why", filter.title);
     pushLikeClause(clauses, values, "coalesce(proposals.article_id, '')", filter.articleId);
     const actions = filter.action ?? [];

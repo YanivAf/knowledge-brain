@@ -93,7 +93,7 @@ export default async function ProposalPage({
   return (
     <Stack gap="md">
       <PageTitle title={proposal.why || "Review proposals"} />
-      <Text>{articleId ?? "No article"}</Text>
+      <Text>{proposal.id}</Text>
       <Table withTableBorder>
         <TableBody>
           <TableRow>
@@ -104,7 +104,9 @@ export default async function ProposalPage({
           </TableRow>
           <TableRow>
             <TableHeader>Change id</TableHeader>
-            <TableCell>{proposal.productChangeId}</TableCell>
+            <TableCell>
+              <Anchor component={Link} href={`/changes/${proposal.productChangeId}`}>{proposal.productChangeId}</Anchor>
+            </TableCell>
           </TableRow>
           <TableRow>
             <TableHeader>State</TableHeader>
@@ -114,7 +116,11 @@ export default async function ProposalPage({
           </TableRow>
           <TableRow>
             <TableHeader>Affected article</TableHeader>
-            <TableCell>{proposal.articleTitle ?? proposal.title}</TableCell>
+            <TableCell>
+              {articleId
+                ? `${proposal.articleTitle ?? proposal.title ?? "No article"} (${articleId})`
+                : proposal.articleTitle ?? proposal.title ?? "No article"}
+            </TableCell>
           </TableRow>
           {articleId && versionBefore ? (
             <TableRow>

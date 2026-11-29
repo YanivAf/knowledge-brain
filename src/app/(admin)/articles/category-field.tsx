@@ -69,15 +69,13 @@ export function CategoryField({
               combobox.updateSelectedOptionIndex();
               setSearch(event.currentTarget.value);
             }}
+            required
             onClick={() => {
-              if (!disabled) combobox.openDropdown();
-            }}
-            onFocus={() => {
               if (!disabled) combobox.openDropdown();
             }}
             onBlur={() => {
               combobox.closeDropdown();
-              setSearch(value);
+              window.setTimeout(() => setSearch(value), 0);
             }}
           />
         </Combobox.Target>

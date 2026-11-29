@@ -1,4 +1,5 @@
 import { Paper, Stack, Textarea, TextInput } from "@mantine/core";
+import { ValidatedForm } from "../../../../components/validated-form";
 import { SaveWhenChanged } from "../save-when-changed";
 import { adminAlert } from "../../../../business/answers/notices";
 import { getArticleStore } from "../../../../infra/store/get-article-store";
@@ -22,7 +23,7 @@ export default async function NewArticlePage({
       <PageTitle title="New article" />
       {alert ? <Notice tone="danger">{alert}</Notice> : null}
       <Paper withBorder p="md" radius="md">
-        <form action={createArticle}>
+        <ValidatedForm action={createArticle}>
           <Stack gap="sm">
             <TextInput id="title" name="title" label="Title" required />
             <CategoryField id="new-article-category" category="" suggestions={getArticleStore().listCategories()} />
@@ -30,7 +31,7 @@ export default async function NewArticlePage({
             <Textarea id="body" name="body" label="Article text" rows={24} required />
             <SaveWhenChanged title="" body="" category="" tags={[]} />
           </Stack>
-        </form>
+        </ValidatedForm>
       </Paper>
     </Stack>
   );

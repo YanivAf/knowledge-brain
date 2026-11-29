@@ -66,6 +66,25 @@ export async function saveReviewedArticle(formData: FormData) {
   redirect(result.ok ? "/proposals" : `/proposals/${proposal.id}?error=${result.reason}`);
 }
 
+export async function saveProposalNotes(formData: FormData) {
+  const proposalId = String(formData.get("proposalId") ?? "");
+  const store = getArticleStore();
+  const proposal = store.getProposal(proposalId);
+  if (!proposal || proposal.decision) {
+    logRejected("save-proposal-notes", proposal ? "already-decided" : "missing", { proposalId });
+    redirect(proposal ? `/proposals/${proposal.id}` : "/proposals");
+  }
+  const notes = String(formData.get("reason") ?? "").trim();
+  const userId = await actorId();
+  const result = store.saveProposalNotes(proposal.id, notes, userId);
+  if (!result.ok) {
+    logRejected("save-proposal-notes", result.reason, { proposalId, userId });
+    redirect(`/proposals/${proposal.id}?error=${result.reason}`);
+  }
+  logSaved("save-proposal-notes", { proposalId, userId });
+  redirect(`/proposals/${proposal.id}`);
+}
+
 export async function decideProposal(formData: FormData) {
   const proposalId = String(formData.get("proposalId") ?? "");
   const store = getArticleStore();

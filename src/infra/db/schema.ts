@@ -61,11 +61,14 @@ CREATE TABLE IF NOT EXISTS proposals (
   why TEXT NOT NULL,
   proposed_body TEXT NOT NULL,
   base_version_id TEXT,
+  reviewer_notes TEXT,
+  reviewer_user_id INTEGER,
   article_key TEXT NOT NULL GENERATED ALWAYS AS (coalesce(article_id, title, '')) STORED,
   UNIQUE (product_change_id, article_key, action),
   FOREIGN KEY (product_change_id) REFERENCES product_changes(id),
   FOREIGN KEY (article_id) REFERENCES articles(id),
-  FOREIGN KEY (base_version_id) REFERENCES article_versions(id)
+  FOREIGN KEY (base_version_id) REFERENCES article_versions(id),
+  FOREIGN KEY (reviewer_user_id) REFERENCES users(id)
 );
 CREATE TABLE IF NOT EXISTS review_decisions (
   id TEXT PRIMARY KEY,

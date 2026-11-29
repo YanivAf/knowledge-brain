@@ -15,7 +15,7 @@ import { ReviewOutcome } from "../../../../business/terms";
 import { FreshForm } from "../../../../components/fresh-form";
 import { readProposalRevision } from "../../../../lib/reads";
 import { staleTime } from "../../../../lib/stale-time.constants";
-import { decideProposal } from "./actions";
+import { saveProposalNotes } from "./actions";
 import { ProposalReview } from "./proposal-review";
 import { Notice } from "../../../../components/notice";
 
@@ -176,7 +176,7 @@ export default async function ProposalPage({
           {hunks.length === 0 ? <Notice tone="warning">No rows differ from the current article.</Notice> : null}
           {outdated ? (
             <FreshForm
-              action={decideProposal}
+              action={saveProposalNotes}
               queryKey={["proposal", proposal.id]}
               staleTime={staleTime.proposal}
               read={readProposalRevision}
@@ -186,10 +186,10 @@ export default async function ProposalPage({
               conflictHref={`/proposals/${proposal.id}?error=conflict`}
             >
               <input type="hidden" name="proposalId" value={proposal.id} />
-              <input type="hidden" name="decision" value="reject" />
               <input type="hidden" name="revision" value={`${proposal.baseVersionId ?? ""}:0`} />
-              <TextInput name="reason" label="Reviewer notes" />
-              <SubmitButton variant="light" color="red" mt="sm">Reject suggestion</SubmitButton>
+              <TextInput name="reason" label="Reviewer notes" defaultValue={proposal.notes ?? ""} />
+              {proposal.notesUsername ? <Text size="sm" mt="xs">Notes saved by {proposal.notesUsername}</Text> : null}
+              <SubmitButton color="blue" mt="sm">Save notes</SubmitButton>
             </FreshForm>
           ) : (
             <ProposalReview

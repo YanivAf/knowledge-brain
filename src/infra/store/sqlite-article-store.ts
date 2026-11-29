@@ -98,6 +98,7 @@ class SqliteArticleStore implements ArticleStore {
   listReviewProposals = (...args: Parameters<ProposalPersistence["listReviewProposals"]>) => this.proposals.listReviewProposals(...args);
   getProposal = (...args: Parameters<ProposalPersistence["getProposal"]>) => this.proposals.getProposal(...args);
   rejectProposal = (...args: Parameters<ProposalPersistence["rejectProposal"]>) => this.proposals.rejectProposal(...args);
+  saveProposalNotes = (...args: Parameters<ProposalPersistence["saveProposalNotes"]>) => this.proposals.saveProposalNotes(...args);
   publishNewArticle = (...args: Parameters<ProposalPersistence["publishNewArticle"]>) => this.proposals.publishNewArticle(...args);
 
   learningOutcomes = () => this.learning.learningOutcomes();

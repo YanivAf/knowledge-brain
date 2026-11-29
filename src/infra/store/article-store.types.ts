@@ -97,6 +97,8 @@ export type ReviewedProposal = ProposalRecord & {
   currentVersionId: string | null;
   currentBody: string | null;
   decision: ProposalDecision | null;
+  notes: string | null;
+  notesUsername: string | null;
 };
 
 export type ProposalSummary = {
@@ -198,6 +200,7 @@ export interface ArticleStore {
   listReviewProposals(filter?: ProposalListFilter): ProposalList;
   getProposal(id: string): ReviewedProposal | null;
   rejectProposal(proposalId: string, reason: string | null, proposedBody: string, userId?: number): SaveResult;
+  saveProposalNotes(proposalId: string, notes: string, userId?: number): SaveResult;
   publishNewArticle(input: {
     proposalId: string;
     title: string;

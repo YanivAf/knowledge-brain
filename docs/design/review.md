@@ -4,7 +4,7 @@ Behavior is in [the spec](../specs/review.md). The routes are in [the system des
 
 ## Queue
 
-The queue lists proposals that are still waiting. The diff is rendered from the current article body and the proposed body stored on the proposal. The queue also reads the current version id. If it is not the proposal’s base version id, the proposal is marked outdated in the response. The row can stay waiting so the reviewer can see it. Accept will not publish it.
+The queue lists proposals that are still waiting. The diff is rendered from the current article body and the proposed body stored on the proposal. The queue also reads the current version id. If it is not the proposal’s base version id, the proposal is marked outdated in the response. The row can stay waiting so the reviewer can see it. Accept will not publish it. Saving notes records the reviewer and the notes and leaves the proposal outdated.
 
 ## Accept
 

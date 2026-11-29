@@ -114,7 +114,9 @@ export class ProposalPersistence {
                 articles.current_version_id AS currentVersionId, article_versions.body AS currentBody,
                 review_decisions.outcome AS outcome, review_decisions.reason AS reason,
                 review_decisions.kept_body AS keptBody, review_decisions.proposed_body AS submittedBody,
-                (SELECT username FROM users WHERE users.id = review_decisions.user_id) AS username
+                (SELECT username FROM users WHERE users.id = review_decisions.user_id) AS username,
+                proposals.reviewer_notes AS notes,
+                (SELECT username FROM users WHERE users.id = proposals.reviewer_user_id) AS notesUsername
          FROM proposals
          LEFT JOIN review_decisions ON review_decisions.proposal_id = proposals.id
          LEFT JOIN articles ON articles.id = proposals.article_id
@@ -127,6 +129,8 @@ export class ProposalPersistence {
         keptBody: string | null;
         submittedBody: string | null;
         username: string | null;
+        notes: string | null;
+        notesUsername: string | null;
       }) | undefined;
     if (!row) {
       return null;
@@ -147,7 +151,32 @@ export class ProposalPersistence {
       decision: outcome
         ? { outcome, reason: row.reason, keptBody: row.keptBody, proposedBody: row.submittedBody, username: row.username }
         : null,
+      notes: row.notes,
+      notesUsername: row.notesUsername,
     };
+  }
+
+  saveProposalNotes(proposalId: string, notes: string, userId?: number): SaveResult {
+    return this.db.transaction((): SaveResult => {
+      const row = this.db
+        .prepare(
+          `SELECT proposals.id AS id, review_decisions.id AS decisionId
+           FROM proposals
+           LEFT JOIN review_decisions ON review_decisions.proposal_id = proposals.id
+           WHERE proposals.id = ?`,
+        )
+        .get(proposalId) as { id: string; decisionId: string | null } | undefined;
+      if (!row) {
+        return { ok: false, reason: "missing" };
+      }
+      if (row.decisionId) {
+        return { ok: false, reason: "already_decided" };
+      }
+      const saved = this.db
+        .prepare("UPDATE proposals SET reviewer_notes = ?, reviewer_user_id = ? WHERE id = ?")
+        .run(notes, userId ?? null, proposalId);
+      return saved.changes === 1 ? { ok: true, versionId: proposalId } : { ok: false, reason: "missing" };
+    });
   }
 
   rejectProposal(proposalId: string, reason: string | null, proposedBody: string, userId?: number): SaveResult {

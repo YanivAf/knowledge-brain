@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Customer is [http://127.0.0.1:3000](http://127.0.0.1:3000). Admin is [http://127.0.0.1:3001](http://127.0.0.1:3001). Both processes share `data/knowledge-brain.db`. An empty file loads the 30 articles.
+Customer is [http://127.0.0.1:3000](http://127.0.0.1:3000). Admin is [http://127.0.0.1:3001](http://127.0.0.1:3001). To interact with both modes simultaneously - run one of them in incognito. Both processes share `data/knowledge-brain.db`. If doesn't exist - 30 provided articles are seeded. Dev uses Turbopack, so the first open of a page compiles faster. A link still shows Loading until that page is ready.
 
 `npm run dev:dockerized` runs both processes in one container and publishes both ports. The Next build stays inside the container, so a database write does not rebuild the server actions.
 
@@ -80,7 +80,7 @@ A failed run marks the change failed; a later claim can retry the same steps. Le
 
 ## Key decisions and trade-offs
 
-- **Fixed steps, not an agent.** The model does not choose the next step and has no tools. A free agent can skip the quote check or the person.
+- **Fixed steps, not an agent.** The model does not choose the next step and has no tools. It is called when deterministic signals indicate it is appropriate. The output is also validated deterministically.
 - **Code accepts the answer.** There is no confidence score and no second judge model. The chat waits until the quote check finishes.
 - **SQLite for this laptop.** One transaction can publish a version, replace its sections, and record the review. Two processes share the file in WAL mode. Separate deployed apps that share a database would use Postgres behind the same executor.
 - **Keyword search.** Title, category, tags, and section text are enough for these short articles. Embeddings are not on the first build.

@@ -241,6 +241,50 @@ test("an outdated proposal writes nothing", () => {
   assert.equal(store.listVersions("kb-008").length, 2);
 });
 
+test("notes on an outdated proposal do not reject it", () => {
+  const { store } = seededStore();
+  const reviewer = store.createUser("Notes", "admin");
+  store.insertProductChange({
+    id: "CHG-notes",
+    source: ChangeSource.Manual,
+    title: "Notes",
+    changeType: "update",
+    plansAffected: "",
+    description: "Save a note.",
+    publishedAt: null,
+  });
+  const current = store.getArticle("kb-001");
+  assert.ok(current);
+  assert.equal(store.saveProposals([{
+    productChangeId: "CHG-notes",
+    articleId: "kb-001",
+    title: current.title,
+    action: ProposalAction.Update,
+    why: "Note this.",
+    proposedBody: "Proposed text.",
+    baseVersionId: current.versionId,
+  }]), 1);
+  const proposal = store.listReviewProposals({ productChangeId: "CHG-notes" }).proposals[0];
+  assert.ok(proposal);
+  store.saveManualEdit({
+    articleId: "kb-001",
+    baseVersionId: current.versionId,
+    title: current.title,
+    category: current.category,
+    tags: current.tags,
+    body: "Newer article.",
+  });
+  assert.equal(store.saveProposalNotes(proposal.id, "Leave this", reviewer.id).ok, true);
+  const read = store.getProposal(proposal.id);
+  assert.equal(read?.decision, null);
+  assert.equal(read?.notes, "Leave this");
+  assert.equal(read?.notesUsername, "Notes");
+  assert.equal(store.listReviewProposals({ state: [ProposalListState.Outdated] }).proposals.some((item) => item.id === proposal.id), true);
+  assert.equal(store.saveProposalNotes(proposal.id, "Still leave this", reviewer.id).ok, true);
+  assert.equal(store.getProposal(proposal.id)?.notes, "Still leave this");
+  assert.equal(store.getProposal(proposal.id)?.decision, null);
+});
+
 test("a rejected suggestion stays readable with its outcome", () => {
   const { store } = seededStore();
   store.insertProductChange({
@@ -270,6 +314,7 @@ test("a rejected suggestion stays readable with its outcome", () => {
   assert.equal(store.listReviewProposals({ title: "Because" }).proposals.some((item) => item.id === proposal.id), true);
   assert.equal(store.listReviewProposals({ title: "What is a board?" }).proposals.some((item) => item.id === proposal.id), false);
   assert.equal(store.listReviewProposals({ articleId: "kb-001" }).proposals.some((item) => item.id === proposal.id), true);
+  assert.equal(store.listReviewProposals({ proposalId: proposal.id }).proposals.some((item) => item.id === proposal.id), true);
   assert.equal(store.rejectProposal(proposal.id, "Not now", "Submitted text.").ok, true);
   const read = store.getProposal(proposal.id);
   assert.equal(read?.articleTitle, current.title);
@@ -335,6 +380,7 @@ test("product changes are listed newest published first and can be filtered by s
 
 test("a question with no matching section can be acknowledged and resolved", () => {
   const { store } = seededStore();
+  store.recordGap("How do I export a board to stone?", GapKind.Missing);
   store.recordGap("How do I export a board to stone?", GapKind.Missing);
   store.recordGap("Which sentence was not in the article?", GapKind.Missing);
   const open = store.listGaps();
@@ -499,6 +545,9 @@ test("an archived article leaves search and can be restored from the previous te
     body: archivedArticleBody,
   });
   assert.equal(archived.ok, true);
+  assert.equal(store.listArticles({ id: "kb-001", live: ["live"] }).total, 0);
+  assert.equal(store.listArticles({ id: "kb-001", live: ["archived"] }).articles[0]?.live, false);
+  assert.equal(store.listArticles({ id: "kb-001" }).articles[0]?.live, false);
   assert.equal(store.searchSections("Free plan you can create up to 3 boards", 8).some((section) => section.articleId === "kb-001"), false);
   const hidden = store.getArticle("kb-001");
   assert.ok(hidden);
@@ -511,6 +560,7 @@ test("an archived article leaves search and can be restored from the previous te
     body: current.body,
   });
   assert.equal(restored.ok, true);
+  assert.equal(store.listArticles({ id: "kb-001", live: ["live"] }).articles[0]?.live, true);
   assert.equal(store.searchSections("Free plan you can create up to 3 boards", 8).some((section) => section.articleId === "kb-001"), true);
 });
 

@@ -1,12 +1,12 @@
-import type { OpenedDatabase } from "../../db/open";
+import type { SqlExecutor } from "../../db/sql-executor";
 import type { LearningOutcome, LearningOverride, SaveResult } from "../article-store.types";
 import { storedSignal } from "./shared";
 
 export class LearningPersistence {
-  constructor(private readonly opened: OpenedDatabase) {}
+  constructor(private readonly db: SqlExecutor) {}
 
   learningOutcomes(): LearningOutcome[] {
-    return this.opened.sqlite
+    return this.db
       .prepare(
         `SELECT product_changes.change_type AS changeType, proposals.action AS action, review_decisions.outcome AS outcome
          FROM review_decisions
@@ -17,7 +17,7 @@ export class LearningPersistence {
   }
 
   learningOverrides(): LearningOverride[] {
-    const rows = this.opened.sqlite
+    const rows = this.db
       .prepare("SELECT change_type AS changeType, action, effect FROM learning_pins")
       .all() as Array<{ changeType: string; action: string; effect: string }>;
     return rows.flatMap((row) => {
@@ -27,21 +27,21 @@ export class LearningPersistence {
   }
 
   learningNote(): string {
-    const row = this.opened.sqlite
+    const row = this.db
       .prepare("SELECT body FROM learning_note WHERE id = 'note'")
       .get() as { body: string } | undefined;
     return row?.body ?? "";
   }
 
   learningRevision(): number {
-    const row = this.opened.sqlite
+    const row = this.db
       .prepare("SELECT revision FROM learning_note WHERE id = 'note'")
       .get() as { revision: number } | undefined;
     return row?.revision ?? 0;
   }
 
   learningActor(): string | null {
-    const row = this.opened.sqlite
+    const row = this.db
       .prepare(
         `SELECT users.username AS username
          FROM learning_note
@@ -53,18 +53,19 @@ export class LearningPersistence {
   }
 
   saveLearning(overrides: LearningOverride[], note: string, revision: number, userId?: number): SaveResult {
-    const run = this.opened.sqlite.transaction((): SaveResult => {
+    try {
+      return this.db.transaction((): SaveResult => {
       const current = this.learningRevision();
       if (current !== revision) {
         return { ok: false, reason: "conflict" };
       }
       const next = current + 1;
-      this.opened.sqlite.prepare("DELETE FROM learning_pins").run();
-      const insert = this.opened.sqlite.prepare("INSERT INTO learning_pins (change_type, action, effect) VALUES (?, ?, ?)");
+      this.db.prepare("DELETE FROM learning_pins").run();
+      const insert = this.db.prepare("INSERT INTO learning_pins (change_type, action, effect) VALUES (?, ?, ?)");
       for (const override of overrides) {
         insert.run(override.changeType, override.action, override.signal);
       }
-      const saved = this.opened.sqlite
+      const saved = this.db
         .prepare(
           `INSERT INTO learning_note (id, body, revision, user_id) VALUES ('note', ?, ?, ?)
            ON CONFLICT(id) DO UPDATE SET body = excluded.body, revision = excluded.revision, user_id = excluded.user_id
@@ -76,8 +77,6 @@ export class LearningPersistence {
       }
       return { ok: true, versionId: String(next) };
     });
-    try {
-      return run.immediate();
     } catch (error) {
       if (error instanceof Error && error.message === "learning-conflict") {
         return { ok: false, reason: "conflict" };

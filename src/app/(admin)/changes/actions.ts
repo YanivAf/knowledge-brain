@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { readConfig } from "../../../infra/config";
 import { actorId, currentUser } from "../../../business/identity/session";
 import { logRejected, logSaved } from "../../../infra/log";
+
+const file = "src/app/(admin)/changes/actions.ts";
 import { proposeStoredChange } from "../../../business/changes/changelog";
 import { getArticleStore } from "../../../infra/store/get-article-store";
 import { ChangeSource, ChangeType, DraftStatus } from "../../../business/terms";
@@ -48,7 +50,7 @@ export async function saveChange(formData: FormData) {
   }
   if (missing.length > 0) {
     const user = await currentUser();
-    logRejected("save-change", "invalid", {
+    logRejected(file, "save-change", "invalid", {
       userId: user?.id ?? null,
       missing,
       titleLength: title.length,
@@ -72,7 +74,7 @@ export async function saveChange(formData: FormData) {
     publishedAt,
     userId,
   });
-  logSaved("save-change", { id, userId, changeType, plans: plansAffected });
+  logSaved(file, "save-change", { id, userId, changeType, plans: plansAffected });
   const change = store.listProductChanges().find((item) => item.id === id);
   if (change) {
     void proposeStoredChange(store, change);
@@ -86,11 +88,11 @@ export async function retryChange(formData: FormData) {
   const store = getArticleStore();
   const change = store.listProductChanges().find((item) => item.id === id);
   if (!change || change.status !== shown || change.status !== DraftStatus.Failed) {
-    logRejected("retry-change", "conflict", { id, shown, status: change?.status ?? null });
+    logRejected(file, "retry-change", "conflict", { id, shown, status: change?.status ?? null });
     redirect(`/changes/${id}?error=conflict`);
   }
   const userId = await actorId();
-  logSaved("retry-change", { id, userId });
+  logSaved(file, "retry-change", { id, userId });
   store.noteRetry(id, userId);
   await proposeStoredChange(store, change);
   redirect("/changes");

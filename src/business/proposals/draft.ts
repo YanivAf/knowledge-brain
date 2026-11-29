@@ -1,8 +1,10 @@
-import { log } from "../../infra/log";
+import { logger } from "../../infra/log";
 import type { LanguageModel } from "../../infra/model/language-model";
 import { proposalPrompt, readPlan } from "./plan";
 import { countsFromOutcomes, learningText } from "./learning";
 import type { ArticleStore, ProductChange } from "../../infra/store/article-store.types";
+
+const log = logger("src/business/proposals/draft.ts");
 
 export async function draftProposals(input: {
   store: ArticleStore;

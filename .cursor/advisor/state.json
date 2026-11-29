@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "model": "grok-4.7-high-fast",
+  "nudge": true,
+  "advisor_agent_id": "83302654-0547-41fa-bc00-d929211196a8",
+  "conversation_id": "2cf776e3-0088-45bd-a420-dcdec1520065",
+  "transcript_path": "/Users/yanivaflalo/.cursor/projects/Users-yanivaflalo-Projects-GitHub-knowledge-brain/agent-transcripts/2cf776e3-0088-45bd-a420-dcdec1520065/2cf776e3-0088-45bd-a420-dcdec1520065.jsonl",
+  "consults": 1,
+  "last_consult_at": "2026-11-26T10:23:38Z",
+  "enabled_at": "2026-11-26T10:21:19Z"
+}

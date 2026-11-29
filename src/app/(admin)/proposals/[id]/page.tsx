@@ -15,7 +15,7 @@ import { ReviewOutcome } from "../../../../business/terms";
 import { FreshForm } from "../../../../components/fresh-form";
 import { readProposalRevision } from "../../../../lib/reads";
 import { staleTime } from "../../../../lib/stale-time.constants";
-import { decideProposal } from "./actions";
+import { saveProposalNotes } from "./actions";
 import { ProposalReview } from "./proposal-review";
 import { Notice } from "../../../../components/notice";
 
@@ -71,6 +71,9 @@ export default async function ProposalPage({
   const outdated = decision === null && proposal.articleId !== null && proposal.baseVersionId !== proposal.currentVersionId;
   const before = proposal.action === "new" ? "" : proposal.currentBody ?? "";
   const after = proposal.action === "archive" ? archivedArticleBody : proposal.proposedBody;
+  const reviewTitle = proposal.action === "new"
+    ? (proposal.title || "New article")
+    : (proposal.articleTitle ?? proposal.title ?? "");
   const hunks = decision ? [] : suggestionHunks(before, after);
   const store = getArticleStore();
   const proposalText = decision?.proposedBody ?? proposal.proposedBody;
@@ -93,9 +96,27 @@ export default async function ProposalPage({
   return (
     <Stack gap="md">
       <PageTitle title={proposal.why || "Review proposals"} />
-      <Text>{articleId ?? "No article"}</Text>
+      <Text>{proposal.id}</Text>
       <Table withTableBorder>
         <TableBody>
+          <TableRow>
+            <TableHeader>Status</TableHeader>
+            <TableCell>
+              <StatusPill tone={proposalTone(decision?.outcome ?? null, outdated)}>{proposalStateLabel(decision?.outcome ?? null, outdated)}</StatusPill>
+            </TableCell>
+          </TableRow>
+          {decision?.username ? (
+            <TableRow>
+              <TableHeader>Reviewed by</TableHeader>
+              <TableCell>{decision.username}</TableCell>
+            </TableRow>
+          ) : null}
+          {decision?.reason ? (
+            <TableRow>
+              <TableHeader>Reviewer notes</TableHeader>
+              <TableCell>{decision.reason}</TableCell>
+            </TableRow>
+          ) : null}
           <TableRow>
             <TableHeader>Proposal kind</TableHeader>
             <TableCell>
@@ -104,17 +125,17 @@ export default async function ProposalPage({
           </TableRow>
           <TableRow>
             <TableHeader>Change id</TableHeader>
-            <TableCell>{proposal.productChangeId}</TableCell>
-          </TableRow>
-          <TableRow>
-            <TableHeader>State</TableHeader>
             <TableCell>
-              <StatusPill tone={proposalTone(decision?.outcome ?? null, outdated)}>{proposalStateLabel(decision?.outcome ?? null, outdated)}</StatusPill>
+              <Anchor component={Link} href={`/changes/${proposal.productChangeId}`}>{proposal.productChangeId}</Anchor>
             </TableCell>
           </TableRow>
           <TableRow>
             <TableHeader>Affected article</TableHeader>
-            <TableCell>{proposal.articleTitle ?? proposal.title}</TableCell>
+            <TableCell>
+              {articleId
+                ? `${proposal.articleTitle ?? proposal.title ?? "No article"} (${articleId})`
+                : proposal.articleTitle ?? proposal.title ?? "No article"}
+            </TableCell>
           </TableRow>
           {articleId && versionBefore ? (
             <TableRow>
@@ -141,18 +162,6 @@ export default async function ProposalPage({
               </TableCell>
             </TableRow>
           ) : null}
-          {decision?.username ? (
-            <TableRow>
-              <TableHeader>Reviewed by</TableHeader>
-              <TableCell>{decision.username}</TableCell>
-            </TableRow>
-          ) : null}
-          {decision?.reason ? (
-            <TableRow>
-              <TableHeader>Reviewer notes</TableHeader>
-              <TableCell>{decision.reason}</TableCell>
-            </TableRow>
-          ) : null}
         </TableBody>
       </Table>
       {decision ? (
@@ -166,11 +175,11 @@ export default async function ProposalPage({
           {outdated ? <Notice tone="warning">This suggestion is outdated. The article changed after it was drafted, so it cannot be approved.</Notice> : null}
           {error === "conflict" ? <Notice tone="warning">Nothing was written. The article is no longer the version this suggestion used.</Notice> : null}
           {error === "already_decided" ? <Notice tone="warning">This suggestion was already decided.</Notice> : null}
-          {error === "invalid" ? <Notice tone="danger">The suggested article text is empty.</Notice> : null}
+          {error === "invalid" ? <Notice tone="danger">Enter an article title and text.</Notice> : null}
           {hunks.length === 0 ? <Notice tone="warning">No rows differ from the current article.</Notice> : null}
           {outdated ? (
             <FreshForm
-              action={decideProposal}
+              action={saveProposalNotes}
               queryKey={["proposal", proposal.id]}
               staleTime={staleTime.proposal}
               read={readProposalRevision}
@@ -180,15 +189,16 @@ export default async function ProposalPage({
               conflictHref={`/proposals/${proposal.id}?error=conflict`}
             >
               <input type="hidden" name="proposalId" value={proposal.id} />
-              <input type="hidden" name="decision" value="reject" />
               <input type="hidden" name="revision" value={`${proposal.baseVersionId ?? ""}:0`} />
-              <TextInput name="reason" label="Reviewer notes" />
-              <SubmitButton variant="light" color="red" mt="sm">Reject suggestion</SubmitButton>
+              <TextInput name="reason" label="Reviewer notes" defaultValue={proposal.notes ?? ""} />
+              {proposal.notesUsername ? <Text size="sm" mt="xs">Notes saved by {proposal.notesUsername}</Text> : null}
+              <SubmitButton color="blue" mt="sm">Save notes</SubmitButton>
             </FreshForm>
           ) : (
             <ProposalReview
               proposalId={proposal.id}
               revision={`${proposal.baseVersionId ?? ""}:0`}
+              title={reviewTitle}
               before={before}
               after={after}
               hunks={hunks}

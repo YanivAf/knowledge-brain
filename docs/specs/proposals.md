@@ -4,7 +4,7 @@ The system behavior is in [the system spec](knowledge-brain.md). This page is on
 
 ## Behavior
 
-- Every stored product change produces proposals, or an explicit result that no article is affected. A change is not dropped on the floor.
+- Every stored product change produces proposals. When the retrieved articles need no change, the draft proposes one new article instead of stopping with nothing.
 - The actions are a new article, an update, or a delete or archive. An update includes the exact next body, so the review queue can show the change.
 - Each proposal says why, and names the product change that triggered it.
 - A proposal is pinned to the article version it was written against. A new article has no earlier version.

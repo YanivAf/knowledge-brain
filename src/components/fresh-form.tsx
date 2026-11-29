@@ -2,7 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useRef, type FormEvent, type ReactNode } from "react";
+import { type FormEvent, type ReactNode } from "react";
+import { holdInvalidSubmit } from "./form-validity";
 
 export function FreshForm({
   action,
@@ -28,17 +29,10 @@ export function FreshForm({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const bypass = useRef(false);
   const query = useQuery({ queryKey, queryFn: () => read(readArg), initialData, staleTime });
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    if (bypass.current) {
-      bypass.current = false;
-      return;
-    }
-    event.preventDefault();
-    const form = event.currentTarget;
-    const shown = String(new FormData(form).get(field) ?? "");
+  async function submit(formData: FormData) {
+    const shown = String(formData.get(field) ?? "");
     let data = query.data;
     if (query.isStale) {
       const next = await query.refetch();
@@ -46,17 +40,19 @@ export function FreshForm({
         data = next.data;
       }
     }
-    if (data.revision !== shown) {
+    if (!data || data.revision !== shown) {
       router.replace(conflictHref);
       return;
     }
-    bypass.current = true;
-    const submitter = event.nativeEvent instanceof SubmitEvent ? event.nativeEvent.submitter : null;
-    form.requestSubmit(submitter instanceof HTMLElement ? submitter : undefined);
+    await action(formData);
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    holdInvalidSubmit(event);
   }
 
   return (
-    <form id={id} action={action} onSubmit={onSubmit}>
+    <form id={id} action={submit} onSubmit={onSubmit}>
       {children}
     </form>
   );

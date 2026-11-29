@@ -37,13 +37,10 @@ export default async function ChangePage({
   return (
     <Stack gap="md">
       <PageTitle title={change.title} />
+      <Text>{change.id}</Text>
       {error === "conflict" ? <Notice tone="warning">This product change is no longer failed, so it was not retried.</Notice> : null}
       <Table withTableBorder>
         <TableBody>
-          <TableRow>
-            <TableHeader>Change id</TableHeader>
-            <TableCell>{change.id}</TableCell>
-          </TableRow>
           <TableRow>
             <TableHeader>Title</TableHeader>
             <TableCell>{change.title}</TableCell>

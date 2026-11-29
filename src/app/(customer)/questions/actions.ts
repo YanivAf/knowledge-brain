@@ -3,12 +3,15 @@
 import { readConfig } from "../../../infra/config";
 import { takeAskSlot } from "../../../business/answers/ask-rate";
 import { draftAnswer } from "../../../business/answers/draft";
-import { log, logRejected } from "../../../infra/log";
+import { logger, logRejected } from "../../../infra/log";
 import { customerAlert, modelFailureMessage, questionFailure } from "../../../business/answers/notices";
 import { currentUser } from "../../../business/identity/session";
 import { getLanguageModel } from "../../../infra/model/get-language-model";
 import { getArticleStore } from "../../../infra/store/get-article-store";
 import type { AskResult } from "../../../business/answers/result.types";
+
+const file = "src/app/(customer)/questions/actions.ts";
+const log = logger(file);
 
 export type AskResponse = AskResult | { outcome: "error"; error: string; message?: string | null };
 
@@ -16,18 +19,18 @@ export async function askQuestion(question: string, category = ""): Promise<AskR
   const config = readConfig();
   const failure = questionFailure(question, config.questionMaxChars);
   if (failure) {
-    logRejected("ask", failure, { questionLength: question.trim().length });
+    logRejected(file, "ask", failure, { questionLength: question.trim().length });
     return { outcome: "error", error: failure };
   }
 
   const user = await currentUser();
   if (!user || user.side !== "customer") {
-    logRejected("ask", "no-customer", { userId: user?.id ?? null, side: user?.side ?? null });
+    logRejected(file, "ask", "no-customer", { userId: user?.id ?? null, side: user?.side ?? null });
     return { outcome: "error", error: "empty", message: "Enter a username first." };
   }
 
   if (!takeAskSlot(user.id, config.askLimitPerMinute)) {
-    logRejected("ask", "rate_limited", { userId: user.id });
+    logRejected(file, "ask", "rate_limited", { userId: user.id });
     return { outcome: "error", error: "rate_limited", message: customerAlert("rate_limited") };
   }
 

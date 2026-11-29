@@ -80,7 +80,7 @@ The component designs say how each screen behaves. They do not list every action
 
 Configuration, security, and traces cut across the pieces. Configuration is read at startup and checked with Zod: `ANSWER_DRAFT_MODEL`, `PROPOSAL_DRAFT_MODEL`, base URL, key, retrieval limit, poll interval, maximum input size, question length, and customer ask rate per minute. Changing a model id is a configuration change. The quote check has no off switch.
 
-`npm run dev` starts both processes on the host. They share `data/` on the host filesystem, open it in WAL mode, and wait when the other holds the write lock. `npm run dev:dockerized` runs both processes in one container, publishes both ports, and keeps that lock on the container filesystem. The source is mounted, dependencies stay inside the image, and the key comes from an env file. A save reloads. The container is a dev server.
+`npm run dev` starts both processes on the host. They share `data/` on the host filesystem, open it in WAL mode, and wait when the other holds the write lock. `npm run dev:dockerized` runs both processes in one container, publishes both ports, and keeps that lock on the container filesystem. The source is mounted, the Next build directories stay inside the container, dependencies stay inside the image, and the key comes from an env file. A source save reloads. A database write does not. The container is a dev server.
 
 Spans and structured logs record the flow, model id, latency, token counts, outcome, and article ids. They go to the terminal. Full prompts are debug only and off by default. The key is not logged.
 

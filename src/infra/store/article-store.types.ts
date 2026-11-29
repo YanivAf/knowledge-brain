@@ -9,15 +9,22 @@ export type ArticleSummary = {
   tags: string[];
 };
 
+export type ArticleListItem = ArticleSummary & {
+  live: boolean;
+};
+
+export type ArticleListLive = "live" | "archived";
+
 export type ArticleListFilter = {
   id?: string;
   title?: string;
   category?: string;
   tags?: string;
+  live?: ArticleListLive[];
 };
 
 export type ArticleList = {
-  articles: ArticleSummary[];
+  articles: ArticleListItem[];
   total: number;
 };
 
@@ -53,6 +60,7 @@ export type AcceptedProposal = {
   proposalId: string;
   articleId: string;
   baseVersionId: string;
+  title?: string;
   body: string;
   outcome: ReviewOutcome.Accept | ReviewOutcome.EditAndAccept;
   reason: string | null;
@@ -97,6 +105,8 @@ export type ReviewedProposal = ProposalRecord & {
   currentVersionId: string | null;
   currentBody: string | null;
   decision: ProposalDecision | null;
+  notes: string | null;
+  notesUsername: string | null;
 };
 
 export type ProposalSummary = {
@@ -126,6 +136,7 @@ export type ProductChangeList = {
 };
 
 export type ProposalListFilter = {
+  proposalId?: string;
   title?: string;
   articleId?: string;
   action?: string[];
@@ -197,6 +208,7 @@ export interface ArticleStore {
   listReviewProposals(filter?: ProposalListFilter): ProposalList;
   getProposal(id: string): ReviewedProposal | null;
   rejectProposal(proposalId: string, reason: string | null, proposedBody: string, userId?: number): SaveResult;
+  saveProposalNotes(proposalId: string, notes: string, userId?: number): SaveResult;
   publishNewArticle(input: {
     proposalId: string;
     title: string;

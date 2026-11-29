@@ -1,13 +1,13 @@
-import type { OpenedDatabase } from "../../db/open";
+import type { SqlExecutor } from "../../db/sql-executor";
 import { ChangeSource, DraftStatus } from "../../../business/terms";
 import type { ProductChange, ProductChangeList, ProductChangeListFilter } from "../article-store.types";
 import { libraryLimit, productChangeOnly, pushLikeClause } from "./shared";
 
 export class ProductChangePersistence {
-  constructor(private readonly opened: OpenedDatabase) {}
+  constructor(private readonly db: SqlExecutor) {}
 
   insertProductChange(change: Omit<ProductChange, "status" | "username" | "retryUsername"> & { userId?: number }): boolean {
-    const result = this.opened.sqlite
+    const result = this.db
       .prepare(
         `INSERT OR IGNORE INTO product_changes
          (id, source, title, change_type, plans_affected, description, published_at, status, user_id)
@@ -32,7 +32,7 @@ export class ProductChangePersistence {
   }
 
   proposalCount(productChangeId: string): number {
-    const row = this.opened.sqlite
+    const row = this.db
       .prepare("SELECT count(*) AS count FROM proposals WHERE product_change_id = ?")
       .get(productChangeId) as { count: number };
     return row.count;
@@ -68,7 +68,7 @@ export class ProductChangePersistence {
       }
     }
     const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
-    const total = this.opened.sqlite
+    const total = this.db
       .prepare(`SELECT count(*) AS count FROM product_changes ${where}`)
       .get(...values) as { count: number };
     const changes = this.productChangeRows(where, values, "published_at DESC, id DESC", libraryLimit);
@@ -76,7 +76,7 @@ export class ProductChangePersistence {
   }
 
   claimProductChange(id: string): boolean {
-    const result = this.opened.sqlite
+    const result = this.db
       .prepare(
         `UPDATE product_changes SET status = ?
          WHERE id = ? AND status IN (?, ?)`,
@@ -86,17 +86,17 @@ export class ProductChangePersistence {
   }
 
   failProposingChanges(): void {
-    this.opened.sqlite
+    this.db
       .prepare("UPDATE product_changes SET status = ? WHERE status = ?")
       .run(DraftStatus.Failed, DraftStatus.Proposing);
   }
 
   markProductChange(id: string, status: DraftStatus.Proposed | DraftStatus.Failed | DraftStatus.NoProposal): void {
-    this.opened.sqlite.prepare("UPDATE product_changes SET status = ? WHERE id = ?").run(status, id);
+    this.db.prepare("UPDATE product_changes SET status = ? WHERE id = ?").run(status, id);
   }
 
   noteRetry(id: string, userId: number): void {
-    this.opened.sqlite.prepare("UPDATE product_changes SET retry_user_id = ? WHERE id = ?").run(userId, id);
+    this.db.prepare("UPDATE product_changes SET retry_user_id = ? WHERE id = ?").run(userId, id);
   }
 
   private productChangeRows(where: string, values: Array<string | number>, orderBy: string, limit?: number): Array<ProductChange & { proposalCount: number }> {
@@ -107,6 +107,6 @@ export class ProductChangePersistence {
               (SELECT username FROM users WHERE users.id = product_changes.retry_user_id) AS retryUsername
        FROM product_changes ${where}
        ORDER BY ${orderBy}${limit === undefined ? "" : " LIMIT ?"}`;
-    return this.opened.sqlite.prepare(sql).all(...(limit === undefined ? values : [...values, limit])) as Array<ProductChange & { proposalCount: number }>;
+    return this.db.prepare(sql).all(...(limit === undefined ? values : [...values, limit])) as Array<ProductChange & { proposalCount: number }>;
   }
 }

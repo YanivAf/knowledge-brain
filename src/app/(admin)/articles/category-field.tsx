@@ -1,7 +1,7 @@
 "use client";
 
 import { Combobox, InputBase, useCombobox } from "@mantine/core";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { readableDisabledField } from "./locked-field";
 
 export function CategoryField({
@@ -21,6 +21,15 @@ export function CategoryField({
   const [options, setOptions] = useState(suggestions);
   const [value, setValue] = useState(category);
   const [search, setSearch] = useState(category);
+  const hidden = useRef<HTMLInputElement>(null);
+  const ready = useRef(false);
+  useEffect(() => {
+    if (!ready.current) {
+      ready.current = true;
+      return;
+    }
+    hidden.current?.dispatchEvent(new Event("input", { bubbles: true }));
+  }, [value]);
   const trimmed = search.trim();
   const exactOptionMatch = options.some((item) => item === search);
   const visible = exactOptionMatch ? options : options.filter((item) => item.toLowerCase().includes(trimmed.toLowerCase()));
@@ -60,15 +69,13 @@ export function CategoryField({
               combobox.updateSelectedOptionIndex();
               setSearch(event.currentTarget.value);
             }}
+            required
             onClick={() => {
-              if (!disabled) combobox.openDropdown();
-            }}
-            onFocus={() => {
               if (!disabled) combobox.openDropdown();
             }}
             onBlur={() => {
               combobox.closeDropdown();
-              setSearch(value);
+              window.setTimeout(() => setSearch(value), 0);
             }}
           />
         </Combobox.Target>
@@ -84,7 +91,7 @@ export function CategoryField({
           </Combobox.Options>
         </Combobox.Dropdown>
       </Combobox>
-      <input type="hidden" name="category" value={value} />
+      <input ref={hidden} type="hidden" name="category" value={value} />
     </>
   );
 }

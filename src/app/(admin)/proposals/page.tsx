@@ -5,7 +5,7 @@ import { actionLabel, actionTone, proposalActionChoices, proposalActionFromLabel
 import { StatusFilter } from "../../../components/status-filter";
 import { StatusPill } from "../../../components/status-pill";
 import { PageTitle } from "../../../components/site-frame";
-import { LiveFilters } from "../../../components/live-filters";
+import { FilterToolbar, LiveFilters } from "../../../components/live-filters";
 import { ProposalOpenState, ShowOnlyOpen, StateFilter } from "../../../components/proposal-open-state";
 import { ProposalListState, proposalStateLabels } from "../../../business/terms";
 import { getArticleStore } from "../../../infra/store/get-article-store";
@@ -19,9 +19,10 @@ export const dynamic = "force-dynamic";
 export default async function ProposalsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; title?: string; articleId?: string; kind?: string | string[]; changeId?: string; state?: string | string[] }>;
+  searchParams: Promise<{ view?: string; proposalId?: string; title?: string; articleId?: string; kind?: string | string[]; changeId?: string; state?: string | string[] }>;
 }) {
   const params = await searchParams;
+  const proposalId = params.proposalId?.trim() ?? "";
   const title = params.title?.trim() ?? "";
   const articleId = params.articleId?.trim() ?? "";
   const kind = queryList(params.kind);
@@ -31,8 +32,9 @@ export default async function ProposalsPage({
   const state = requested.length > 0 || params.view === "1" || fromProductChange
     ? requested
     : [proposalStateLabels[ProposalListState.Open]];
-  const filtered = Boolean(title || articleId || kind.length > 0 || changeId || requested.length > 0 || params.view === "1");
+  const filtered = Boolean(proposalId || title || articleId || kind.length > 0 || changeId || requested.length > 0 || params.view === "1");
   const proposalFilter = {
+    proposalId,
     title,
     articleId,
     action: kind.map(proposalActionFromLabel),
@@ -43,31 +45,37 @@ export default async function ProposalsPage({
   return (
     <>
       <KeepFresh
-        queryKey={["proposals", title, articleId, kind.join(","), changeId, state.join(",")]}
+        queryKey={["proposals", proposalId, title, articleId, kind.join(","), changeId, state.join(",")]}
         staleTime={staleTime.proposal}
         read={readProposalListRevision}
         readArg={proposalFilter}
         initialData={{ revision: proposalListRevision(listed.proposals) }}
       />
       <PageTitle title="Review proposals" />
-      <LiveFilters action="/proposals">
+      <LiveFilters
+        action="/proposals"
+        defaultQuery={`view=1&state=${proposalStateLabels[ProposalListState.Open]}`}
+        atDefault={!proposalId && !title && !articleId && kind.length === 0 && !changeId && state.length === 1 && state[0] === proposalStateLabels[ProposalListState.Open]}
+      >
         <input type="hidden" name="view" value="1" />
         <ProposalOpenState initial={state}>
         <Stack gap="md">
-          <ShowOnlyOpen />
+          <FilterToolbar filters={<ShowOnlyOpen />} />
           <Table withTableBorder>
             <TableHead>
               <TableRow>
-                <TableHeader>Article</TableHeader>
-                <TableHeader>Proposal</TableHeader>
+                <TableHeader>Proposal id</TableHeader>
+                <TableHeader>Proposal reason</TableHeader>
                 <TableHeader>Proposal kind</TableHeader>
+                <TableHeader>Article id</TableHeader>
                 <TableHeader>Change id</TableHeader>
-                <TableHeader>State</TableHeader>
+                <TableHeader>Status</TableHeader>
               </TableRow>
               <TableRow>
-                <TableHeader><TextInput name="articleId" aria-label="Article" defaultValue={articleId} /></TableHeader>
-                <TableHeader><TextInput name="title" aria-label="Proposal" defaultValue={title} /></TableHeader>
+                <TableHeader><TextInput name="proposalId" aria-label="Proposal id" defaultValue={proposalId} /></TableHeader>
+                <TableHeader><TextInput name="title" aria-label="Proposal reason" defaultValue={title} /></TableHeader>
                 <TableHeader><StatusFilter name="kind" label="Proposal kind" options={proposalActionChoices} defaultValue={kind} /></TableHeader>
+                <TableHeader><TextInput name="articleId" aria-label="Article id" defaultValue={articleId} /></TableHeader>
                 <TableHeader><TextInput name="changeId" aria-label="Change id" defaultValue={changeId} /></TableHeader>
                 <TableHeader><StateFilter options={proposalStateChoices} /></TableHeader>
               </TableRow>
@@ -77,13 +85,14 @@ export default async function ProposalsPage({
                 const outdated = proposal.outcome === null && proposal.articleId !== null && proposal.baseVersionId !== proposal.currentVersionId;
                 return (
                   <TableRow key={proposal.id}>
-                    <TableCell>{proposal.articleId}</TableCell>
+                    <TableCell>{proposal.id}</TableCell>
                     <TableCell>
                       <Anchor component={Link} href={`/proposals/${proposal.id}`}>{proposal.why}</Anchor>
                     </TableCell>
                     <TableCell>
                       <StatusPill tone={actionTone(proposal.action)}>{actionLabel(proposal.action)}</StatusPill>
                     </TableCell>
+                    <TableCell>{proposal.articleId}</TableCell>
                     <TableCell>{proposal.productChangeId}</TableCell>
                     <TableCell>
                       <StatusPill tone={proposalTone(proposal.outcome, outdated)}>{proposalStateLabel(proposal.outcome, outdated)}</StatusPill>

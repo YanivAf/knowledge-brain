@@ -71,6 +71,9 @@ export default async function ProposalPage({
   const outdated = decision === null && proposal.articleId !== null && proposal.baseVersionId !== proposal.currentVersionId;
   const before = proposal.action === "new" ? "" : proposal.currentBody ?? "";
   const after = proposal.action === "archive" ? archivedArticleBody : proposal.proposedBody;
+  const reviewTitle = proposal.action === "new"
+    ? (proposal.title || "New article")
+    : (proposal.articleTitle ?? proposal.title ?? "");
   const hunks = decision ? [] : suggestionHunks(before, after);
   const store = getArticleStore();
   const proposalText = decision?.proposedBody ?? proposal.proposedBody;
@@ -172,7 +175,7 @@ export default async function ProposalPage({
           {outdated ? <Notice tone="warning">This suggestion is outdated. The article changed after it was drafted, so it cannot be approved.</Notice> : null}
           {error === "conflict" ? <Notice tone="warning">Nothing was written. The article is no longer the version this suggestion used.</Notice> : null}
           {error === "already_decided" ? <Notice tone="warning">This suggestion was already decided.</Notice> : null}
-          {error === "invalid" ? <Notice tone="danger">The suggested article text is empty.</Notice> : null}
+          {error === "invalid" ? <Notice tone="danger">Enter an article title and text.</Notice> : null}
           {hunks.length === 0 ? <Notice tone="warning">No rows differ from the current article.</Notice> : null}
           {outdated ? (
             <FreshForm
@@ -195,6 +198,7 @@ export default async function ProposalPage({
             <ProposalReview
               proposalId={proposal.id}
               revision={`${proposal.baseVersionId ?? ""}:0`}
+              title={reviewTitle}
               before={before}
               after={after}
               hunks={hunks}

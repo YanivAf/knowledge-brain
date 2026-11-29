@@ -31,19 +31,27 @@ export async function saveReviewedArticle(formData: FormData) {
       redirect(`/proposals/${proposal.id}?error=conflict`);
     }
   }
+  const title = String(formData.get("title") ?? "").trim();
   const body = String(formData.get("body") ?? "");
+  if (title.length === 0) {
+    logRejected(file, "review-proposal", "invalid", { proposalId, titleLength: 0 });
+    redirect(`/proposals/${proposal.id}?error=invalid`);
+  }
   if (body.trim().length === 0) {
     logRejected(file, "review-proposal", "invalid", { proposalId, bodyLength: 0 });
     redirect(`/proposals/${proposal.id}?error=invalid`);
   }
   const reason = String(formData.get("reason") ?? "").trim() || null;
   const suggested = proposal.action === "archive" ? archivedArticleBody : proposal.proposedBody;
-  const outcome = savedReviewOutcome(suggested, body);
+  const suggestedTitle = proposal.action === "new"
+    ? (proposal.title || "New article")
+    : (proposal.articleTitle ?? proposal.title ?? "");
+  const outcome = savedReviewOutcome(suggested, body, suggestedTitle, title);
   const userId = await actorId();
   const result = proposal.action === "new" || !proposal.articleId || !proposal.baseVersionId
     ? store.publishNewArticle({
       proposalId: proposal.id,
-      title: proposal.title || "New article",
+      title,
       body,
       reason,
       outcome,
@@ -54,6 +62,7 @@ export async function saveReviewedArticle(formData: FormData) {
       proposalId: proposal.id,
       articleId: proposal.articleId,
       baseVersionId: proposal.baseVersionId,
+      title,
       body,
       outcome,
       reason,

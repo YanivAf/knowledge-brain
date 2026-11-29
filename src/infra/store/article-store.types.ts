@@ -60,6 +60,7 @@ export type AcceptedProposal = {
   proposalId: string;
   articleId: string;
   baseVersionId: string;
+  title?: string;
   body: string;
   outcome: ReviewOutcome.Accept | ReviewOutcome.EditAndAccept;
   reason: string | null;

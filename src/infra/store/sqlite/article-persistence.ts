@@ -167,6 +167,7 @@ export class ArticlePersistence {
     return this.publish({
       articleId: proposal.articleId,
       baseVersionId: proposal.baseVersionId,
+      title: proposal.title,
       body: proposal.body,
       decision: proposal,
       userId: proposal.userId ?? null,

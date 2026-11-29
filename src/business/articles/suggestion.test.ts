@@ -45,6 +45,8 @@ test("saving the suggestion unchanged approves it, and a changed article is edit
   assert.equal(savedReviewOutcome("Click the left sidebar.", "Click the left sidebar."), "accept");
   assert.equal(savedReviewOutcome("Click the left sidebar.\r\n", "Click the left sidebar.\n"), "accept");
   assert.equal(savedReviewOutcome("Click the left sidebar.", "Click the right sidebar."), "edit_and_accept");
+  assert.equal(savedReviewOutcome("Same body.", "Same body.", "Old title", "Old title"), "accept");
+  assert.equal(savedReviewOutcome("Same body.", "Same body.", "Old title", "New title"), "edit_and_accept");
 });
 
 test("adjacent changed rows are one suggestion", () => {

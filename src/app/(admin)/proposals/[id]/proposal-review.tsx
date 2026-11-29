@@ -13,16 +13,19 @@ import { reviewProposal } from "./actions";
 export function ProposalReview({
   proposalId,
   revision,
+  title,
   before,
   after,
   hunks,
 }: {
   proposalId: string;
   revision: string;
+  title: string;
   before: string;
   after: string;
   hunks: SuggestionLine[][];
 }) {
+  const [articleTitle, setArticleTitle] = useState(title);
   const [body, setBody] = useState(before);
   const [adopted, setAdopted] = useState<boolean[]>(() => hunks.map(() => false));
 
@@ -78,6 +81,14 @@ export function ProposalReview({
             </Accordion.Item>
           </Accordion>
         ) : null}
+        <TextInput
+          id="title"
+          name="title"
+          label="Article title"
+          value={articleTitle}
+          onChange={(event) => setArticleTitle(event.currentTarget.value)}
+          required
+        />
         <Textarea
           id="body"
           name="body"

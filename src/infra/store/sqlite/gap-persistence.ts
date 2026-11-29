@@ -7,9 +7,17 @@ export class GapPersistence {
   constructor(private readonly db: SqlExecutor) {}
 
   recordGap(question: string, kind: GapKind, userId?: number): void {
-    this.db
-      .prepare("INSERT INTO knowledge_gaps (id, question, created_at, status, kind, user_id) VALUES (?, ?, ?, ?, ?, ?)")
-      .run(randomUUID(), question, new Date().toISOString(), GapStatus.Open, kind, userId ?? null);
+    this.db.transaction(() => {
+      const existing = this.db
+        .prepare("SELECT id FROM knowledge_gaps WHERE question = ? AND kind = ? AND status = ?")
+        .get(question, kind, GapStatus.Open);
+      if (existing) {
+        return;
+      }
+      this.db
+        .prepare("INSERT INTO knowledge_gaps (id, question, created_at, status, kind, user_id) VALUES (?, ?, ?, ?, ?, ?)")
+        .run(randomUUID(), question, new Date().toISOString(), GapStatus.Open, kind, userId ?? null);
+    });
   }
 
   listGaps(): KnowledgeGapRecord[] {

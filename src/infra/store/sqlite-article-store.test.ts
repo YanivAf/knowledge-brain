@@ -381,6 +381,7 @@ test("product changes are listed newest published first and can be filtered by s
 test("a question with no matching section can be acknowledged and resolved", () => {
   const { store } = seededStore();
   store.recordGap("How do I export a board to stone?", GapKind.Missing);
+  store.recordGap("How do I export a board to stone?", GapKind.Missing);
   store.recordGap("Which sentence was not in the article?", GapKind.Missing);
   const open = store.listGaps();
   assert.equal(open.length, 2);

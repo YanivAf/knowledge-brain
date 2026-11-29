@@ -37,5 +37,6 @@ flowchart TD
 ## Edges
 
 - A quote that is not in a retrieved section, or an article id that was not retrieved, is a failed check. The result is a knowledge gap unless a category is chosen and widening is still allowed.
+- Recording the same unanswered question again while that gap is still open does not store a second gap.
 - The evaluation script turns category widening off so a decline in a chosen category is recorded on the first try.
 - A question the articles do support is answered. Declining that question is a failed outcome in the evaluation.

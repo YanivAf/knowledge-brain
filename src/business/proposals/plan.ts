@@ -36,7 +36,7 @@ export function proposalPrompt(
       "An update body is the full next article, not a fragment.",
       "archive means the article is no longer true. Its body may be empty.",
       "Each why names the product change.",
-      "If the product change does not describe a real change to TaskFlow, return an empty proposals list.",
+      "If none of the articles below need a change, return one new proposal for this product change. Do not return an empty proposals list.",
     ].join(" "),
     user: [
       `Product change ${change.id}: ${change.title}`,

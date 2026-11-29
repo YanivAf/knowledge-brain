@@ -19,7 +19,7 @@ flowchart TD
 1. Load the claimed product change.
 2. `ArticleStore.searchSections` on the change title and description. The result is a bounded set of sections from the latest approved versions.
 3. Load the full current body for each article id that appeared in that set, and load the learning text from past review outcomes, overrides, and the note.
-4. One model call returns a JSON plan: new article, update, or archive actions, each with a reason and proposed body when needed. An update is drafted against the full current article, not only the matched section.
+4. One model call returns a JSON plan: new article, update, or archive actions, each with a reason and proposed body when needed. An update is drafted against the full current article, not only the matched section. When none of the retrieved articles need a change, the plan is one new article.
 5. Code parses that JSON. Each proposal row stores the action, reason, product change id, proposed body, and base version id when the action touches an existing article. Then stop.
 
 The before/after diff is computed later from the stored bodies. It is not a second document the model must format.

@@ -270,8 +270,9 @@ async function runBonus(): Promise<number> {
           description: "The office coffee machine is now decaf.",
           publishedAt: "2026-11-20",
         });
-        if (!change) return "the change was not stored";
-        if (change.status !== DraftStatus.NoProposal) return `expected no proposal, got ${change.status}`;
+        if (!change || change.status === DraftStatus.Failed) return "the proposal draft failed";
+        const created = opened.store.listReviewProposals({ productChangeId: "EVAL-COFFEE" }).proposals.some((item) => item.action === ProposalAction.New && item.articleId === null);
+        if (!created) return "expected a new article when the retrieved articles need no change";
         return null;
       },
     },

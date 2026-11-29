@@ -6,6 +6,16 @@ Behavior is in [the spec](../specs/proposals.md). Saving and the base version ar
 
 `draftProposals` runs in this order. The model does not pick the next step.
 
+```mermaid
+flowchart TD
+  claim[Claim the product change] --> search[Search sections]
+  search --> load[Load those articles and the learning text]
+  load --> draft[One model call]
+  draft --> parse[Parse the plan]
+  parse --> save[Save proposal rows]
+  save --> stop[Stop]
+```
+
 1. Load the claimed product change.
 2. `ArticleStore.searchSections` on the change title and description. The result is a bounded set of sections from the latest approved versions.
 3. Load the full current body for each article id that appeared in that set, and load the learning text from past review outcomes, overrides, and the note.

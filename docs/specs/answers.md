@@ -4,6 +4,23 @@ The system behavior is in [the system spec](knowledge-brain.md). This page is on
 
 ## Behavior
 
+```mermaid
+flowchart TD
+  ask[Support question] --> limit{Within the rate limit?}
+  limit -->|No| refuse[Refuse the question]
+  limit -->|Yes| search[Search latest approved sections]
+  search --> found{Any section?}
+  found -->|No| detail{Asks for more detail?}
+  detail -->|Yes| more[Ask for detail]
+  detail -->|No| scoped{Category still chosen?}
+  scoped -->|Yes| widen[Offer other categories]
+  scoped -->|No| gap[Store a knowledge gap]
+  found -->|Yes| model[One model call]
+  model --> check{Quotes accepted?}
+  check -->|Yes| answer[Cited answer]
+  check -->|No| scoped
+```
+
 - Every support question is answered by this path. There is no second path that calls the model on its own.
 - A signed-in customer can send at most 20 questions per minute on this path. A later question in that minute is refused and the model is not called. The limit is per username on this process. Admin proposal drafts are not limited this way.
 - The answer uses only sections of the latest approved version, and it cites those articles.
